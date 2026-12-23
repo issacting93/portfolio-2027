@@ -11,7 +11,7 @@ SvelteKit (static) on top of [FUI Interaction Library](https://github.com/issact
 
 | 2026 | 2027 |
 |---|---|
-| `/` Design, `/research` | `/` hybrid home; add `/research` as a filtered `fui-index-list` |
+| `/` Design, `/research` | `/` hybrid home; `/research` built, facts in `src/lib/research.js` |
 | Sanity case studies via `UnifiedCaseStudyRenderer` | keep Sanity; add `/projects/[code]` reading the record's `code` |
 | `src/styles/design-system.css` | FUI tokens (`--fui-*`); map any leftovers in one file |
 | `/cyber-reliquary`, `/experiments`, `/reading` | bring over as routes once case-study pages exist |
