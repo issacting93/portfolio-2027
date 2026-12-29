@@ -764,15 +764,19 @@ dd span {
 }
 
 /* ---------- a project ---------- */
+/* A project's page wears what the home page wears: pale ground, clear acrylic, hairlines, small mono labels in brackets and one amber lamp.
+   The picture comes first and has most of the finish; everything under it is quiet. */
 #page {
+  --paper: #eceded;
+  --fine: #c8cbd0;
+  --accent: #8f4600;
   position: fixed;
   inset: 0;
   z-index: 10;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--night);
-  color: var(--pale);
-  color-scheme: dark;
+  background: var(--paper);
+  color: var(--ink);
   will-change: clip-path;
 }
 #cover {
@@ -791,12 +795,17 @@ dd span {
   justify-content: space-between;
   gap: 20px;
   padding: 12px max(24px, 50vw - 560px);
-  background: var(--night);
-  color: var(--haze);
+  background: var(--paper);
 }
 #page header .btn {
   gap: 10px;
   padding: 0 18px 0 12px;
+  border: 1px solid var(--fine);
+  border-radius: 23px;
+  background: #f7f8f8;
+}
+#page header .btn:hover {
+  background: #fff;
 }
 #page svg {
   fill: none;
@@ -806,96 +815,205 @@ dd span {
   height: 20px;
   flex: none;
 }
+/* bracketed labels, as beside the device: two corners, top left and bottom right, and two more */
+#where,
+#sheet h2 i {
+  padding: 4px 10px;
+  font: 400 13px/1.4 var(--mono);
+  font-style: normal;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  --c: linear-gradient(#8b9097, #8b9097);
+  background:
+    var(--c) 0 0 / 6px 1px, var(--c) 0 0 / 1px 6px, var(--c) 100% 0 / 6px 1px, var(--c) 100% 0 / 1px 6px,
+    var(--c) 0 100% / 6px 1px, var(--c) 0 100% / 1px 6px, var(--c) 100% 100% / 6px 1px, var(--c) 100% 100% / 1px 6px;
+  background-repeat: no-repeat;
+}
 #sheet {
-  padding: clamp(28px, 7vh, 84px) max(24px, 50vw - 560px) 72px;
+  padding: 8px max(24px, 50vw - 560px) 72px;
+}
+/* the picture, in a clear case with a dark window like the device's */
+#sheet .hero {
+  position: relative;
+  padding: 16px;
+  border: 1px solid #a9aeb5;
+  border-radius: 30px;
+  background: linear-gradient(160deg, #fdfdfd, #dfe1e3 55%, #f4f5f5);
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.85), 0 22px 40px -28px rgba(20, 22, 26, 0.55);
+}
+#sheet .hero::before {
+  /* a screw in each corner */
+  content: '';
+  position: absolute;
+  inset: 5px;
+  pointer-events: none;
+  --s: radial-gradient(circle, #2b2d31 0 1.5px, #e9ebed 2px 3.5px, #8d9299 4px, transparent 4.6px);
+  background: var(--s) 0 0, var(--s) 100% 0, var(--s) 0 100%, var(--s) 100% 100%;
+  background-size: 10px 10px;
+  background-repeat: no-repeat;
+}
+#sheet .hero::after {
+  /* the lamp */
+  content: '';
+  position: absolute;
+  top: 26px;
+  left: 28px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ffd9a3;
+  box-shadow: 0 0 12px 4px rgba(226, 130, 30, 0.75);
+}
+#sheet .window {
+  display: flex;
+  justify-content: center;
+  padding: clamp(14px, 3.4vw, 40px);
+  border-radius: 17px;
+  background:
+    repeating-radial-gradient(circle at 50% 50%, transparent 0 83px, rgba(255, 255, 255, 0.09) 83px 84px),
+    linear-gradient(115deg, #222429, #3a3d44 45%, #5a5e67);
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.5);
+}
+#sheet .window img,
+#sheet .window video {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: min(52vh, 620px);
+  min-height: 0;
+  border-radius: 8px;
+  background: #0e0f12;
 }
 #sheet h1 {
-  font: 500 clamp(38px, 6vw, 88px) / 0.98 var(--sans);
-  letter-spacing: -0.035em;
+  font: 500 clamp(36px, 5vw, 68px) / 1 var(--sans);
+  letter-spacing: -0.03em;
   text-transform: none;
   text-wrap: balance;
-  max-width: 14ch;
+  max-width: 20ch;
+  margin-top: 44px;
+}
+#sheet .line {
+  font-size: clamp(19px, 1.8vw, 23px);
+  line-height: 1.45;
+  max-width: 48ch;
+  margin-top: 16px;
+  color: #34373c;
 }
 #sheet > dl {
   display: flex;
   flex-wrap: wrap;
-  gap: 18px 56px;
-  margin: 30px 0 44px;
+  gap: 16px 48px;
+  margin-top: 28px;
+  padding: 16px 0;
+  border-block: 1px solid var(--fine);
 }
-#sheet figure img,
-#sheet figure video {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 12px;
-  background: #0e0f12;
+#sheet dt {
+  font: 400 13px/1.4 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--soft);
+}
+#sheet dd {
+  margin: 3px 0 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+#sheet figure {
+  margin: 0;
 }
 #sheet > .fig {
-  font-size: clamp(20px, 2vw, 26px);
-  margin-top: 52px;
+  font: 400 14px/1.5 var(--mono);
+  color: var(--soft);
+  margin-top: 44px;
 }
-#sheet > .fig b {
-  font-size: clamp(64px, 10vw, 136px);
-  letter-spacing: -0.05em;
-  line-height: 0.95;
-  margin-right: 10px;
-}
-#sheet .line {
-  font-size: clamp(20px, 2vw, 26px);
-  line-height: 1.4;
-  max-width: 40ch;
-  margin-top: 40px;
-}
-#sheet .story {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 32px 48px;
-  margin-top: 48px;
-}
-#sheet .story h2 {
-  font: 500 19px/1.2 var(--sans);
-  margin-bottom: 8px;
-}
-#sheet .story p {
-  font-size: 17px;
-  line-height: 1.55;
-  color: #cdd1d8;
+#sheet > .fig b,
+#sheet .figures b {
+  display: block;
+  font: 500 clamp(40px, 4.6vw, 60px) / 1 var(--sans);
+  letter-spacing: -0.04em;
+  color: var(--ink);
+  margin-bottom: 10px;
 }
 #sheet .figures {
   list-style: none;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 28px 40px;
-  margin-top: 52px;
-  font-size: 17px;
-  line-height: 1.4;
-  color: var(--haze);
+  gap: 24px;
+  margin-top: 44px;
+  font: 400 14px/1.5 var(--mono);
+  color: var(--soft);
+}
+#sheet .figures li {
+  padding-left: 18px;
+  border-left: 1px solid var(--fine);
+  background: linear-gradient(#c96a10, #c96a10) -1px 0 / 2px 18px no-repeat;
 }
 #sheet .figures b {
-  display: block;
-  font: 500 clamp(40px, 4.4vw, 60px) / 1 var(--sans);
-  letter-spacing: -0.04em;
-  color: var(--pale);
-  margin-bottom: 10px;
   white-space: nowrap;
 }
+#sheet .story {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 32px 48px;
+  margin-top: 56px;
+}
+#sheet .story h2 {
+  margin-bottom: 10px;
+}
+#sheet .story p {
+  font-size: 17px;
+  line-height: 1.6;
+  color: #34373c;
+}
+/* a part with one picture sets the words beside it, the picture on alternate sides */
 #sheet .part {
   display: grid;
-  grid-template-columns: minmax(200px, 1fr) minmax(0, 2.2fr);
-  gap: 20px 56px;
-  margin-top: clamp(64px, 11vh, 112px);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-rows: auto 1fr;
+  gap: 16px 56px;
+  margin-top: clamp(56px, 10vh, 104px);
+  padding-top: 24px;
+  border-top: 1px solid var(--fine);
 }
 #sheet .part h2 {
-  font: 500 clamp(24px, 2.4vw, 32px) / 1.15 var(--sans);
+  font: 500 clamp(23px, 2.2vw, 30px) / 1.15 var(--sans);
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
 #sheet .text {
-  font-size: 18px;
+  grid-column: 1;
+  font-size: 17px;
   line-height: 1.6;
-  color: #cdd1d8;
-  max-width: 62ch;
+  color: #34373c;
+  max-width: 60ch;
+}
+#sheet .part:not(.one) h2 {
+  grid-row: span 2;
+}
+#sheet .part:not(.one) .text {
+  grid-column: 2;
+  grid-row: span 2;
+}
+#sheet .part:not(.one) {
+  grid-template-rows: auto;
+}
+#sheet .part.one .pics {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  margin: 0;
+  align-content: start;
+}
+#sheet .part.one.flip {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+}
+#sheet .part.one.flip > h2,
+#sheet .part.one.flip > .text {
+  grid-column: 2;
+}
+#sheet .part.one.flip .pics {
+  grid-column: 1;
 }
 #sheet .text p + p,
 #sheet .text ul {
@@ -903,18 +1021,19 @@ dd span {
 }
 #sheet .text ul {
   list-style: none;
+  padding: 0;
 }
 #sheet .text li {
   padding: 12px 0;
-  border-top: 1px solid var(--rule);
+  border-top: 1px solid var(--fine);
 }
 #sheet .text b {
   font-weight: 500;
-  color: var(--pale);
+  color: var(--ink);
 }
 #sheet .to {
   font: inherit;
-  color: var(--amber);
+  color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -923,7 +1042,8 @@ dd span {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 32px 24px;
+  align-items: flex-start;
+  gap: 24px;
   margin-top: 20px;
 }
 #sheet .pics figure {
@@ -938,30 +1058,43 @@ dd span {
 }
 #sheet .pics img,
 #sheet .pics video {
-  border-radius: 8px;
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 7px;
+  border: 1px solid var(--fine);
+  border-radius: 16px;
+  background: #fbfbfb;
 }
 #sheet figcaption {
-  margin-top: 10px;
-  font-size: 15px;
-  line-height: 1.4;
-  color: var(--haze);
+  margin: 10px 4px 0;
+  font: 400 13px/1.5 var(--mono);
+  color: var(--soft);
 }
 #sheet .links {
-  margin-top: 44px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 48px;
+}
+#sheet .links .btn {
+  border-radius: 23px;
+  background: #26272d;
+  color: #fff;
 }
 #sheet nav {
   display: flex;
   justify-content: space-between;
   gap: 24px;
   margin-top: 76px;
-  border-top: 1px solid var(--rule);
+  border-top: 1px solid var(--fine);
 }
 #sheet nav button {
   display: flex;
   align-items: center;
   gap: 16px;
   padding: 26px 0;
-  color: var(--haze);
+  color: var(--soft);
   text-align: left;
 }
 #sheet nav button:last-child {
@@ -970,10 +1103,10 @@ dd span {
 #sheet nav b {
   display: block;
   font: 500 clamp(18px, 2vw, 26px) / 1.2 var(--sans);
-  color: var(--pale);
+  color: var(--ink);
 }
 #sheet nav button:hover b {
-  color: var(--amber);
+  color: var(--accent);
 }
 
 /* ---------- no WebGL: the device drawn in SVG, under the canvas, which still takes the presses ---------- */
@@ -1132,20 +1265,44 @@ dd span {
   #sheet nav svg {
     display: none;
   }
-  #sheet .part {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
+  #sheet .hero {
+    padding: 14px 9px 9px;
+    border-radius: 22px;
+    margin-inline: -12px;
   }
-  #sheet .text {
-    font-size: 17px;
+  #sheet .hero::after {
+    display: none;
+  }
+  #sheet .window {
+    padding: 10px;
+    border-radius: 14px;
+  }
+  #sheet h1 {
+    margin-top: 30px;
   }
   #sheet .figures {
     grid-template-columns: 1fr 1fr;
-    gap: 26px 20px;
-    font-size: 15px;
+    gap: 26px 16px;
+    font-size: 13px;
   }
-  #sheet .figures b {
-    font-size: 30px;
+  #sheet .figures b,
+  #sheet > .fig b {
+    font-size: 34px;
+  }
+}
+@media (max-width: 900px) {
+  #sheet .part,
+  #sheet .part.one.flip {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    gap: 14px;
+  }
+  #sheet .part > *,
+  #sheet .part.one > *,
+  #sheet .part:not(.one) > *,
+  #sheet .part.one.flip > * {
+    grid-column: 1;
+    grid-row: auto;
   }
 }
 @media (max-width: 760px), (max-width: 1100px) and (orientation: portrait) {

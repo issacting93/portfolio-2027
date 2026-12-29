@@ -322,7 +322,7 @@ const shot = ([f, cap, alt]) => {
     size = `width="${w}" height="${h}"`;
   return `<figure class="${w / h < 1.05 ? 'tall' : ''}">${film ? `<video src="media/study/${f}.mp4" poster="media/study/${f}.jpg" ${size} muted loop playsinline preload="none" ${calm ? 'controls' : ''} aria-label="${esc(alt)}"></video>` : `<img src="media/study/${f}.webp" ${size} loading="lazy" alt="${esc(alt)}">`}<figcaption>${esc(cap)}</figcaption></figure>`;
 };
-const part = (s) => `<section class="part"><h2>${esc(s.h)}</h2><div class="text">${s.p.map((t) => `<p>${say(t)}</p>`).join('')}${s.list ? `<ul>${s.list.map(([a, b]) => `<li><b>${esc(a)}</b> ${esc(b)}</li>`).join('')}</ul>` : ''}</div>${s.pics ? `<div class="pics${s.pics.length === 3 ? ' three' : ''}">${s.pics.map(shot).join('')}</div>` : ''}</section>`;
+const part = (s, n, all) => `<section class="part${s.pics?.length === 1 ? ` one${all.slice(0, n).filter((p) => p.pics?.length === 1).length % 2 ? ' flip' : ''}` : ''}"><h2>${esc(s.h)}</h2><div class="text">${s.p.map((t) => `<p>${say(t)}</p>`).join('')}${s.list ? `<ul>${s.list.map(([a, b]) => `<li><b>${esc(a)}</b> ${esc(b)}</li>`).join('')}</ul>` : ''}</div>${s.pics ? `<div class="pics${s.pics.length === 3 ? ' three' : ''}">${s.pics.map(shot).join('')}</div>` : ''}</section>`;
 // films run only while they are in view
 const seen = new IntersectionObserver((all) => all.forEach(({ target: v, isIntersecting: on }) => (on ? v.play().catch(() => {}) : v.pause())), { root: $('#page'), threshold: 0.25 });
 function fillPage(r) {
@@ -331,16 +331,16 @@ function fillPage(r) {
     [a, b] = [all[mod(i - 1, all.length)], all[mod(i + 1, all.length)]],
     study = STUDIES[r.code] || {},
     facts = [['For', r.org], ['Year', r.year], ['Role', r.role], ...(study.facts || [])].filter(([, v]) => v),
-    story = [['Problem', r.problem], ['What I did', r.did], ['Result', r.result]].filter(([, v]) => v),
+    story = study.sections ? [] : [['Problem', r.problem], ['What I did', r.did], ['Result', r.result]].filter(([, v]) => v), // a full case study tells these itself
     more = [...(r.url ? [[r.link || 'Read the case study', r.url]] : []), ...(r.more || [])];
   page.setAttribute('aria-label', r.title);
   document.title = `${r.title}, ${PERSON.name}`;
-  $('#sheet').innerHTML = `<h1 tabindex="-1">${esc(r.title)}</h1>
-<dl>${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-${r.img ? `<figure>${FILM[r.code] ? `<video src="${FILM[r.code]}" poster="media/${r.img}.webp" muted loop playsinline ${calm ? 'controls' : 'autoplay'} aria-label="${esc(r.title)}"></video>` : `<img src="media/${r.img}.webp" alt="${esc(r.title)}">`}</figure>` : ''}
-${study.figures ? `<ul class="figures">${study.figures.map(([n, l]) => `<li><b>${esc(n)}</b>${esc(l)}</li>`).join('')}</ul>` : r.big ? `<p class="fig"><b>${esc(r.big)}</b> ${esc(r.bigL)}</p>` : ''}
+  $('#sheet').innerHTML = `${r.img ? `<figure class="hero"><div class="window">${FILM[r.code] ? `<video src="${FILM[r.code]}" poster="media/${r.img}.webp" muted loop playsinline ${calm ? 'controls' : 'autoplay'} aria-label="${esc(r.title)}"></video>` : `<img src="media/${r.img}.webp" alt="${esc(r.title)}">`}</div></figure>` : ''}
+<h1 tabindex="-1">${esc(r.title)}</h1>
 ${r.line ? `<p class="line">${esc(r.line)}</p>` : ''}
-${story.length ? `<div class="story">${story.map(([k, v]) => `<section><h2>${k}</h2><p>${esc(v)}</p></section>`).join('')}</div>` : ''}
+<dl>${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+${study.figures ? `<ul class="figures">${study.figures.map(([n, l]) => `<li><b>${esc(n)}</b>${esc(l)}</li>`).join('')}</ul>` : r.big ? `<p class="fig"><b>${esc(r.big)}</b> ${esc(r.bigL)}</p>` : ''}
+${story.length ? `<div class="story">${story.map(([k, v]) => `<section><h2><i>${k}</i></h2><p>${esc(v)}</p></section>`).join('')}</div>` : ''}
 ${(study.sections || []).map(part).join('')}
 ${more.length ? `<p class="links">${more.map(([k, u]) => `<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">${esc(k)}</a>`).join('')}</p>` : ''}
 <nav aria-label="More projects"><button type="button" data-turn="-1">${icon(LEFT)}<span>Previous<b>${esc(a.title)}</b></span></button><button type="button" data-turn="1"><span>Next<b>${esc(b.title)}</b></span>${icon(RIGHT)}</button></nav>`;
