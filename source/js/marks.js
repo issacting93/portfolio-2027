@@ -1,4 +1,7 @@
-// Zac's keycap icons (24 by 24 grid): one colour, that of the text around them, with the paler parts as drawn.
+// Zac's keycap icons (24 by 24 grid), one colour: that of the text around them. The key's square is not drawn. Its glyph is
+// cut out of a filled frame instead, and the frame's shape says what kind of project it is, as on a map.
+import { KINDS } from './data.js';
+
 const G = {
   CC4: '<path d="M22.407 3.492L22.407 20.508L20.508 22.407L3.492 22.407L1.593 20.508L1.593 3.492L3.492 1.593L20.508 1.593ZM8.565 9.755L7.73 9.755L7.73 10.59L10.426 13.287L11.409 15.661L11.409 17.497L12.589 18.667L12.591 18.667L12.591 15.427L11.427 12.616ZM15.435 9.755L12.176 13.014L12.597 14.033L12.827 14.033L16.27 10.59L16.27 9.755ZM13.929 8.034L12.759 9.214L12.759 9.215L16.81 9.215L16.81 12.096L17.99 13.266L17.992 13.266L17.992 8.034ZM6.008 8.034L6.008 12.096L7.189 13.266L7.19 13.266L7.19 9.215L10.071 9.215L11.241 8.036L11.241 8.034Z"/>',
   IOI: '<path d="M6.515 6.503L6.515 18.667L6.513 18.667L5.333 17.497L5.333 5.333L5.335 5.333Z" fill-opacity="0.4"/><path d="M22.407 3.492L22.407 20.508L20.508 22.407L3.492 22.407L1.593 20.508L1.593 3.492L3.492 1.593L20.508 1.593ZM5.333 5.333L5.333 17.497L6.513 18.667L6.515 18.667L6.515 6.503L5.335 5.333ZM9.879 16.135L8.709 17.315L8.709 17.316L14.122 17.316L15.291 16.137L15.291 16.135ZM9.879 11.409L8.709 12.589L8.709 12.591L16.822 12.591L17.992 11.411L17.992 11.409ZM16.11 6.717L13.19 9.637L13.192 9.638L14.852 9.645L16.945 7.552L16.945 6.717ZM15.617 4.996L14.447 6.176L14.447 6.177L17.485 6.177L17.485 8.045L18.665 9.215L18.667 9.215L18.667 4.996ZM9.879 6.684L8.709 7.864L8.709 7.865L11.421 7.865L12.591 6.686L12.591 6.684Z"/>',
@@ -13,8 +16,29 @@ const K = {
   next: '<path d="M22.407 3.492L22.407 20.508L20.508 22.407L3.492 22.407L1.593 20.508L1.593 3.492L3.492 1.593L20.508 1.593ZM11.841 7.273L11.84 7.274L16.565 12L11.84 16.726L11.841 16.727L13.502 16.734L18.236 12L13.502 7.266ZM6.503 11.409L5.333 12.589L5.333 12.591L15.21 12.591L15.801 12L15.21 11.409Z"/>',
   out: '<path d="M22.407 3.492L22.407 20.508L20.508 22.407L3.492 22.407L1.593 20.508L1.593 3.492L3.492 1.593L20.508 1.593ZM15.451 17.992L17.316 16.126L17.316 13.254L16.137 12.084L16.135 12.084L16.135 15.637L14.962 16.81L8.363 16.81L7.19 15.637L7.19 9.038L8.363 7.865L10.746 7.865L11.916 6.686L11.916 6.684L7.874 6.684L6.008 8.549L6.008 16.126L7.874 17.992ZM15.435 7.73L10.152 13.013L10.154 13.014L11.814 13.021L16.27 8.565L16.27 7.73ZM13.929 6.008L12.759 7.189L12.759 7.19L16.81 7.19L16.81 10.071L17.99 11.241L17.992 11.241L17.992 6.008Z"/>',
 };
-const draw = (cls, d) => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const FRAME = {
+  Product: '<circle cx="12" cy="12" r="12"/>',
+  Systems: '<path d="M12 0L22.4 6V18L12 24 1.6 18V6Z"/>',
+  Research: '<path d="M12 0L24 12 12 24 0 12Z"/>',
+  Making: '<path d="M7 0H17L24 7V17L17 24H7L0 17V7Z"/>',
+};
+/** How large the glyph sits in each frame. */
+const FIT = { Product: 1.08, Systems: 1.04, Research: 0.82, Making: 1.1 };
+
+/** The glyph as a mask: white keeps the frame, black is the cut, and the paler parts of the drawing stay part way. */
+export const cut = (id, d, fit) => {
+  const paler = d.match(/<path [^>]*fill-opacity[^>]*>/g) || [],
+    key = d.replace(/<path [^>]*fill-opacity[^>]*>/g, '');
+  return `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#fff"/><g transform="translate(12 12) scale(${fit}) translate(-12 -12)"><rect x="3" y="3" width="18" height="18" fill="#000"/><g fill="#fff">${key}${paler.join('')}</g></g></mask>`;
+};
+let n = 0; // each drawing needs a mask of its own name
+const draw = (cls, d, kind) => {
+  const id = `${cls}-${++n}`;
+  return `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${cut(id, d, FIT[kind])}<g mask="url(#${id})">${FRAME[kind]}</g></svg>`;
+};
+/** The glyph of a selected project, for the round lenses of the dial (faces.mjs). */
+export const glyph = (code) => G[code];
 /** The icon of a project, or nothing for a project without one. */
-export const mark = (code) => (G[code] ? draw('mark', G[code]) : '');
+export const mark = (code) => (G[code] ? draw('mark', G[code], KINDS.find((k) => k.records.some((r) => r.code === code)).name) : '');
 /** A key of the page itself: close, previous, next, or out (a link that leaves the site). */
-export const key = (name) => draw('key', K[name]);
+export const key = (name) => draw('key', K[name], 'Product');

@@ -1,13 +1,11 @@
-// Draws Zac's icon of each selected project into the round pictures of the dial, media/face/.   node source/faces.mjs   (needs Playwright)
+// Fills each round picture of the dial, media/face/, with Zac's icon of a selected project: white all over, the glyph cut out.   node source/faces.mjs   (needs Playwright)
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { mark } from './js/marks.js';
+import { cut, glyph } from './js/marks.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
-const svg = (code) => {
-  return mark(code)
-    .replace('<svg class="mark" viewBox="0 0 24 24" aria-hidden="true">', '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="-3.5 -3.5 31 31" color="#f6f7f8" fill="currentColor"><rect x="-5" y="-5" width="34" height="34" fill="#0a0c10"/>');
-};
+const svg = (code) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 24 24">${cut('c', glyph(code), 1.02)}<rect width="24" height="24" fill="#0a0c10"/><rect width="24" height="24" fill="#f6f7f8" mask="url(#c)"/></svg>`;
 
 const out = new URL('./media/face/', import.meta.url);
 mkdirSync(out, { recursive: true });
