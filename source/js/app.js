@@ -41,6 +41,7 @@ const MADE = ['Singtel', 'GovTech', 'COPHEE'], // whose projects stand under eac
   made = (who) => SETS.slice(1).flatMap((k, n) => k.records.map((r, i) => (r.org.includes(who) ? `<button type="button" data-work="${n + 1},${i}">${esc(r.title)}</button>` : ''))).join('');
 $('#about').innerHTML = `<h2>About me</h2><p class="lead">${esc(PERSON.line)}</p><p>${esc(PERSON.about)}</p><p class="links">${links}</p><ol>${steps.map(([t, w, r], i) => `<li><i>${esc(t)}</i><b>${esc(w)}</b><span>${esc(r)}</span><p>${made(MADE[i])}</p></li>`).join('')}</ol>`;
 $('#calls').innerHTML = HOLDS.map(() => '<path pathLength="1"/><circle r="3"/>').join('');
+$('#dial').insertAdjacentHTML('afterbegin', '<p class="tl"></p><p class="tr"></p>');
 $('#rail').innerHTML = SETS.map((s, i) => `<button type="button" data-set="${i}">${esc(s.name)}<i>${s.records.length}</i></button>`).join('');
 const LINK = { home: '', index: 'archives' }; // what a view is called in the address, where it differs
 const boxes = { home: ['#title', '#notes'], works: ['#dial'], about: ['#about', '#calls'], index: ['#index'] };
@@ -48,7 +49,7 @@ const boxes = { home: ['#title', '#notes'], works: ['#dial'], about: ['#about', 
 const words = (v) =>
   ({
     home: () => [...$$('#title > *'), ...$$('#notes .link')],
-    works: () => [...$$('#now > *'), ...$$('#rail button')],
+    works: () => [...$$('#dial > p'), ...$$('#now > *'), ...$$('#rail button')],
     about: () => [...$$('#about > :not(ol)'), ...$$('#about li')],
     index: () => [...$$('#index .tabs button'), ...$$('#ix-main > *'), $('#peek')],
   })[v]().filter(Boolean);
@@ -84,7 +85,7 @@ function go(to, now) {
     face();
     rail();
   }
-  if (to === 'index') fit();
+  if (to === 'index' || to === 'works') fit();
   stage.look(to);
   const old = words(was),
     fresh = words(to),
@@ -128,6 +129,9 @@ function rail() {
 function face() {
   const r = list()[A.sel];
   $('#now').innerHTML = `<p class="n">${A.sel + 1} of ${list().length}</p><h2>${esc(r.title)}</h2><p class="by">${esc(r.org)}, ${esc(r.year)}</p><button type="button" class="btn" data-open>Open project</button>`;
+  const two = (n) => String(n).padStart(2, '0');
+  $('#dial .tl').innerHTML = `Issac Ting // Core_01<br>${esc(SETS[A.set].name)} // ${list().length} projects`;
+  $('#dial .tr').innerHTML = `Rec ${two(A.sel + 1)} / ${two(list().length)}<br>${esc(KINDS.find((k) => k.records.includes(r)).name)}, ${esc(r.year)}`;
   $('#say').textContent = A.view === 'works' ? `${r.title}, ${r.org}, ${r.year}` : '';
 }
 /** Puts a section in the orbs, at rest. */
@@ -211,11 +215,12 @@ function peek(i) {
   $('#peek').innerHTML = `<div class="art"></div>${r.big ? `<p class="fig"><b>${esc(r.big)}</b> ${esc(r.bigL)}</p>` : ''}<p>${esc(r.big ? r.role || '' : r.line || r.role || r.org)}</p>`;
   $('#peek .art').append(art(r));
 }
+/** Lays the list, or the words of the dial, in the glass of the device. */
 function fit() {
-  const s = ix.style;
-  if (phone() || !solid) return void (s.left = s.top = s.width = s.height = '');
-  const p = stage.pane();
-  for (const k in p) s[k] = p[k] + 'px';
+  const put = (s, p) => ['left', 'top', 'width', 'height'].forEach((k) => (s[k] = p ? p[k] + 'px' : ''));
+  body.toggleAttribute('data-full', !solid || stage.isFull());
+  put(ix.style, solid && !phone() && stage.pane());
+  put($('#dial').style, solid && !stage.isFull() && stage.pane());
 }
 tab(1);
 
@@ -431,6 +436,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 const cv = $('#gl');
+const knob = (n) => n === 'knobA' || n === 'knobB';
 let grab = null,
   home = null;
 cv.addEventListener('pointerdown', (e) => {
@@ -447,13 +453,11 @@ cv.addEventListener('pointermove', (e) => {
   if (grab.far < 6) return;
   cv.dataset.on = 'held';
   spin?.cancel();
-  if (A.view === 'works' || grab.on === 'knobA') {
+  if (A.view === 'works' || knob(grab.on)) {
     const c = stage.spot(0, 0, 1.3),
-      a = grab.on === 'knobA' ? (x - y) * 0.012 : mod(Math.atan2(grab.y - c[1], grab.x - c[0]) - Math.atan2(e.clientY - c[1], e.clientX - c[0]) + Math.PI, Math.PI * 2) - Math.PI;
+      a = knob(grab.on) ? (x - y) * 0.012 : mod(Math.atan2(grab.y - c[1], grab.x - c[0]) - Math.atan2(e.clientY - c[1], e.clientX - c[0]) + Math.PI, Math.PI * 2) - Math.PI;
     P.ang += a;
     grab.v = a / Math.max(8, e.timeStamp - grab.t);
-  } else if (grab.on === 'knobB') {
-    P.open = Math.min(1, Math.max(0, P.open + (x - y) * 0.006));
   } else {
     home?.cancel();
     P.dx = Math.min(46, Math.max(-46, P.dx - x * 0.22));
@@ -466,12 +470,8 @@ const drop = () => {
   if (!grab) return;
   tapped = grab.far < 6 ? grab.on : null;
   if (grab.far >= 6) {
-    if (A.view === 'works' || grab.on === 'knobA') pick(Math.round((P.ang + grab.v * 140) / stage.slice()));
-    else if (grab.on === 'knobB') {
-      const on = A.view === 'about' ? P.open > 0.7 : P.open > 0.3;
-      if (on === (A.view === 'about')) animate(P, { open: +on, duration: ms(420), ease: 'out(3)' });
-      else go(on ? 'about' : 'home');
-    } else home = animate(P, { dx: 0, dy: 0, ease: calm ? 'linear' : spring({ bounce: 0.18, duration: 700 }), duration: 1, delay: ms(500) });
+    if (A.view === 'works' || knob(grab.on)) pick(Math.round((P.ang + grab.v * 140) / stage.slice()));
+    else home = animate(P, { dx: 0, dy: 0, ease: calm ? 'linear' : spring({ bounce: 0.18, duration: 700 }), duration: 1, delay: ms(500) });
   }
   cv.dataset.on = '';
   grab = null;
@@ -482,8 +482,9 @@ cv.addEventListener('click', () => {
   const h = tapped;
   tapped = null;
   if (!h) return;
-  if (h === 'knobA') pick(A.sel + 1);
-  else if (h === 'knobB' || h === 'core') go(A.view === 'about' ? 'home' : 'about');
+  if (knob(h)) pick(A.sel + (h === 'knobA' ? 1 : -1));
+  else if (h === 'core') go(A.view === 'about' ? 'home' : 'works');
+  else if (h === 'clip') go(A.view === 'about' ? 'home' : 'about');
   else if (h === 'orb') open(A.set, A.sel);
   else if (h.startsWith('lens')) {
     const i = +h[4];
@@ -524,11 +525,12 @@ function overlay() {
     }
   }
   if (A.view === 'works') {
-    const n = list().length;
+    const n = list().length,
+      box = $('#dial');
     $$('#orbs button').forEach((b, i) => {
       const t = (i * Math.PI * 2) / n - P.ang,
-        [x, y] = stage.spot(Math.sin(t) * 1.322, Math.cos(t) * 1.322, 1.3);
-      b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`;
+        [x, y] = stage.pod(t);
+      b.style.transform = `translate(${(x - box.offsetLeft).toFixed(1)}px,${(y - box.offsetTop).toFixed(1)}px) translate(-50%,-50%)`;
     });
   }
   if (A.view === 'about') {
@@ -554,7 +556,7 @@ names.forEach((n, i) => {
 addEventListener('resize', () => {
   if (solid) {
     stage.size();
-    if (A.view === 'index') fit();
+    fit();
   }
   bar();
 });

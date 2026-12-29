@@ -68,10 +68,15 @@ void main(){vec3 N=normalize(vN);float fr=clamp(dot(N,normalize(vV)),0.,1.);
 });
 // ---------- behind the dial ----------
 const plane = (s, map, o) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(s, s), new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, ...o })); m.castShadow = false; return m; };
-export function backdrop(parent) {
+/** `glass`: the outline of the device's window. The dial lies in it, or over the whole page where the window is too small. */
+export function backdrop(parent, glass) {
   const veil = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { o: { value: 0 } }, vertexShader: 'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 p;uniform float o;float h(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5);}void main(){float r=length(p*vec2(.8,1.));vec3 c=mix(vec3(.225,.238,.268),vec3(.066,.070,.082),smoothstep(.6,5.2,r));c+=(h(gl_FragCoord.xy)-.5)*.012;gl_FragColor=vec4(c,o);}' }));
   veil.renderOrder = 14;
-  veil.position.z = 0.8;
+  const pane = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(glass.map(([x, y]) => new THREE.Vector2(x, y)))), veil.material.clone());
+  pane.material.fragmentShader = pane.material.fragmentShader.replace('vec3(.225,.238,.268)', 'vec3(.150,.163,.205)').replace('vec3(.066,.070,.082)', 'vec3(.070,.077,.100)').replace('.6,5.2', '.4,3.6');
+  pane.renderOrder = 14;
+  const xs = glass.map((p) => p[0]), ys = glass.map((p) => p[1]), edge = (x, y, c) => new THREE.Plane(new THREE.Vector3(x, y, 0), c),
+    inside = [edge(1, 0, -Math.min(...xs)), edge(-1, 0, Math.max(...xs)), edge(0, 1, -Math.min(...ys)), edge(0, -1, Math.max(...ys))];
   // the contours are traced once and only turned after that: tracing them again and again was most of the old page's lag
   Object.assign(HALO.P, { warp: 0.01, scale: 5, density: 0.24, spread: 0.054, layers: 3, spin: 0.24 });
   HALO.render(1000, 0.4, 0, 0, 170);
@@ -79,19 +84,23 @@ export function backdrop(parent) {
   map.colorSpace = THREE.SRGBColorSpace;
   const halo = plane(7.6, map);
   halo.renderOrder = 16;
-  halo.position.z = 0.84;
-  parent.add(veil, halo);
+  parent.add(veil, pane, halo);
   return {
     halo,
-    set(t, ang) {
+    set(t, ang, full) {
       const v = clamp((t - 0.1) / 0.5),
         h = clamp((t - 0.45) / 0.55),
         e = 1 - (1 - h) ** 3;
-      veil.material.uniforms.o.value = v * v * (3 - 2 * v);
-      veil.visible = v > 0;
+      veil.material.uniforms.o.value = pane.material.uniforms.o.value = v * v * (3 - 2 * v);
+      veil.visible = v > 0 && full;
+      pane.visible = v > 0 && !full;
+      veil.position.z = full ? 0.8 : 0.56;
+      pane.position.z = 0.56;
+      halo.position.z = veil.position.z + 0.02;
+      halo.material.clippingPlanes = full ? null : inside;
       halo.visible = h > 0;
-      halo.material.opacity = e * 0.34;
-      halo.scale.setScalar(0.6 + 0.4 * e);
+      halo.material.opacity = e * (full ? 0.34 : 0.24);
+      halo.scale.setScalar((0.6 + 0.4 * e) * (full ? 1 : 0.8));
       halo.rotation.z = ang * 0.3 - (1 - e) * 0.6;
     },
   };

@@ -82,7 +82,7 @@ a {
   opacity: 1;
   transition: opacity 0.5s;
 }
-#gl:is([data-on='lens'], [data-on='orb'], [data-on='core'], [data-on='index'], [data-on='knobA'], [data-on='knobB']) {
+#gl:is([data-on='lens'], [data-on='orb'], [data-on='core'], [data-on='index'], [data-on='knobA'], [data-on='knobB'], [data-on='clip']) {
   cursor: pointer;
 }
 #gl[data-on='held'] {
@@ -345,6 +345,52 @@ h1 {
   pointer-events: none;
 }
 
+#dial > p {
+  position: absolute;
+  top: 20px;
+  font: 400 13px/1.5 var(--mono);
+  text-transform: uppercase;
+  color: #d5d8de;
+}
+#dial .tl {
+  left: 24px;
+}
+#dial .tr {
+  right: 24px;
+  text-align: right;
+}
+[data-full] #dial > p {
+  display: none;
+}
+/* in the glass, the words stand in the lower corners, where the round dial leaves room */
+body:not([data-full]) #now {
+  left: 24px;
+  top: auto;
+  bottom: 22px;
+  transform: none;
+  width: 24%;
+}
+body:not([data-full]) #now .n {
+  display: none;
+}
+body:not([data-full]) #now h2 {
+  font-size: clamp(22px, 2.1vw, 32px);
+  margin: 0 0 8px;
+}
+body:not([data-full]) #now .btn {
+  margin-top: 16px;
+}
+body:not([data-full]) #rail {
+  right: 24px;
+  top: auto;
+  bottom: 12px;
+  transform: none;
+}
+body:not([data-full]) #rail button {
+  min-height: 44px;
+  font-size: 16px;
+}
+
 /* ---------- the archives, in the glass of the device ---------- */
 #index {
   background: rgba(15, 16, 19, 0.94);
@@ -561,15 +607,15 @@ dd span {
 #bar [aria-current] {
   color: #f4f5f6;
 }
-[data-view='works'] #bar {
+[data-full][data-view='works'] #bar {
   background: #2b2e34;
   color: #dfe2e7;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12);
 }
-[data-view='works'] #bar .pill {
+[data-full][data-view='works'] #bar .pill {
   background: var(--pale);
 }
-[data-view='works'] #bar [aria-current] {
+[data-full][data-view='works'] #bar [aria-current] {
   color: #17191d;
 }
 

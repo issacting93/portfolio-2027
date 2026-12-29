@@ -60,29 +60,25 @@ async function run(job) {
   if (job !== 'flat') {
     if (!touch) {
       await tap('#notes [data-go="works"]');
-      await is('See core works opens the dial', V('works'));
+      await is('the label of the core opens the dial', V('works'));
       await tap('#bar [data-go="home"]');
       await at('index');
       await is('the Archives plate opens the archives', V('index'));
       await tap('#bar [data-go="home"]');
-      await at('knobB');
-      await is('the lower knob slides the core apart', V('about') + '&&portfolio.P.open>.99');
+      await at('clip');
+      await is('the clip on the side opens About me', V('about') + '&&portfolio.P.open>.99');
+      await tap('#bar [data-go="home"]');
+      await tap('#notes [data-go="about"]');
+      await is('and so does its label', V('about'));
       await tap('#bar [data-go="home"]');
       await at('knobA');
       await is('the upper knob turns the core', 'portfolio.A.sel===1');
-    }
-    if (!touch) {
-      await p.evaluate("portfolio.go('home');portfolio.step(1600)");
-      const [x, y] = await p.evaluate("portfolio.find('knobB')");
-      await p.mouse.move(x, y);
-      await p.mouse.down();
-      await p.mouse.move(x + 40, y - 30, { steps: 5 });
-      await p.mouse.up();
-      await is('dragging the lower knob leads there too', V('about') + '&&portfolio.P.open>.99');
-      await tap('#bar [data-go="home"]');
+      await at('knobB');
+      await is('the lower knob turns it back', 'portfolio.A.sel===0');
     }
     await at('core');
-    await is('the core opens on a press', V('about'));
+    await is('the core opens the works', V('works'));
+    await tap('#bar [data-go="home"]');
     await tap('#bar [data-go="works"]');
     await is('the bar leads to the dial', V('works') + '&&portfolio.P.dial>.99&&portfolio.P.open<.01');
     await tap('#rail [data-set="3"]');

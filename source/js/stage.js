@@ -18,9 +18,12 @@ export const P = {
 };
 export const view = { name: 'home', sel: 0 };
 const OUT = [0.12, 0.75, 1.4, 2.05, 2.7]; // how far each layer of the core slides
+/** The open dial: how large it is and how far it rises. It lies in the glass, or fills the window where that would be too small (`full`). */
+const dial = () => (full ? { k: 1, z: 0.95 } : { k: 0.76, z: 0.5 });
+export const isFull = () => full;
 export const LAYERS = [1.71, 1.33, 0.84, 0.5, 0.26];
 
-let R, cam, scene, dev, back, key, lamp, W, H, phone;
+let R, cam, scene, dev, back, key, lamp, W, H, phone, full;
 let list = [], // the projects in the orbs
   big = null,
   from = null,
@@ -42,14 +45,15 @@ export async function start(canvas) {
   studio();
   dev = build([]);
   scene.add(dev.root);
-  back = backdrop(dev.root);
+  back = backdrop(dev.root, dev.glass);
+  R.localClippingEnabled = true;
   targets();
   size();
 }
 /** Compiles every material and uploads every picture before they are needed, so that the first move does not stutter. */
 export async function warm(records) {
   fill(records);
-  back.set(1, 0);
+  back.set(1, 0, true);
   dev.core.orb.visible = true;
   dev.core.pods.forEach((p) => (p.visible = p.userData.orb.visible = true));
   await R.compileAsync(scene, cam);
@@ -113,15 +117,15 @@ function studio() {
 // ---------- where the camera stands ----------
 function goal(v) {
   const fit = (h, w) => Math.max(h, w / (W / H)) / 2 / Math.tan(10 * D);
-  if (v === 'works') {
+  if (v === 'works' && full) {
     const h = Math.max(9.4, 4.75 / (W / H));
     return phone ? { a: 0, e: 0, x: 0, y: -0.135 * h, z: 1.3, d: h / 2 / Math.tan(10 * D) } : { a: 0, e: 0, x: 0, y: -0.2, z: 1.3, d: fit(5.35, 9.6) };
   }
   if (v === 'about') return phone ? { a: -40, e: 14, x: 0.5, y: -0.23 * Math.max(6, 5.6 / (W / H)), z: 1.4, d: fit(6, 5.6) } : { a: -44, e: 13, x: 0.9, y: -0.1, z: 1.1, d: fit(6.4, 9.6) };
-  if (v === 'index' && !phone) return { a: 0, e: 0, x: 0, y: 0.02, z: 0.45, d: fit(6, 8.7) };
+  if (v === 'works' || (v === 'index' && !phone)) return { a: 0, e: 0, x: 0, y: 0.02, z: 0.45, d: fit(6, 8.7) };
   if (!phone && H > 520) {
     // from the name (54) to the label under the core (748), in pixels of Zac's picture, above the menu
-    const k = Math.min((H - 104) / 694, (W - 40) / 1140),
+    const k = Math.min((H - 104) / 694, (W - 40) / 1190),
       foot = H - 84 - (H - 104 - 694 * k) / 2;
     return { a: 0, e: 2.4, x: 0, y: (480 - 748 + (foot - H / 2) / k) / 100, z: 0, d: H / (200 * k * Math.tan(10 * D)) + 0.62 };
   }
@@ -150,10 +154,17 @@ export function pane() {
 /** The large orb, or the lens of the closed core: a circle in the window. */
 export function eye() {
   const works = P.dial > 0.5,
-    z = works ? 2 : 1,
+    { k } = dial(),
+    z = works ? 0.92 * k + dial().z + 0.1 : 1,
     [x, y] = spot(0, 0, z),
-    r = works ? 0.64 : 0.27;
+    r = works ? 0.64 * k : 0.27;
   return { x, y, r: spot(r, 0, z)[0] - x };
+}
+
+/** The middle of a small orb, in the window; `a` is its angle from the top. */
+export function pod(a) {
+  const { k, z } = dial();
+  return spot(Math.sin(a) * 1.322 * k, Math.cos(a) * 1.322 * k, z + 0.45 * k);
 }
 
 // ---------- the orbs ----------
@@ -209,10 +220,15 @@ export function frame(force) {
   core.iris.rotation.z = -P.ang * 2.4;
   lamp.position.set(0, 0, OUT[4] * P.open + 0.95);
   knobs[0].rotation.x = -P.ang * 2;
-  knobs[1].rotation.x = -P.open * 5;
+  knobs[1].rotation.x = -P.ang * 2;
   index.position.z = -0.14 * P.press;
   // the core opens into the dial: it rises off the board, its rings spread, the lenses fill with glass and the lamp swells into the orb
-  core.root.position.z = 0.95 * q;
+  core.root.position.z = dial().z * q;
+  core.root.scale.setScalar(mix(1, dial().k, q));
+  for (const [c, warm, cold] of core.tones) c.lerpColors(warm, cold, q);
+  core.faceMat.opacity = clamp(q * 1.6 - 0.5);
+  core.facePlate.visible = core.faceMat.opacity > 0;
+  core.facePlate.scale.setScalar(mix(0.86, 1, q));
   core.L[0].scale.setScalar(1 + 0.3 * q);
   core.rotor.scale.setScalar(1 + 0.13 * q);
   core.L[2].scale.setScalar(1 + 0.2 * q);
@@ -256,8 +272,9 @@ export function frame(force) {
   u.near.value = 0.4;
   core.halo.material.opacity = 0.3 * (1 - q);
   lamp.intensity = 0.22 * (1 - q);
-  back.set(P.dial, P.ang);
-  dev.body.visible = P.dial < 0.55; // hidden behind the dark by then
+  back.set(P.dial, P.ang, full);
+  dev.ember.material.opacity = 0.75 * (1 - clamp(P.dial * 4));
+  dev.body.visible = !full || P.dial < 0.55; // hidden behind the dark by then
 
   // the shadows are drawn again only when the core changes its shape
   const s = [P.open.toFixed(2), q.toFixed(2), N, P.press.toFixed(1)].join();
@@ -273,6 +290,7 @@ export function size(k = sharp) {
   W = innerWidth;
   H = innerHeight;
   phone = W <= 760;
+  full = phone || H <= 520;
   R.setPixelRatio(Math.min(devicePixelRatio, 2) * sharp);
   R.setSize(W, H, false);
   cam.aspect = W / H;
@@ -301,12 +319,13 @@ function targets() {
   c.pods.forEach((p, i) => hit(new THREE.SphereGeometry(0.21, 16, 10), 'lens' + i, 0, 0, 0.1, p));
   hit(new THREE.BoxGeometry(1.2, 0.6, 0.5), 'index', ...U(367, 248), 0.5, r);
   ['knobA', 'knobB'].forEach((n, i) => hit(new THREE.BoxGeometry(0.42, 0.62, 0.7), n, ...U(286, i ? 420 : 331), 0.14, r));
+  hit(new THREE.BoxGeometry(0.42, 1.05, 0.7), 'clip', ...U(1058, 367), 0.4, r); // the metal clip on the right side
 }
 export function under(e) {
   const b = R.domElement.getBoundingClientRect(),
     w = view.name === 'works';
   ray.setFromCamera(new THREE.Vector2(((e.clientX - b.left) / b.width) * 2 - 1, 1 - ((e.clientY - b.top) / b.height) * 2), cam);
-  return ray.intersectObjects(hits.filter(({ userData: { hit: n } }) => (w ? n === 'orb' || (n.startsWith('lens') && +n[4] < list.length) : n !== 'orb' && (n[0] !== 'l' || +n[4] < 6))), false)[0]?.object.userData.hit;
+  return ray.intersectObjects(hits.filter(({ userData: { hit: n } }) => (w ? n === 'orb' || (n[0] === 'l' ? +n[4] < list.length : n !== 'core' && !full) : n !== 'orb' && (n[0] !== 'l' || +n[4] < 6))), false)[0]?.object.userData.hit;
 }
 /** For tests: the middle of a target, in the window. */
 export function find(name) {

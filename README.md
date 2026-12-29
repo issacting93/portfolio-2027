@@ -6,7 +6,7 @@ The portfolio of Issac (Zac) Ting: one clear acrylic device in live 3D, and 28 p
 | --- | --- | --- |
 | Home | (none) | the device under the name; drag to look round it |
 | Archives | `#archives` | four sections as tabs over one list in the glass, with a preview beside it |
-| Works | `#works` | the core opens into the memory dial, over the whole window |
+| Works | `#works` | the core opens into the memory dial, in the glass of the device (over the whole window on a phone) |
 | About me | `#about` | the core slid apart; the path runs from its outer ring (first job) to its lamp (now), with the projects of each |
 | A project | its code, such as `#psc` | a full page. It closes back to the device: to the archives if it was opened there, otherwise to the closed device |
 
