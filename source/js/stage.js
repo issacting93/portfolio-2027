@@ -1,0 +1,320 @@
+// The device in 3D: its studio, its camera and its mechanism. It holds no clock of its own. app.js moves the numbers in `P` with anime.js
+// and calls `frame()`; a frame is drawn only when one of those numbers has changed, so a page at rest costs nothing.
+import * as THREE from 'three';
+import { build, U } from './device.js';
+import { backdrop, memory } from './dial.js';
+import { D, TAU, mix, clamp, ease, pol } from './kit.js';
+
+export const P = {
+  cam: 1, // 0..1 from the last pose of the camera to the one of the view
+  open: 0, // the core, slid apart
+  dial: 0, // the core, opened into the memory dial
+  ang: 0, // the rotor
+  grow: 1, // the orbs of a section, out of their rings
+  mix: 1, // the large orb, from the last project to this one
+  press: 0, // the Index plate
+  dx: 0, // looking round the device by hand
+  dy: 0,
+};
+export const view = { name: 'home', sel: 0 };
+const OUT = [0.12, 0.75, 1.4, 2.05, 2.7]; // how far each layer of the core slides
+export const LAYERS = [1.71, 1.33, 0.84, 0.5, 0.26];
+
+let R, cam, scene, dev, back, key, lamp, W, H, phone;
+let list = [], // the projects in the orbs
+  big = null,
+  from = null,
+  pose = null,
+  sharp = 1, // lowered on a machine that cannot keep up
+  was = '';
+const v3 = new THREE.Vector3();
+
+/** Builds the device. Throws where there is no WebGL. */
+export async function start(canvas) {
+  R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  R.transmissionResolutionScale = 0.5; // what shows through the acrylic is blurred by it anyway
+  R.toneMapping = THREE.NeutralToneMapping;
+  R.shadowMap.enabled = true;
+  R.shadowMap.type = THREE.PCFSoftShadowMap;
+  R.shadowMap.autoUpdate = false;
+  scene = new THREE.Scene();
+  cam = new THREE.PerspectiveCamera(20, 1, 1, 80);
+  studio();
+  dev = build([]);
+  scene.add(dev.root);
+  back = backdrop(dev.root);
+  targets();
+  size();
+}
+/** Compiles every material and uploads every picture before they are needed, so that the first move does not stutter. */
+export async function warm(records) {
+  fill(records);
+  back.set(1, 0);
+  dev.core.orb.visible = true;
+  dev.core.pods.forEach((p) => (p.visible = p.userData.orb.visible = true));
+  await R.compileAsync(scene, cam);
+  was = '';
+}
+export const upload = (r) => R.initTexture(memory(r, wake));
+let wake = () => {};
+export const onNeed = (f) => (wake = () => ((was = ''), f()));
+
+function studio() {
+  const s = new THREE.Scene(),
+    panel = (c, k, w, h, x, y, z) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), side: THREE.DoubleSide }));
+      m.position.set(x, y, z);
+      m.lookAt(0, 0, 0);
+      s.add(m);
+    };
+  // white walls, and dark flags that draw the edges of the acrylic
+  s.add(new THREE.Mesh(new THREE.SphereGeometry(30, 32, 16), new THREE.MeshBasicMaterial({ color: '#b9bcc0', side: THREE.BackSide })));
+  for (const p of [['#ffffff', 4.2, 16, 9, 0, 14, 5], ['#ffffff', 2.6, 5, 16, -15, 4, 8], ['#ffffff', 1.6, 3, 16, 16, 3, 6], ['#17181b', 1, 4, 22, -9, 0, 14], ['#17181b', 1, 3, 22, 10, 0, 14], ['#2a2c30', 1, 20, 5, 0, -5, 15], ['#6f7277', 1, 16, 7, 0, 3, 17], ['#ffffff', 2.4, 7, 2, -7, 7, 14], ['#ffffff', 1.1, 40, 30, 0, 4, -18], ['#ffffff', 1.6, 30, 30, 0, -14, 0]]) panel(...p);
+  scene.environment = new THREE.PMREMGenerator(R).fromScene(s, 0.015, 0.1, 100).texture;
+  scene.environmentIntensity = 0.85;
+  const paint = (w, h, f) => {
+    const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
+    f(c.getContext('2d'));
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+  scene.background = paint(16, 512, (x) => {
+    const g = x.createLinearGradient(0, 0, 0, 512);
+    for (const [a, c] of [[0, '#ebecec'], [0.6, '#f0f0f0'], [0.8, '#e9e9ea'], [1, '#f1f1f1']]) g.addColorStop(a, c);
+    x.fillStyle = g;
+    x.fillRect(0, 0, 16, 512);
+  });
+  const shadow = paint(1024, 512, (x) => {
+    for (const [b, c, ...r] of [[34, 'rgba(52,56,64,.42)', 180, 214, 670, 60], [70, 'rgba(60,64,72,.3)', 200, 210, 630, 110], [7, 'rgba(30,33,40,.5)', 206, 238, 120, 17], [7, 'rgba(30,33,40,.5)', 698, 238, 120, 17], [7, 'rgba(30,33,40,.2)', 320, 240, 384, 12]]) {
+      x.filter = `blur(${b}px)`;
+      x.fillStyle = c;
+      x.fillRect(...r);
+    }
+  });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(13.4, 6.7).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: shadow, transparent: true, depthWrite: false, toneMapped: false }));
+  m.position.set(0.08, U(0, 716)[1], 0.2);
+  m.renderOrder = -5;
+  scene.add(m);
+  key = new THREE.DirectionalLight('#ffffff', 2.1);
+  key.position.set(-5, 9, 9);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.radius = 5;
+  key.shadow.bias = -0.0006;
+  key.shadow.normalBias = 0.012;
+  Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 2, far: 26 });
+  lamp = new THREE.PointLight('#fff6ec', 0.22, 2.2, 1.6);
+  const ember = new THREE.PointLight('#ff9438', 0.16, 1.4, 1.8);
+  ember.position.set(...U(330, 310), 0.35);
+  scene.add(key, lamp, ember);
+}
+
+// ---------- where the camera stands ----------
+function goal(v) {
+  const fit = (h, w) => Math.max(h, w / (W / H)) / 2 / Math.tan(10 * D);
+  if (v === 'works') {
+    const h = Math.max(9.4, 4.75 / (W / H));
+    return phone ? { a: 0, e: 0, x: 0, y: -0.135 * h, z: 1.3, d: h / 2 / Math.tan(10 * D) } : { a: 0, e: 0, x: 0, y: -0.2, z: 1.3, d: fit(5.35, 9.6) };
+  }
+  if (v === 'about') return phone ? { a: -40, e: 14, x: 0.5, y: -0.23 * Math.max(6, 5.6 / (W / H)), z: 1.4, d: fit(6, 5.6) } : { a: -44, e: 13, x: 0.9, y: -0.1, z: 1.1, d: fit(6.4, 9.6) };
+  if (v === 'index' && !phone) return { a: 0, e: 0, x: 0, y: 0.02, z: 0.45, d: fit(6, 8.7) };
+  if (!phone && H > 520) {
+    // from the name (54) to the label under the core (748), in pixels of Zac's picture, above the menu
+    const k = Math.min((H - 104) / 694, (W - 40) / 1140),
+      foot = H - 84 - (H - 104 - 694 * k) / 2;
+    return { a: 0, e: 2.4, x: 0, y: (480 - 748 + (foot - H / 2) / k) / 100, z: 0, d: H / (200 * k * Math.tan(10 * D)) + 0.62 };
+  }
+  return phone ? { a: 0, e: 3, x: 0, y: 0.1, z: 0, d: fit(6, 8.9) } : { a: 0, e: 2.4, x: 0, y: 0.9, z: 0, d: fit(8.15, 11.6) };
+}
+/** From here on, `P.cam` 0..1 leads from where the camera is now to its place in this view. */
+export function look(name) {
+  from = pose && { ...pose };
+  P.cam = 0;
+  view.name = name;
+}
+/** A place on the device, in the window. */
+export function spot(x, y, z) {
+  v3.set(x, y, z).project(cam);
+  return [((v3.x + 1) / 2) * W, ((1 - v3.y) / 2) * H];
+}
+export const place = (x, y, z = dev.F) => spot(...U(x, y), z); // in the pixels of Zac's picture
+/** The glass, in the window, with the camera at its place in the index. */
+export function pane() {
+  const g = goal('index'),
+    u = H / (2 * Math.tan(10 * D) * (g.d - 0)),
+    [x0, y0] = U(312, 292),
+    [x1, y1] = U(1038, 664);
+  return { left: W / 2 + (x0 - g.x) * u, top: H / 2 - (y0 - g.y) * u, width: (x1 - x0) * u, height: (y0 - y1) * u };
+}
+/** The large orb, or the lens of the closed core: a circle in the window. */
+export function eye() {
+  const works = P.dial > 0.5,
+    z = works ? 2 : 1,
+    [x, y] = spot(0, 0, z),
+    r = works ? 0.64 : 0.27;
+  return { x, y, r: spot(r, 0, z)[0] - x };
+}
+
+// ---------- the orbs ----------
+export const slice = () => TAU / list.length;
+export function fill(records) {
+  list = records;
+  dev.core.pods.forEach((p, i) => {
+    const f = p.userData,
+      m = records[i] && memory(records[i], wake);
+    if (!m) return;
+    f.u.a.value = f.u.b.value = m;
+    if (!f.face.map) f.face.needsUpdate = true;
+    f.face.map = m;
+  });
+  was = '';
+}
+/** Puts a project in the large orb; `P.mix` 0..1 then turns the old one into it. */
+export function show(r) {
+  const u = dev.core.orb.material.uniforms,
+    m = memory(r, wake);
+  if (big === r) return false;
+  u.a.value = big ? u.b.value : m;
+  u.b.value = m;
+  P.mix = big ? 0 : 1;
+  big = r;
+  return true;
+}
+
+// ---------- a frame ----------
+let shade = '';
+export function frame(force) {
+  const now = [...Object.values(P), view.name, view.sel, list.length, W, H, sharp].join();
+  if (now === was && !force) return false;
+  was = now;
+  const g = goal(view.name),
+    t = P.cam;
+  pose = {};
+  for (const q in g) pose[q] = from ? mix(from[q], g[q], t) : g[q];
+  const a = (pose.a + P.dx) * D,
+    e = clamp(pose.e + P.dy, -6, 60) * D,
+    c = Math.cos(e);
+  cam.position.set(pose.x + Math.sin(a) * c * pose.d, pose.y + Math.sin(e) * pose.d, pose.z + Math.cos(a) * c * pose.d);
+  cam.lookAt(pose.x, pose.y, pose.z);
+  cam.updateMatrixWorld();
+
+  const { core, knobs, index } = dev,
+    q = ease(clamp((P.dial - 0.12) / 0.8)),
+    N = list.length;
+  core.L.forEach((l, i) => (l.position.z = OUT[i] * P.open));
+  core.rotor.rotation.z = P.ang;
+  core.turn.rotation.z = -P.ang * 1.6;
+  core.wind.rotation.z = P.ang * 0.5;
+  core.iris.rotation.z = -P.ang * 2.4;
+  lamp.position.set(0, 0, OUT[4] * P.open + 0.95);
+  knobs[0].rotation.x = -P.ang * 2;
+  knobs[1].rotation.x = -P.open * 5;
+  index.position.z = -0.14 * P.press;
+  // the core opens into the dial: it rises off the board, its rings spread, the lenses fill with glass and the lamp swells into the orb
+  core.root.position.z = 0.95 * q;
+  core.L[0].scale.setScalar(1 + 0.3 * q);
+  core.rotor.scale.setScalar(1 + 0.13 * q);
+  core.L[2].scale.setScalar(1 + 0.2 * q);
+  core.L[3].scale.setScalar(1 + 0.62 * q);
+  core.L[4].scale.setScalar(1 + 0.72 * q);
+  core.spokes.visible = q < 0.5;
+  core.spokes.scale.setScalar(1 - 0.5 * q);
+  const lit = mix(0.1 + 0.45 * clamp(P.open), 1, q),
+    step = slice(),
+    turned = -P.ang / step;
+  core.pods.forEach((p, i) => {
+    p.visible = i < N;
+    if (!p.visible) return;
+    const f = p.userData,
+      a = i * step,
+      off = Math.abs(((((i + turned + N / 2) % N) + N) % N) - N / 2), // places away from the top
+      foc = clamp(1 - off) * q,
+      g0 = ease(clamp(P.grow * 1.6 - (Math.min(i, N - i) / N) * 1.2));
+    p.position.set(Math.sin(a) * 1.17, Math.cos(a) * 1.17, 0.33);
+    p.rotation.z = -P.ang;
+    p.scale.setScalar(mix(1, (1.42 + 0.2 * foc) * (N > 7 ? 0.9 : 1), q) * Math.max(0.001, g0) * (N === 6 ? 1 : q));
+    f.face.color.setScalar(lit);
+    f.eye.opacity = clamp(1 - lit * 2);
+    f.orb.visible = q > 0.02;
+    f.orb.scale.setScalar(Math.max(0.01, ease(clamp(q * 1.5))));
+    f.flat.forEach((m) => (m.visible = q < 0.6));
+    f.u.foc.value = foc;
+    f.u.near.value = 0.75;
+    f.u.cut.value = 0.5;
+    f.u.yaw.value = i * 0.17;
+  });
+  const orb = core.orb,
+    u = orb.material.uniforms,
+    mx = ease(P.mix);
+  orb.visible = q > 0.001 && !!big;
+  orb.scale.setScalar(mix(0.135, 0.64, q) * (1 - 0.1 * Math.sin(mx * Math.PI)));
+  orb.position.z = mix(0.55, 0.92, q) + OUT[4] * P.open;
+  u.m.value = mx;
+  u.foc.value = clamp(q * 2 - 0.8);
+  u.yaw.value = (mx - 1) * 0.5;
+  u.near.value = 0.4;
+  core.halo.material.opacity = 0.3 * (1 - q);
+  lamp.intensity = 0.22 * (1 - q);
+  back.set(P.dial, P.ang);
+  dev.body.visible = P.dial < 0.55; // hidden behind the dark by then
+
+  // the shadows are drawn again only when the core changes its shape
+  const s = [P.open.toFixed(2), q.toFixed(2), N, P.press.toFixed(1)].join();
+  if (s !== shade) {
+    shade = s;
+    R.shadowMap.needsUpdate = true;
+  }
+  R.render(scene, cam);
+  return true;
+}
+export function size(k = sharp) {
+  sharp = k;
+  W = innerWidth;
+  H = innerHeight;
+  phone = W <= 760;
+  R.setPixelRatio(Math.min(devicePixelRatio, 2) * sharp);
+  R.setSize(W, H, false);
+  cam.aspect = W / H;
+  cam.updateProjectionMatrix();
+  was = '';
+}
+export const quality = () => sharp;
+
+// ---------- what the pointer is on ----------
+const ray = new THREE.Raycaster(),
+  hits = [];
+function targets() {
+  const none = new THREE.MeshBasicMaterial(),
+    r = dev.root,
+    c = dev.core,
+    hit = (geo, name, x, y, z, parent) => {
+      const m = new THREE.Mesh(geo, none);
+      m.visible = false;
+      m.position.set(x, y, z);
+      m.userData.hit = name;
+      parent.add(m);
+      hits.push(m);
+    };
+  hit(new THREE.CylinderGeometry(0.5, 1, 3.2, 40).rotateX(Math.PI / 2), 'core', 0, 0, 1.6, c.L[1]);
+  hit(new THREE.SphereGeometry(1, 24, 16), 'orb', 0, 0, 0, c.orb);
+  c.pods.forEach((p, i) => hit(new THREE.SphereGeometry(0.21, 16, 10), 'lens' + i, 0, 0, 0.1, p));
+  hit(new THREE.BoxGeometry(1.2, 0.6, 0.5), 'index', ...U(367, 248), 0.5, r);
+  ['knobA', 'knobB'].forEach((n, i) => hit(new THREE.BoxGeometry(0.42, 0.62, 0.7), n, ...U(286, i ? 420 : 331), 0.14, r));
+}
+export function under(e) {
+  const b = R.domElement.getBoundingClientRect(),
+    w = view.name === 'works';
+  ray.setFromCamera(new THREE.Vector2(((e.clientX - b.left) / b.width) * 2 - 1, 1 - ((e.clientY - b.top) / b.height) * 2), cam);
+  return ray.intersectObjects(hits.filter(({ userData: { hit: n } }) => (w ? n === 'orb' || (n.startsWith('lens') && +n[4] < list.length) : n !== 'orb' && (n[0] !== 'l' || +n[4] < 6))), false)[0]?.object.userData.hit;
+}
+/** For tests: the middle of a target, in the window. */
+export function find(name) {
+  const o = hits.find((h) => h.userData.hit === name);
+  o.updateWorldMatrix(true, false);
+  o.getWorldPosition(v3);
+  return spot(v3.x, v3.y, v3.z);
+}
+/** The points the inspect view's leader lines start from. */
+export const joints = () => LAYERS.map((r, i) => spot(...pol(r, (phone ? 28 : 40) * D), dev.core.L[i].position.z + 0.4));
+export const info = () => R.info.render;

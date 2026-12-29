@@ -1,4 +1,4 @@
-node_modules
-.svelte-kit
-build
-static/fui
+node_modules/
+dist/
+.DS_Store
+.vercel

@@ -1,0 +1,646 @@
+// The site: four views of one device, and a full page for each project. stage.js draws the device; every move between two places is one
+// anime.js timeline in three beats: the words leave, the mechanism moves, the new words arrive. A new move starts from wherever the last one was.
+import { animate, createTimeline, engine, spring, stagger } from 'animejs';
+import { KINDS, PERSON } from './data.js';
+import { SIZE } from './sizes.js';
+import { STUDIES, VIDEO } from './studies.js';
+import { contours } from './dial.js';
+import * as stage from './stage.js';
+
+const $ = (q) => document.querySelector(q),
+  $$ = (q) => [...document.querySelectorAll(q)],
+  body = document.body,
+  query = new URLSearchParams(location.search),
+  held = query.has('hold'), // ?hold stops the clock, so that a test can step it: portfolio.step(ms)
+  calm = matchMedia('(prefers-reduced-motion: reduce)').matches,
+  phone = () => innerWidth <= 760,
+  mod = (a, n) => ((a % n) + n) % n,
+  esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
+  key = (r) => r.code.toLowerCase(),
+  icon = (d) => `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${d}"/></svg>`,
+  LEFT = 'm12 4-6 6 6 6',
+  RIGHT = 'm8 4 6 6-6 6',
+  { P, view } = stage;
+engine.useDefaultMainLoop = false;
+
+const ALL = KINDS.flatMap((k) => k.records),
+  // the six in the lenses of the closed core
+  SETS = [{ id: 'selected', name: 'Selected', records: ['PSC', 'CC4', 'EMB', 'ARO', 'BIK', 'FRG'].map((c) => ALL.find((r) => r.code === c)) }, ...KINDS],
+  FILM = { EMB: 'media/emb.mp4', FRG: 'media/frg.mp4', REL: 'media/rel.mp4' };
+const A = { view: 'home', set: 0, sel: 0, tab: 1, row: 0, page: null };
+let solid = false; // the 3D is there
+const list = () => SETS[A.set].records,
+  ms = (n) => (calm ? 1 : n);
+
+// ---------- the words of each view ----------
+// the path runs from the outside of the core to its lamp: first job, the one before, now
+const HOLDS = [0, 2, 4],
+  steps = [...PERSON.path].reverse(),
+  links = PERSON.links.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('');
+const MADE = ['Singtel', 'GovTech', 'COPHEE'], // whose projects stand under each job
+  made = (who) => SETS.slice(1).flatMap((k, n) => k.records.map((r, i) => (r.org.includes(who) ? `<button type="button" data-work="${n + 1},${i}">${esc(r.title)}</button>` : ''))).join('');
+$('#about').innerHTML = `<h2>About me</h2><p class="lead">${esc(PERSON.line)}</p><p>${esc(PERSON.about)}</p><p class="links">${links}</p><ol>${steps.map(([t, w, r], i) => `<li><i>${esc(t)}</i><b>${esc(w)}</b><span>${esc(r)}</span><p>${made(MADE[i])}</p></li>`).join('')}</ol>`;
+$('#calls').innerHTML = HOLDS.map(() => '<path pathLength="1"/><circle r="3"/>').join('');
+$('#rail').innerHTML = SETS.map((s, i) => `<button type="button" data-set="${i}">${esc(s.name)}<i>${s.records.length}</i></button>`).join('');
+const LINK = { home: '', index: 'archives' }; // what a view is called in the address, where it differs
+const boxes = { home: ['#title', '#notes'], works: ['#dial'], about: ['#about', '#calls'], index: ['#index'] };
+/** What moves when a view comes or goes, in the order in which it is read. */
+const words = (v) =>
+  ({
+    home: () => [...$$('#title > *'), ...$$('#notes .link')],
+    works: () => [...$$('#now > *'), ...$$('#rail button')],
+    about: () => [...$$('#about > :not(ol)'), ...$$('#about li')],
+    index: () => [...$$('#index .tabs button'), ...$$('#ix-main > *'), $('#peek')],
+  })[v]().filter(Boolean);
+const show = (v, on) => boxes[v].forEach((q) => ($(q).style.display = on ? '' : 'none'));
+const marks = $$('#bar button');
+function bar() {
+  const on = marks.find((b) => b.dataset.go === A.view);
+  marks.forEach((b) => b.toggleAttribute('aria-current', b === on));
+  animate('#bar .pill', { x: on.offsetLeft, width: on.offsetWidth, duration: ms(520), ease: 'out(4)' });
+}
+const setHash = (h, push) => {
+  try {
+    history[push ? 'pushState' : 'replaceState'](push ? { page: h } : history.state, '', '#' + h);
+  } catch {}
+};
+
+// ---------- from one view to another ----------
+let run = null;
+function go(to, now) {
+  if (to === A.view) return;
+  if (!solid && to === 'about') tab(0);
+  if (!solid && to !== 'home') to = 'index';
+  const was = A.view,
+    big = to === 'works' || was === 'works',
+    move = ms(big ? 1150 : 850);
+  A.view = to;
+  body.dataset.view = to;
+  bar();
+  setHash(LINK[to] ?? to);
+  run?.cancel();
+  for (const v in boxes) if (v !== was && v !== to) show(v, false);
+  if (to === 'works') {
+    face();
+    rail();
+  }
+  if (to === 'index') fit();
+  stage.look(to);
+  const old = words(was),
+    fresh = words(to),
+    t = (run = createTimeline({ defaults: { ease: 'inOut(3)' } })),
+    late = now ? 0 : move * (to === 'index' ? 0.76 : big ? 0.62 : 0.5); // the list waits until the glass it lies in has nearly stopped
+  body.classList.add('moving');
+  // 1  the words leave
+  t.add(old, { opacity: 0, duration: now ? 1 : ms(170), ease: 'out(2)', delay: now ? 0 : stagger(12) }, 0).call(() => show(was, false), now ? 1 : ms(170) + 90);
+  if (was === 'about') t.add('#calls', { opacity: 0, duration: ms(120) }, 0);
+  if (was === 'index') t.add('#index', { opacity: 0, duration: now ? 1 : ms(170), ease: 'out(2)' }, now ? 0 : ms(50));
+  // 2  the mechanism moves: what is open closes first, then the camera turns, then what should open opens
+  const lead = now ? 0 : ms(60);
+  t.add(P, { cam: 1, duration: now ? 1 : move }, lead + (was === 'about' && !now ? ms(140) : 0));
+  t.add(P, { dx: 0, dy: 0, duration: now ? 1 : move * 0.6 }, lead);
+  if (P.open || to === 'about') t.add(P, { open: to === 'about' ? 1 : 0, duration: now ? 1 : ms(to === 'about' ? 950 : 480), ease: to === 'about' ? 'out(4)' : 'inOut(3)' }, to === 'about' && !now ? ms(300) : lead);
+  if (P.dial || to === 'works') t.add(P, { dial: to === 'works' ? 1 : 0, duration: now ? 1 : move, ease: 'inOut(1.6)' }, lead);
+  if (to === 'index' && !now) t.add(P, { press: [{ to: 1, duration: 110, ease: 'out(3)' }, { to: 0, duration: 420, ease: 'out(3)' }] }, 0);
+  if (was === 'works' && A.set) {
+    // the closed core carries its own six again
+    t.call(() => hold(0), lead + move * 0.9).add(P, { grow: 1, duration: ms(500), ease: 'out(3)' }, lead + move * 0.92);
+  }
+  // 3  the new words arrive
+  t.call(() => {
+    for (const e of fresh) e.style.opacity = 0;
+    show(to, true);
+  }, Math.max(1, late));
+  if (to === 'index' && !now) t.add('#index', { opacity: [0, 1], duration: ms(260), ease: 'out(2)' }, late);
+  t.add(fresh, { opacity: [0, 1], ...(to === 'home' ? {} : { y: [10, 0] }), duration: ms(420), ease: 'out(3)', delay: now ? 0 : stagger(calm ? 0 : 26) }, Math.max(2, late + (now ? 0 : ms(60))));
+  if (to === 'about') t.set('#calls', { opacity: 1 }, late).add('#calls path', { strokeDashoffset: [1, 0], duration: ms(520), delay: stagger(calm ? 0 : 60), ease: 'out(3)' }, late).add('#calls circle', { opacity: [0, 1], duration: ms(200), delay: stagger(calm ? 0 : 60) }, late);
+  t.call(() => body.classList.remove('moving'), late + ms(300));
+  if (now) t.complete();
+}
+
+// ---------- the memory dial ----------
+function rail() {
+  $$('#rail button').forEach((b, i) => {
+    b.toggleAttribute('aria-current', i === A.set);
+    if (i === A.set && phone()) b.scrollIntoView({ inline: 'center', block: 'nearest' });
+  });
+}
+function face() {
+  const r = list()[A.sel];
+  $('#now').innerHTML = `<p class="n">${A.sel + 1} of ${list().length}</p><h2>${esc(r.title)}</h2><p class="by">${esc(r.org)}, ${esc(r.year)}</p><button type="button" class="btn" data-open>Open project</button>`;
+  $('#say').textContent = A.view === 'works' ? `${r.title}, ${r.org}, ${r.year}` : '';
+}
+/** Puts a section in the orbs, at rest. */
+function hold(n, sel = 0) {
+  A.set = n;
+  A.sel = sel;
+  $('#orbs').innerHTML = list().map((r, i) => `<button type="button" data-orb="${i}" aria-label="${esc(r.title)}"></button>`).join('');
+  rail();
+  if (!solid) return;
+  P.ang = sel * ((Math.PI * 2) / list().length);
+  P.grow = 0;
+  stage.fill(list());
+  stage.show(list()[sel]);
+  P.mix = 1;
+}
+let spin = null;
+function pick(i, quick) {
+  const n = list().length,
+    s = stage.slice();
+  A.sel = i = mod(i, n);
+  spin?.cancel();
+  const to = P.ang + (mod(i * s - P.ang + Math.PI, Math.PI * 2) - Math.PI);
+  spin = animate(P, { ang: to, duration: ms(quick ? 380 : 720), ease: 'out(4)' });
+  if (stage.show(list()[i])) animate(P, { mix: 1, duration: ms(560), ease: 'linear' });
+  if (A.view !== 'works') return;
+  face();
+  animate('#now > *', { opacity: [0, 1], y: [8, 0], duration: ms(340), delay: stagger(calm ? 0 : 30), ease: 'out(3)' });
+}
+function section(n) {
+  if (n === A.set) return;
+  createTimeline()
+    .add(P, { grow: 0, duration: ms(240), ease: 'in(2)' })
+    .add('#now > *', { opacity: 0, duration: ms(160) }, 0)
+    .call(() => {
+      hold(n);
+      face();
+      animate('#now > *', { opacity: [0, 1], y: [8, 0], duration: ms(380), delay: stagger(calm ? 0 : 36), ease: 'out(3)' });
+      animate(P, { grow: 1, duration: ms(700), ease: 'out(3)' });
+    });
+  $$('#rail button').forEach((b, i) => b.toggleAttribute('aria-current', i === n));
+}
+
+// ---------- the archives ----------
+const ix = $('#index');
+ix.innerHTML = `<div class="tabs" role="tablist" aria-label="Sections">${KINDS.map((k, i) => `<button type="button" role="tab" id="tab${i + 1}" aria-controls="ix-main" data-tab="${i + 1}">${esc(k.name)}<i>${k.records.length}</i></button>`).join('')}<button type="button" role="tab" id="tab0" aria-controls="ix-main" data-tab="0">About</button></div>
+<div id="ix-main" role="tabpanel" tabindex="-1"></div><aside id="peek" aria-live="polite"></aside>`;
+function tab(n) {
+  A.tab = n;
+  A.row = 0;
+  $$('#index [data-tab]').forEach((b) => {
+    const on = +b.dataset.tab === n;
+    b.setAttribute('aria-selected', on);
+    b.tabIndex = on ? 0 : -1;
+  });
+  const main = $('#ix-main');
+  ix.classList.toggle('about', !n);
+  main.setAttribute('aria-labelledby', 'tab' + n);
+  if (n) {
+    main.innerHTML = `<ul>${SETS[n].records.map((r, i) => `<li><button type="button" data-row="${i}"><b>${esc(r.title)}</b><span>${esc(r.org)}</span><i>${esc(r.year)}</i></button></li>`).join('')}</ul>`;
+    peek(0);
+  } else {
+    main.innerHTML = `<h2>${esc(PERSON.name)}</h2><p class="bio">${esc(PERSON.about)}</p><dl>${PERSON.path.map(([t, w, r]) => `<div><dt>${esc(t)}</dt><dd>${esc(w)}<span>${esc(r)}</span></dd></div>`).join('')}</dl><p class="links">${links}</p>`;
+    $('#peek').innerHTML = '';
+  }
+  main.scrollTop = 0;
+}
+/** A project's picture, or the contour map grown from its code. */
+function art(r, w = 960, h = 600) {
+  if (r.img) return Object.assign(new Image(), { src: `media/${r.img}.jpg`, alt: '' });
+  const c = Object.assign(document.createElement('canvas'), { width: w, height: h }),
+    g = c.getContext('2d');
+  g.fillStyle = '#1d2026';
+  g.fillRect(0, 0, w, h);
+  contours(g, w / 2, h / 2, h * 0.62, r.code, 0, { fg: 'rgba(255,190,120,.75)', dim: 'rgba(226,230,238,.28)' });
+  return c;
+}
+function peek(i) {
+  const r = SETS[A.tab].records[i];
+  A.row = i;
+  $$('#ix-main [data-row]').forEach((b, j) => b.toggleAttribute('data-on', j === i));
+  $('#peek').innerHTML = `<div class="art"></div>${r.big ? `<p class="fig"><b>${esc(r.big)}</b> ${esc(r.bigL)}</p>` : ''}<p>${esc(r.big ? r.role || '' : r.line || r.role || r.org)}</p>`;
+  $('#peek .art').append(art(r));
+}
+function fit() {
+  const s = ix.style;
+  if (phone() || !solid) return void (s.left = s.top = s.width = s.height = '');
+  const p = stage.pane();
+  for (const k in p) s[k] = p[k] + 'px';
+}
+tab(1);
+
+// ---------- a project, as a full page ----------
+const page = $('#page');
+let turn = null,
+  opener = null;
+const say = (s) => esc(s).replace(/\[\[(\w+)\|(.+?)\]\]/g, '<button type="button" class="to" data-to="$1">$2</button>'); // [[CC4|text]] leads to another project
+const shot = ([f, cap, alt]) => {
+  const film = VIDEO[f],
+    [w, h] = film || SIZE[f],
+    size = `width="${w}" height="${h}"`;
+  return `<figure class="${w / h < 1.05 ? 'tall' : ''}">${film ? `<video src="media/study/${f}.mp4" poster="media/study/${f}.jpg" ${size} muted loop playsinline preload="none" ${calm ? 'controls' : ''} aria-label="${esc(alt)}"></video>` : `<img src="media/study/${f}.webp" ${size} loading="lazy" alt="${esc(alt)}">`}<figcaption>${esc(cap)}</figcaption></figure>`;
+};
+const part = (s) => `<section class="part"><h2>${esc(s.h)}</h2><div class="text">${s.p.map((t) => `<p>${say(t)}</p>`).join('')}${s.list ? `<ul>${s.list.map(([a, b]) => `<li><b>${esc(a)}</b> ${esc(b)}</li>`).join('')}</ul>` : ''}</div>${s.pics ? `<div class="pics${s.pics.length === 3 ? ' three' : ''}">${s.pics.map(shot).join('')}</div>` : ''}</section>`;
+// films run only while they are in view
+const seen = new IntersectionObserver((all) => all.forEach(({ target: v, isIntersecting: on }) => (on ? v.play().catch(() => {}) : v.pause())), { root: $('#page'), threshold: 0.25 });
+function fillPage(r) {
+  const all = SETS[A.page.set].records,
+    i = all.indexOf(r),
+    [a, b] = [all[mod(i - 1, all.length)], all[mod(i + 1, all.length)]],
+    study = STUDIES[r.code] || {},
+    facts = [['For', r.org], ['Year', r.year], ['Role', r.role], ...(study.facts || [])].filter(([, v]) => v),
+    story = [['Problem', r.problem], ['What I did', r.did], ['Result', r.result]].filter(([, v]) => v),
+    more = [...(r.url ? [[r.link || 'Read the case study', r.url]] : []), ...(r.more || [])];
+  page.setAttribute('aria-label', r.title);
+  $('#sheet').innerHTML = `<h1 tabindex="-1">${esc(r.title)}</h1>
+<dl>${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+${r.img ? `<figure>${FILM[r.code] ? `<video src="${FILM[r.code]}" poster="media/${r.img}.jpg" muted loop playsinline ${calm ? 'controls' : 'autoplay'} aria-label="${esc(r.title)}"></video>` : `<img src="media/${r.img}.jpg" alt="${esc(r.title)}">`}</figure>` : ''}
+${study.figures ? `<ul class="figures">${study.figures.map(([n, l]) => `<li><b>${esc(n)}</b>${esc(l)}</li>`).join('')}</ul>` : r.big ? `<p class="fig"><b>${esc(r.big)}</b> ${esc(r.bigL)}</p>` : ''}
+${r.line ? `<p class="line">${esc(r.line)}</p>` : ''}
+${story.length ? `<div class="story">${story.map(([k, v]) => `<section><h2>${k}</h2><p>${esc(v)}</p></section>`).join('')}</div>` : ''}
+${(study.sections || []).map(part).join('')}
+${more.length ? `<p class="links">${more.map(([k, u]) => `<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">${esc(k)}</a>`).join('')}</p>` : ''}
+<nav aria-label="More projects"><button type="button" data-turn="-1">${icon(LEFT)}<span>Previous<b>${esc(a.title)}</b></span></button><button type="button" data-turn="1"><span>Next<b>${esc(b.title)}</b></span>${icon(RIGHT)}</button></nav>`;
+  $('#where').textContent = `${SETS[A.page.set].name}, ${i + 1} of ${all.length}`;
+  page.scrollTop = 0;
+  seen.disconnect();
+  if (!calm) $$('#sheet .part video').forEach((v) => seen.observe(v));
+}
+const clip = { t: 0, r: 0, b: 0, l: 0, c: 0 },
+  cut = () => (page.style.clipPath = `inset(${clip.t}px ${clip.r}px ${clip.b}px ${clip.l}px round ${clip.c}px)`),
+  hole = ({ x, y, w, h, c }) => ({ t: y, r: innerWidth - x - w, b: innerHeight - y - h, l: x, c });
+/** Where a project comes from, and where it goes back to: its orb, its picture in the archives, or its row. */
+function source(set, i) {
+  const work = A.view === 'about' && $(`[data-work="${set},${i}"]`);
+  if (work) {
+    const b = work.getBoundingClientRect();
+    return hole({ x: b.left - 8, y: b.top, w: b.width + 16, h: b.height, c: 8 });
+  }
+  if (A.view === 'index') {
+    const e = phone() ? $('#ix-main [data-on]') : $('#peek .art'),
+      b = (e || ix).getBoundingClientRect();
+    return hole({ x: b.left, y: b.top, w: b.width, h: b.height, c: 8 });
+  }
+  if (!solid) return hole({ x: innerWidth / 2 - 40, y: innerHeight / 2 - 40, w: 80, h: 80, c: 40 });
+  const o = stage.eye();
+  return hole({ x: o.x - o.r, y: o.y - o.r, w: o.r * 2, h: o.r * 2, c: o.r });
+}
+const quiet = (on) => {
+  $('main').inert = $('#bar').inert = on;
+};
+function open(set, i, now) {
+  const r = SETS[set].records[i];
+  opener = document.activeElement;
+  A.page = { set, i, r };
+  fillPage(r);
+  const cover = $('#cover');
+  cover.replaceChildren(art(r, 1280, 800));
+  turn?.cancel();
+  page.hidden = false;
+  page.style.opacity = 1;
+  quiet(true);
+  setHash(key(r), !now);
+  const parts = [$('#page header'), ...$('#sheet').children];
+  Object.assign(clip, source(set, i));
+  cut();
+  turn = createTimeline({ onComplete: () => (page.style.clipPath = '') })
+    .set(parts, { opacity: 0 }, 0)
+    .set(cover, { opacity: 1, display: 'block' }, 0)
+    .add(clip, { t: 0, r: 0, b: 0, l: 0, c: 0, duration: ms(680), ease: 'inOut(3.4)', onUpdate: cut }, 0)
+    .add(cover, { opacity: 0, duration: ms(320), ease: 'linear' }, ms(400))
+    .add(parts, { opacity: [0, 1], y: [22, 0], duration: ms(560), delay: stagger(calm ? 0 : 45), ease: 'out(4)' }, ms(470))
+    .set(cover, { display: 'none' }, ms(740))
+    .call(() => $('#sheet h1').focus({ preventScroll: true }), ms(480));
+  if (now) turn.complete();
+}
+/** Closing always comes back to the device: to the archives in its glass, or to the device itself. */
+function close(back) {
+  if (!A.page) return;
+  const { set, r } = A.page,
+    cover = $('#cover');
+  $$('#page video').forEach((v) => v.pause());
+  A.page = null;
+  turn?.cancel();
+  if (A.view === 'works') {
+    go('home', true);
+    engine.update(tick);
+    stage.frame(true);
+    overlay();
+  } else if (A.view === 'index' && set === A.tab) peek(SETS[set].records.indexOf(r));
+  
+  setHash(LINK[A.view] ?? A.view);
+  if (!back && history.state?.page) {
+    skip = true;
+    history.back();
+  }
+  cover.replaceChildren(art(r, 1280, 800));
+  Object.assign(clip, { t: 0, r: 0, b: 0, l: 0, c: 0 });
+  turn = createTimeline({
+    onComplete: () => {
+      page.hidden = true;
+      page.style.clipPath = '';
+    },
+  })
+    .set(cover, { display: 'block' }, 0)
+    .add(cover, { opacity: [0, 1], duration: ms(200), ease: 'linear' }, 0)
+    .add(clip, { ...source(set, SETS[set].records.indexOf(r)), duration: ms(620), ease: 'inOut(3.4)', onUpdate: cut }, ms(90))
+    .add(page, { opacity: 0, duration: ms(180), ease: 'linear' }, ms(620));
+  quiet(false);
+  (opener?.isConnected && opener.checkVisibility?.() ? opener : A.view === 'index' ? $('#ix-main [data-on]') || $('#ix-main') : marks[0]).focus({ preventScroll: true });
+}
+let skip = false;
+function leaf(d) {
+  swap(A.page.set, mod(A.page.i + d, SETS[A.page.set].records.length), d);
+}
+/** From a link inside a case study to another project. */
+function jump(code) {
+  const set = SETS.findIndex((s, n) => n && s.records.some((r) => r.code === code));
+  swap(set, SETS[set].records.findIndex((r) => r.code === code), 1);
+}
+function swap(set, i, d) {
+  const all = SETS[set].records,
+    parts = [...$('#sheet').children];
+  turn?.complete();
+  turn = createTimeline()
+    .add(parts, { opacity: 0, x: -24 * d, duration: ms(180), ease: 'in(2)' })
+    .call(() => {
+      Object.assign(A.page, { set, i, r: all[i] });
+      fillPage(all[i]);
+      setHash(key(all[i]));
+      $('#sheet h1').focus({ preventScroll: true });
+      animate('#sheet > *', { opacity: [0, 1], x: [36 * d, 0], duration: ms(480), delay: stagger(calm ? 0 : 40), ease: 'out(4)' });
+    });
+}
+addEventListener('popstate', () => {
+  if (skip) return void (skip = false);
+  if (A.page) close(true);
+  else route(false);
+});
+
+// ---------- links: #works, #archives, #about, or a project's code ----------
+function route(now) {
+  const h = location.hash.slice(1);
+  if (h === 'archives' || h in boxes) return go(h === 'archives' ? 'index' : h, now);
+  for (let s = 1; s < SETS.length; s++) {
+    if (SETS[s].id === h) {
+      tab(s);
+      return go('index', now);
+    }
+    const i = SETS[s].records.findIndex((r) => key(r) === h);
+    if (i >= 0) return open(s, i, now);
+  }
+  if (!h) go('home', now);
+}
+
+// ---------- pressing, dragging, keys ----------
+document.addEventListener('click', (e) => {
+  const at = (k) => e.target.closest?.(`[data-${k}]`)?.dataset[k];
+  let v;
+  if ((v = at('go')) != null) v === 'turn' ? pick(A.sel + 1) : go(v);
+  else if ((v = at('set')) != null) section(+v);
+  else if ((v = at('orb')) != null) +v === A.sel ? open(A.set, A.sel) : pick(+v);
+  else if (at('open') != null) open(A.set, A.sel);
+  else if ((v = at('work')) != null) open(...v.split(',').map(Number));
+  else if ((v = at('tab')) != null) {
+    tab(+v);
+    animate('#ix-main li, #ix-main > :not(ul), #peek > *', { opacity: [0, 1], y: [8, 0], duration: ms(320), delay: stagger(calm ? 0 : 18), ease: 'out(3)' });
+  } else if ((v = at('row')) != null) {
+    peek(+v);
+    open(A.tab, +v);
+  } else if ((v = at('to')) != null) jump(v);
+  else if ((v = at('turn')) != null) leaf(+v);
+  else if (at('close') != null) close();
+});
+for (const n of ['pointerover', 'focusin'])
+  ix.addEventListener(n, (e) => {
+    const b = e.target.closest('[data-row]');
+    if (!b || +b.dataset.row === A.row || (n === 'pointerover' && e.pointerType !== 'mouse')) return;
+    peek(+b.dataset.row);
+    animate('#peek > *', { opacity: [0.2, 1], duration: ms(240), ease: 'out(2)' });
+  });
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key],
+    v = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  if (e.key === 'Escape') return A.page ? close() : go('home');
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('#notes .link')) {
+    e.preventDefault();
+    return e.target.dataset.go === 'turn' ? pick(A.sel + 1) : go(e.target.dataset.go);
+  }
+  if (A.page) return d && leaf(d);
+  if (A.view === 'works' && d) pick(A.sel + d);
+  if (A.view !== 'index') return;
+  if (d && e.target.role !== 'tabpanel') {
+    const o = [...KINDS.map((k, i) => i + 1), ...(solid ? [] : [0])];
+    tab(o[mod(o.indexOf(A.tab) + d, o.length)]);
+    $(`#tab${A.tab}`).focus();
+  }
+  if (v && A.tab) {
+    e.preventDefault();
+    $(`#ix-main [data-row="${mod(A.row + v, SETS[A.tab].records.length)}"]`).focus();
+  }
+});
+const cv = $('#gl');
+let grab = null,
+  home = null;
+cv.addEventListener('pointerdown', (e) => {
+  if (!solid || e.button) return;
+  grab = { x: e.clientX, y: e.clientY, on: stage.under(e), far: 0, v: 0, t: e.timeStamp };
+  cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove', (e) => {
+  if (!solid) return;
+  if (!grab) return void (cv.dataset.on = e.pointerType === 'mouse' ? stage.under(e)?.replace(/\d/, '') || '' : '');
+  const x = e.clientX - grab.x,
+    y = e.clientY - grab.y;
+  grab.far += Math.abs(x) + Math.abs(y);
+  if (grab.far < 6) return;
+  cv.dataset.on = 'held';
+  spin?.cancel();
+  if (A.view === 'works' || grab.on === 'knobA') {
+    const c = stage.spot(0, 0, 1.3),
+      a = grab.on === 'knobA' ? (x - y) * 0.012 : mod(Math.atan2(grab.y - c[1], grab.x - c[0]) - Math.atan2(e.clientY - c[1], e.clientX - c[0]) + Math.PI, Math.PI * 2) - Math.PI;
+    P.ang += a;
+    grab.v = a / Math.max(8, e.timeStamp - grab.t);
+  } else if (grab.on === 'knobB') {
+    P.open = Math.min(1, Math.max(0, P.open + (x - y) * 0.006));
+  } else {
+    home?.cancel();
+    P.dx = Math.min(46, Math.max(-46, P.dx - x * 0.22));
+    P.dy = Math.min(34, Math.max(-8, P.dy + y * 0.16));
+  }
+  Object.assign(grab, { x: e.clientX, y: e.clientY, t: e.timeStamp });
+});
+let tapped = null; // acts on click, not on lift: otherwise the same tap also lands on whatever just opened under the finger
+const drop = () => {
+  if (!grab) return;
+  tapped = grab.far < 6 ? grab.on : null;
+  if (grab.far >= 6) {
+    if (A.view === 'works' || grab.on === 'knobA') pick(Math.round((P.ang + grab.v * 140) / stage.slice()));
+    else if (grab.on === 'knobB') {
+      const on = A.view === 'about' ? P.open > 0.7 : P.open > 0.3;
+      if (on === (A.view === 'about')) animate(P, { open: +on, duration: ms(420), ease: 'out(3)' });
+      else go(on ? 'about' : 'home');
+    } else home = animate(P, { dx: 0, dy: 0, ease: calm ? 'linear' : spring({ bounce: 0.18, duration: 700 }), duration: 1, delay: ms(500) });
+  }
+  cv.dataset.on = '';
+  grab = null;
+};
+cv.addEventListener('pointerup', drop);
+cv.addEventListener('pointercancel', drop);
+cv.addEventListener('click', () => {
+  const h = tapped;
+  tapped = null;
+  if (!h) return;
+  if (h === 'knobA') pick(A.sel + 1);
+  else if (h === 'knobB' || h === 'core') go(A.view === 'about' ? 'home' : 'about');
+  else if (h === 'orb') open(A.set, A.sel);
+  else if (h.startsWith('lens')) {
+    const i = +h[4];
+    if (A.view !== 'works') {
+      if (i !== A.sel) pick(i);
+      go('works');
+    } else if (i === A.sel) open(A.set, i);
+    else pick(i);
+  } else go(h);
+});
+let wheel = 0;
+cv.addEventListener('wheel', (e) => {
+  if (A.view !== 'works') return;
+  e.preventDefault();
+  wheel += e.deltaY;
+  if (Math.abs(wheel) > 60) {
+    pick(A.sel + Math.sign(wheel), true);
+    wheel = 0;
+  }
+}, { passive: false });
+
+// ---------- the words that stand on the device move with it ----------
+const lines = $$('#calls path'),
+  dots = $$('#calls circle'),
+  names = $$('#about li');
+function overlay() {
+  if (A.view === 'home') {
+    const [o, i, j] = [stage.place(172, 480), stage.place(1172, 480), stage.place(172, 180)],
+      a = (i[0] - o[0]) / 1000,
+      b = (i[1] - o[1]) / 1000,
+      c = (o[0] - j[0]) / 300,
+      d = (o[1] - j[1]) / 300;
+    $('#notes').style.transform = `matrix(${[a, b, c, d, o[0] - a * 172 - c * 480, o[1] - b * 172 - d * 480].map((x) => +x.toFixed(5)).join()})`;
+    $('#notes').style.setProperty('--k', Math.max(1, 1 / a).toFixed(3)); // never smaller than 13 px
+    if (!P.dx && !phone()) {
+      $('#title').style.setProperty('--s', Math.min(1.35, a).toFixed(3));
+      $('#title').style.top = Math.max(20, stage.place(672, 84)[1]).toFixed(1) + 'px';
+    }
+  }
+  if (A.view === 'works') {
+    const n = list().length;
+    $$('#orbs button').forEach((b, i) => {
+      const t = (i * Math.PI * 2) / n - P.ang,
+        [x, y] = stage.spot(Math.sin(t) * 1.322, Math.cos(t) * 1.322, 1.3);
+      b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-50%)`;
+    });
+  }
+  if (A.view === 'about') {
+    const at = stage.joints(),
+      box = $('#about'),
+      left = box.offsetLeft;
+    HOLDS.forEach((n, i) => {
+      const [x, y] = at[n],
+        h = names[i].offsetTop - box.scrollTop + 24,
+        seen = h > 0 && h < box.clientHeight; // a row scrolled out of sight loses its line
+      lines[i].setAttribute('d', seen ? `M${left - 8} ${h + box.offsetTop}h-38L${x.toFixed(1)} ${y.toFixed(1)}` : '');
+      dots[i].setAttribute('cx', x);
+      dots[i].setAttribute('cy', y);
+    });
+  }
+}
+$('#about').addEventListener('scroll', () => solid && overlay(), { passive: true });
+names.forEach((n, i) => {
+  const lit = (on) => () => [lines[i], dots[i]].forEach((e) => e.toggleAttribute('data-on', on));
+  for (const e of ['pointerenter', 'focusin']) n.addEventListener(e, lit(true));
+  for (const e of ['pointerleave', 'focusout']) n.addEventListener(e, lit(false));
+});
+addEventListener('resize', () => {
+  if (solid) {
+    stage.size();
+    if (A.view === 'index') fit();
+  }
+  bar();
+});
+
+// ---------- the clock ----------
+let tick = performance.now(),
+  last = tick,
+  slow = 0,
+  rest = 0,
+  best = 1; // the sharpness this machine can move at
+function loop(t) {
+  requestAnimationFrame(loop);
+  const took = t - last;
+  last = tick = t;
+  engine.update(t);
+  if (!solid || (A.page && turn?.completed)) return;
+  if (stage.frame()) {
+    overlay();
+    rest = 0;
+    if (stage.quality() !== best) stage.size(best);
+    // drop some sharpness while moving if the machine can't keep up; at rest the picture is drawn once more in full
+    slow = took > 26 && took < 2500 ? slow + (took > 60 ? 3 : 1) : Math.max(0, slow - 0.5);
+    if (slow > 8 && best > 0.45) {
+      best = Math.max(0.45, best * (took > 60 ? 0.6 : 0.78));
+      slow = 0;
+    }
+  } else if (++rest === 12 && stage.quality() !== 1) {
+    stage.size(1);
+    stage.frame();
+    rest = 13;
+  }
+}
+
+// ---------- start ----------
+for (const v in boxes) show(v, v === 'home');
+hold(0);
+bar();
+face();
+const ready = (async () => {
+  try {
+    await Promise.race([Promise.all(['500 88px "Space Grotesk"', '500 12px "JetBrains Mono"'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
+    await stage.start(cv);
+    await stage.warm(SETS[0].records);
+    solid = true;
+  } catch (e) {
+    console.warn(e); // no WebGL: the archives and every project still work
+    body.classList.add('flat');
+  }
+  hold(0);
+  P.grow = 1;
+  route(true);
+  if (solid) stage.frame(true), overlay(); // the first picture is slow (shaders): make it before anything is seen
+  body.classList.add('ready');
+  if (!solid) return;
+  if (!location.hash.slice(1) && !calm && !held) {
+    // the device turns to face you, and its core runs up
+    P.dx = 26;
+    P.ang = -Math.PI;
+    animate(P, { dx: 0, ang: 0, duration: 1500, ease: 'out(4)' });
+    animate('#title > *, #notes .link', { opacity: [0, 1], duration: 600, delay: stagger(70, { start: 350 }), ease: 'out(2)' });
+  }
+  // the other pictures go to the graphics card one by one, while nothing moves
+  const queue = [...ALL];
+  const next = () => {
+    if (!queue.length) return;
+    if (document.hidden || rest < 12) return void setTimeout(next, 300);
+    stage.upload(queue.shift());
+    setTimeout(next, 60);
+  };
+  if (!held) setTimeout(next, 1500);
+})();
+if (!held) requestAnimationFrame((t) => ((last = t), loop(t)));
+window.portfolio = {
+  ready,
+  A,
+  P,
+  go,
+  pick,
+  open,
+  close,
+  find: stage.find,
+  info: stage.info,
+  // runs the clock forward and draws the last frame
+  step(n, d = 16) {
+    for (let i = 0; i < n; i += d) engine.update((tick += d));
+    if (solid && !A.page) stage.frame(true), overlay();
+    else if (solid) stage.frame();
+  },
+};

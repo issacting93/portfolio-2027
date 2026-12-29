@@ -1,19 +1,35 @@
-# portfolio-2027
+# izacting.com
 
-SvelteKit (static) on top of [FUI Interaction Library](https://github.com/issacting93/FUI_Interaction_Library).
+The portfolio of Issac (Zac) Ting: one clear acrylic device in live 3D, and 28 projects in it.
 
-- `npm install && npm run dev`. `sync:fui` copies the library's records and assets into `static/fui/`.
-- Home page is one element: `<fui-hybrid src="/fui/records/all.json">`. Six hero projects, eight in the ladder.
-- Theme is `ink`; switch with `setTheme('night' | 'sodium')`.
-- Components are custom elements, so SSR is off (`src/routes/+layout.js`).
+| View | Link | What it is |
+| --- | --- | --- |
+| Home | (none) | the device under the name; drag to look round it |
+| Archives | `#archives` | four sections as tabs over one list in the glass, with a preview beside it |
+| Works | `#works` | the core opens into the memory dial, over the whole window |
+| About me | `#about` | the core slid apart; the path runs from its outer ring (first job) to its lamp (now), with the projects of each |
+| A project | its code, such as `#psc` | a full page. It closes back to the device: to the archives if it was opened there, otherwise to the closed device |
 
-## Moving from portfolio-2026 (SvelteKit + Sanity)
+- Build: `npm install`, `npm run build`. That writes `dist/`, a static site that can be uploaded as it is.
+- Open it: `python3 -m http.server` in this folder, then `/dist/`.
+- Going live: `vercel.json` builds `dist/` and sends the old addresses (`/case-studies/...`, `/research` and so on) to the right project.
+- Test: `npm test` (needs Playwright). It presses its way through every view: desktop, phone, reduced motion, and without WebGL. `node tests/press.cjs phone` runs one of them.
 
-| 2026 | 2027 |
-|---|---|
-| `/` Design, `/research` | `/` hybrid home; add `/research` as a filtered `fui-index-list` |
-| Sanity case studies via `UnifiedCaseStudyRenderer` | keep Sanity; add `/projects/[code]` reading the record's `code` |
-| `src/styles/design-system.css` | FUI tokens (`--fui-*`); map any leftovers in one file |
-| `/cyber-reliquary`, `/experiments`, `/reading` | bring over as routes once case-study pages exist |
+## Changing it
 
-Project facts live in the library's `records/*.json` for now; move them to Sanity when the schema is settled.
+- **Projects:** `source/js/data.js`. **Case studies:** `source/js/studies.js`, by project code: facts, figures, and sections of text, pictures and video. Pictures are in `source/media/study/`, their sizes in `source/js/sizes.js`.
+- **Sections:** A section can hold nine records at most (nine orbs on the dial). `SETS` in `app.js` names the six in the lenses of the closed core.
+- **The page:** `source/js/app.js` has the views, links, presses and all motion. `source/site.css` has the look, `source/build.mjs` the HTML.
+- **The 3D:** `source/js/stage.js` draws the device from the numbers in `P` (camera, core open, dial, angle, and so on) and has no clock of its own. `device.js`, `kit.js` and `dial.js` are the model.
+
+## Motion
+
+anime.js runs everything, and moves the 3D through `P`. `go()` is the one way between views. It builds one timeline in three beats: the words leave, the mechanism moves, the new words arrive once it has nearly stopped. A new move starts from wherever the last one was. A project grows out of the picture it was opened from (`source()`), and shrinks back into it.
+
+## Speed
+
+A frame is drawn only when a value has changed, so nothing runs at rest. Shadows are drawn again only when a shape moves, and still parts are merged by material. If a machine can't keep up, sharpness drops while things move and returns at rest.
+
+Without WebGL the device is left out; the archives and all projects still work.
+
+three.js and anime.js are under the MIT licence.
