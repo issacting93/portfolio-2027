@@ -2,7 +2,7 @@
 // anime.js timeline in three beats: the words leave, the mechanism moves, the new words arrive. A new move starts from wherever the last one was.
 import { animate, createTimeline, engine, spring, stagger } from 'animejs';
 import { KINDS, PERSON } from './data.js';
-import { mark } from './marks.js';
+import { mark, key as cap } from './marks.js';
 import { screen, screenCss, SCREENS } from './screens/index.js';
 import { SIZE } from './sizes.js';
 import { STUDIES, VIDEO } from './studies.js';
@@ -23,9 +23,6 @@ const $ = (q) => document.querySelector(q),
   mod = (a, n) => ((a % n) + n) % n,
   esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
   key = (r) => r.code.toLowerCase(),
-  icon = (d) => `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${d}"/></svg>`,
-  LEFT = 'm12 4-6 6 6 6',
-  RIGHT = 'm8 4 6 6-6 6',
   { P, view } = stage;
 engine.useDefaultMainLoop = false;
 
@@ -364,8 +361,8 @@ ${r.img ? `<figure class="hero"${r.left ? ' data-left' : ''}${r.ground && !r.wid
 ${figures.length ? `<ul class="figures">${figures.map(([n, l]) => `<li><b>${esc(n)}</b>${esc(l)}</li>`).join('')}</ul>` : ''}
 ${story.length ? `<div class="story">${story.map(([k, v]) => `<section><h2>${k}</h2><p>${esc(v)}</p></section>`).join('')}</div>` : ''}
 ${parts.map(part).join('')}
-${more.length ? `<div class="links">${more.map(([k, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(k)}${icon(RIGHT)}</a>`).join('')}</div>` : ''}
-<nav aria-label="More projects"><button type="button" data-turn="-1">${icon(LEFT)}${mark(a.code)}<span>Previous<b>${esc(a.title)}</b></span></button><button type="button" data-turn="1"><span>Next<b>${esc(b.title)}</b></span>${mark(b.code)}${icon(RIGHT)}</button></nav></div>`;
+${more.length ? `<div class="links">${more.map(([k, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(k)}${cap('out')}</a>`).join('')}</div>` : ''}
+<nav aria-label="More projects"><button type="button" data-turn="-1">${cap('previous')}${mark(a.code)}<span>Previous<b>${esc(a.title)}</b></span></button><button type="button" data-turn="1"><span>Next<b>${esc(b.title)}</b></span>${mark(b.code)}${cap('next')}</button></nav></div>`;
   $('#where').textContent = `${SETS[A.page.set].name}, ${i + 1} of ${all.length}`;
   page.scrollTop = 0;
   $('#sheet [data-part]')?.setAttribute('aria-current', 'true');

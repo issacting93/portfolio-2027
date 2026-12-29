@@ -1,4 +1,5 @@
 // Writes index.html from js/data.js.   node build.mjs
+import { key } from './js/marks.js';
 import { writeFileSync } from 'node:fs';
 import { PERSON, KINDS } from './js/data.js';
 import { STUDIES } from './js/studies.js';
@@ -86,7 +87,7 @@ ${TRACE}
 <section id="index" aria-label="Archives"></section>
 </main>
 <nav id="bar" aria-label="Main"><span class="pill" aria-hidden="true"></span><button type="button" data-go="home">Home</button><button type="button" data-go="works">Works</button><button type="button" data-go="about">About me</button><button type="button" data-go="index">Archives</button></nav>
-<div id="page" role="dialog" aria-modal="true" hidden><div id="cover" aria-hidden="true"></div><header><button type="button" class="btn" data-close><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>Close</button><span id="where"></span></header><div id="sheet"></div></div>
+<div id="page" role="dialog" aria-modal="true" hidden><div id="cover" aria-hidden="true"></div><header><button type="button" class="btn" data-close>${key('close')}Close</button><span id="where"></span></header><div id="sheet"></div></div>
 <p id="say" class="sr" role="status"></p>
 <noscript>
 <style>#trace,body>main:not(.plain),#bar{display:none}html,body{overflow:auto}.plain{max-width:44rem;margin:0 auto;padding:48px 20px;color:#1b1e21;font:17px/1.6 system-ui,sans-serif}.plain h2{margin-top:2.5em}.plain a{color:inherit}</style>
