@@ -1,11 +1,11 @@
 // The other device: the research recorder. It lives in a layer of its own (a shadow root, so that its look and names stay apart from the
 // page's) and draws with the page's own renderer, camera and light. stage.js takes it apart and puts it together.
 import * as THREE from 'three';
-import { build, U, GLASS, KEYS, KW } from './device.js';
+import { build, slots, U, GLASS } from './device.js';
 import { RECORDS } from './data.js';
 import CSS from './look.css';
 import HTML from './view.html';
-import { LEN, draw, page, tape } from './screen.js';
+import { page } from './screen.js';
 import { D, mix, clamp, ease } from '../kit.js';
 import { upright } from '../stage.js';
 
@@ -21,12 +21,11 @@ export async function mount({ R, scene, cam, title, held: hold }) {
     still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let on = false;
   body.hidden = true;
-  const PAGES = ['cover', 'audio', 'data', 'synthesis'],
-    STEP = 45 * D,
+  const STEP = 45 * D,
     N = RECORDS.length;
 
   // ---------- state ----------
-  const S = { rec: 0, page: 'cover', ctx: 0, role: 0, play: 'stop', T: [0] };
+  const S = { rec: 0, page: 'cover' };
   const V = {
     read: false,
     open: 0,
@@ -39,13 +38,9 @@ export async function mount({ R, scene, cam, title, held: hold }) {
     idle: 9,
     jog: 0,
     wantJog: 0,
-    gain: [1, 1],
-    walk: 0,
     dirty: 3,
     down: {},
     scroll: 0,
-    redraw: 1,
-    wave: 0,
   };
   let dev,
     W = 1,
@@ -143,7 +138,6 @@ export async function mount({ R, scene, cam, title, held: hold }) {
     // the one way to change what the display shows
     Object.assign(S, o);
     S.page = p;
-    V.redraw = 1;
     const read = o.read ?? p !== 'cover';
     if (read !== V.read && o.read !== null) {
       V.read = read;
@@ -160,45 +154,55 @@ export async function mount({ R, scene, cam, title, held: hold }) {
     const m = $('#main'),
       at = root.activeElement,
       keep = m.contains(at) ? at.dataset : null,
-      y = m.scrollTop;
+      y = m.scrollTop,
+      r = RECORDS[S.rec];
     m.innerHTML = page(S);
-    if (S.page === 'session') $('#tape').innerHTML = tape(S.T);
     m.scrollTop = fresh ? 0 : y;
-    if (keep)
-      for (const k of ['role', 'ctx', 'rec'])
-        if (keep[k] != null) {
-          m.querySelector(`[data-${k}="${keep[k]}"]`)?.focus({ preventScroll: true });
-          break;
-        }
-    const s = RECORDS[S.rec].scope;
-    $('#ch1').textContent = s.a;
-    $('#ch2').textContent = s.b;
-    $('#foot').textContent = s.foot;
-    $('#mini').textContent = S.page === 'index' ? 'Index' : S.page === 'about' ? 'Issac Ting' : RECORDS[S.rec].name;
+    if (keep?.rec != null) m.querySelector(`[data-rec="${keep.rec}"]`)?.focus({ preventScroll: true });
+    keys();
+    $('#num').textContent = `${S.rec + 1} / ${N}`;
+    $('#what').textContent = r.name;
+    $('#mini').textContent = S.page === 'index' ? 'Index' : S.page === 'about' ? 'Issac Ting' : r.name;
     $('#back').hidden = !V.read;
     $('#case').hidden = V.read;
   }
+  /** The keys over the 3D ones: the index, then a link for each place this project can be read or tried. */
+  function keys() {
+    const nav = $('#keys');
+    if (nav.dataset.rec === String(S.rec)) return;
+    const at = [...nav.children].indexOf(root.activeElement),
+      l = RECORDS[S.rec].links,
+      w = slots(l.length);
+    nav.dataset.rec = S.rec;
+    nav.innerHTML =
+      `<button data-k="index">index</button>` +
+      l
+        .map(
+          ([t, u, say], i) =>
+            `<a data-k="${i}" href="${u}" target="_blank" rel="noopener" aria-label="${say} (opens in a new tab)" style="left:${(w[i].x - w[i].w / 2 - 247).toFixed(1)}px;width:${w[i].w.toFixed(1)}px">${t}</a>`,
+        )
+        .join('');
+    if (at >= 0) nav.children[Math.min(at, l.length)].focus({ preventScroll: true });
+  }
   function lamps() {
-    // the lamp under a key is lit while its page is showing
-    body.classList.toggle('live', S.play === 'rec');
+    // the lamp under a key is lit while it is being pressed, and only the keys of this project stand in the strip
     if (dev)
-      for (const k in dev.L) {
-        const l = dev.L[k],
-          a = k === S.page;
-        l.m.color.set(a ? '#ff9d38' : '#8b8e94');
-        l.s.material.opacity = a ? 0.75 : 0;
-      }
-    root.querySelectorAll('#keys button').forEach((b) => {
-      const a = b.dataset.k === S.page;
-      b.toggleAttribute('data-on', a);
-      b.setAttribute('aria-pressed', a);
-    });
+      dev.banks.forEach((b, i) => {
+        b.set.visible = i === S.rec;
+        b.keys.forEach((k, j) => {
+          const a = (V.down[j] || 0) > 0.05;
+          k.m.color.set(a ? '#ff9d38' : '#8b8e94');
+          k.s.material.opacity = a ? 0.75 : 0;
+        });
+      });
+    $('#keys [data-k=index]').setAttribute('aria-pressed', S.page === 'index');
+    $('#keys [data-k=index]').toggleAttribute('data-on', S.page === 'index');
   }
   function record(i, p = 'cover', read) {
     const j = ((i % N) + N) % N;
     V.wantJog = Math.round(V.wantJog / STEP) * STEP + (Math.abs(i - S.rec) === 1 ? i - S.rec : 0) * STEP;
-    S.play = 'stop';
-    show(p, { rec: j, role: 0, read });
+    V.down = {};
+    show(p, { rec: j, read });
   }
   const say = (s) => {
     const t = $('#tip');
@@ -222,74 +226,31 @@ export async function mount({ R, scene, cam, title, held: hold }) {
     fly();
   }
 
-  const stop = () => {
-    S.play = 'stop';
-    show('cover');
-  };
-  const session = () => {
-    if (S.play === 'rec') {
-      S.play = 'stop';
-      return show('session');
-    }
-    V.walk = 0;
-    S.play = 'rec';
-    show('session', { rec: 0, T: [0] });
-  };
-  // a key opens its page; pressing it again goes back to the record's front page
-  const press = (k) => {
-    V.down[k] = 1;
-    S.play = 'stop';
-    k === S.page && k !== 'index' ? show('cover', { read: true }) : show(k);
+  const stop = () => show('cover');
+  const press = () => {
+    show('index');
     wake(20);
   };
-  $('#keys').innerHTML =
-    `<button data-k="index">index</button>` +
-    KEYS.map(([k, x]) => `<button data-k="${k}" style="left:${x - KW / 2 - 247}px;width:${KW}px">${k}</button>`).join('');
+  // a link key goes down when it is used; the link itself does the rest
   $('#keys').addEventListener('click', (e) => {
     const k = e.target.dataset.k;
-    if (k) press(k);
+    if (k === 'index') return press();
+    if (k == null) return;
+    V.down[k] = 1;
+    lamps();
+    wake(20);
   });
   $('#back').onclick = stop;
   $('#case').onclick = () => caseOpen(!V.wantOpen);
-  const role = (i) => {
-    S.role = i;
-    render();
-    lamps();
-    wake();
-  };
   $('#main').addEventListener('click', (e) => {
-    const q = (k) => e.target.closest(`[data-${k}]`)?.dataset[k],
-      r = q('role'),
-      c = q('ctx'),
-      n = q('rec');
-    if (q('about')) show('about');
-    else if (q('run')) session();
-    else if (r != null) role(+r);
+    const n = e.target.closest('[data-rec]')?.dataset.rec;
+    if (e.target.closest('[data-about]')) show('about');
     else if (n != null) record(+n, 'cover', true);
-    else if (c != null) {
-      S.ctx = +c;
-      if (S.page === 'session') {
-        S.T = [0];
-        S.play = 'rec';
-        V.walk = 0;
-      }
-      render();
-      lamps();
-      wake();
-    }
   });
   document.addEventListener('keydown', (e) => {
     if (!on || e.metaKey || e.ctrlKey || e.altKey) return;
-    const el = e.composedPath()[0];
-    if (el.dataset?.role != null && (e.key === 'Enter' || e.key === ' ')) {
-      e.preventDefault();
-      return role(+el.dataset.role);
-    }
     if (e.key === 'Escape') V.wantOpen ? caseOpen(false) : stop();
-    else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-      const d = e.key === 'ArrowRight' ? 1 : -1;
-      record(S.rec + d, PAGES.includes(S.page) ? S.page : 'cover', V.read);
-    }
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') record(S.rec + (e.key === 'ArrowRight' ? 1 : -1), 'cover', V.read);
   });
 
   // ---------- hands on the device ----------
@@ -326,7 +287,7 @@ export async function mount({ R, scene, cam, title, held: hold }) {
     if (!dev) return;
     if (!held) {
       const h = under(e);
-      cv.className = !h ? '' : h === 'jog' ? 'turn' : h[0] === 'g' ? 'gain' : 'hand';
+      cv.className = !h ? '' : h === 'jog' ? 'turn' : 'hand';
       return;
     }
     const x = e.clientX - held.x,
@@ -347,13 +308,9 @@ export async function mount({ R, scene, cam, title, held: hold }) {
         const n = Math.sign(held.sum);
         held.sum -= n * STEP;
         const j = V.jog;
-        record(S.rec + n, PAGES.includes(S.page) ? S.page : 'cover', V.read);
+        record(S.rec + n, 'cover', V.read);
         V.wantJog = j;
       }
-    } else if (held.on === 'gain0' || held.on === 'gain1') {
-      const i = +held.on[4];
-      V.gain[i] = clamp(V.gain[i] - y * 0.012, 0, 1.4);
-      V.wave = 1;
     } else {
       V.yaw = clamp(V.yaw - x * 0.2, -48, 48);
       V.pitch = clamp(V.pitch + y * 0.15, -8, 36);
@@ -375,22 +332,9 @@ export async function mount({ R, scene, cam, title, held: hold }) {
     const h = tapped;
     tapped = null;
     if (!h) return;
-    if (h === 'plate') press('index');
-    else if (h === 'button') {
-      V.down.button = 1;
-      session();
-      wake(20);
-    } else if (h === 'jog') record(S.rec + 1, PAGES.includes(S.page) ? S.page : 'cover', V.read);
+    if (h === 'plate') press();
+    else if (h === 'jog') record(S.rec + 1, 'cover', V.read);
     else if (h === 'lever') caseOpen(!V.wantOpen);
-    else if (h.startsWith('mic')) {
-      const i = +h[3],
-        solo = V.gain[1 - i] > 0;
-      V.gain = [1, 1];
-      if (solo) V.gain[1 - i] = 0;
-      V.wave = 1;
-      wake();
-      say(solo ? `Only channel ${i + 1}` : 'Both channels');
-    } else if (h.startsWith('gain')) say('Drag up or down to set the level');
     else if (h === 'display' && !dock) {
       if (V.wantOpen) caseOpen(false);
       else if (!V.read) show(S.page, { read: true });
@@ -402,46 +346,12 @@ export async function mount({ R, scene, cam, title, held: hold }) {
       e.preventDefault();
       V.scroll += e.deltaY;
       if (Math.abs(V.scroll) > 90) {
-        record(S.rec + Math.sign(V.scroll), PAGES.includes(S.page) ? S.page : 'cover', V.read);
+        record(S.rec + Math.sign(V.scroll), 'cover', V.read);
         V.scroll = 0;
       }
     },
     { passive: false },
   );
-
-  // ---------- the two channels: one burst a turn, and a new shape whenever the role changes ----------
-  const wave = $('#wave'),
-    wx = wave.getContext('2d');
-  wave.width = 880;
-  wave.height = 292;
-  const rnd = (n) => {
-    const s = Math.sin(n * 127.1 + 11.7) * 43758.5453;
-    return s - Math.floor(s);
-  };
-  const shapes = [[0], [0]];
-  function shape(c, i, p) {
-    const l = shapes[c];
-    while (l.length <= i) l.push(rnd(l.length * 3.7 + c * 91) < p ? l.length : l[l.length - 1]);
-    return l[i];
-  }
-  function waves(run) {
-    const s = RECORDS[S.rec].scope;
-    wx.clearRect(0, 0, 880, 292);
-    wx.fillStyle = '#cda98c';
-    for (let c = 0; c < 2; c++)
-      for (let b = 0; b < 76; b++) {
-        const x = b + run,
-          n = Math.floor(x),
-          i = Math.floor(n / 9),
-          q = shape(c, i, s.sw[c]),
-          u = ((n % 9) - 4) / 4,
-          amp = 0.28 + 0.72 * rnd(q * 5.3 + c * 17),
-          wd = 0.35 + 0.5 * rnd(q * 2.9 + 4),
-          h = Math.max(0.05, amp * Math.exp((-u * u) / wd / wd) * (0.72 + 0.28 * rnd(n * 1.7 + c))) * s.amp[c] * V.gain[c] * 58,
-          y = c ? 232 : 56;
-        wx.fillRect((b - (x - n)) * 11.6 + 4, y - h, 5, Math.max(2, h * 2));
-      }
-  }
 
   // ---------- laying HTML on the glass ----------
   const last = new Map();
@@ -488,23 +398,6 @@ export async function mount({ R, scene, cam, title, held: hold }) {
     return Math.abs(b - n) < 0.0005 ? b : (wake(), n);
   };
   function step(dt) {
-    if (S.play === 'rec') {
-      if ((V.walk += dt) > 0.36) {
-        V.walk = 0;
-        S.T.push(draw(S.ctx, S.T[S.T.length - 1]));
-        $('#tape').innerHTML = tape(S.T);
-        if (S.T.length >= LEN) {
-          S.play = 'stop';
-          render();
-          lamps();
-          wake();
-        }
-      }
-    }
-    if (S.play === 'rec') {
-      if (!still) V.run = (V.run || 0) + dt * 14;
-      V.wave = 1;
-    }
     V.idle += dt;
     V.k = Math.min(1, V.k + dt / 1.05);
     if (V.k < 1) wake();
@@ -515,7 +408,9 @@ export async function mount({ R, scene, cam, title, held: hold }) {
       V.pitch = near(V.pitch, 0, dt, 2.2);
     }
     for (const k in V.down) {
-      V.down[k] = near(V.down[k], 0, dt, 9);
+      const was = V.down[k];
+      V.down[k] = near(was, 0, dt, 9);
+      if (was > 0.05 && V.down[k] <= 0.05) lamps();
     }
   }
   let shade = '';
@@ -528,14 +423,13 @@ export async function mount({ R, scene, cam, title, held: hold }) {
     dev.glass.position.z = 1.3 * o;
     dev.jog.rotation.z = -V.jog;
     dev.lever.rotation.z = mix(-0.3, 0.3, o);
-    dev.gains.forEach((m, i) => {
+    dev.gains.forEach((m) => {
       m.rotation.set(0, 0, Math.PI / 2);
-      m.rotateY(-V.gain[i] * 3);
+      m.rotateY(-3);
     });
-    dev.button.position.z = -0.07 * (dn.button || 0);
-    for (const k in dev.K) dev.K[k].position.z = -0.09 * Math.max(dn[k] || 0, k === S.page ? 0.7 : 0);
+    dev.banks[S.rec].keys.forEach((k, i) => (k.g.position.z = -0.09 * (dn[i] || 0)));
     dev.root.updateMatrixWorld();
-    const s = [o.toFixed(2), ...Object.values(dn).map((x) => x.toFixed(1)), S.page].join();
+    const s = [o.toFixed(2), ...Object.values(dn).map((x) => x.toFixed(1)), S.rec].join();
     if (s !== shade) {
       shade = s;
       R.shadowMap.needsUpdate = true;
@@ -543,10 +437,6 @@ export async function mount({ R, scene, cam, title, held: hold }) {
   }
   function frame(dt) {
     step(dt);
-    if (V.wave || V.redraw) {
-      waves(V.run || 0);
-      V.wave = V.redraw = 0;
-    }
     if (V.dirty <= 0 || bare) return false;
     V.dirty--;
     const g = goal(),
@@ -614,20 +504,15 @@ export async function mount({ R, scene, cam, title, held: hold }) {
     new Promise((r) => setTimeout(r, 2500)),
   ]);
   if (!bare) {
-    dev = build();
+    dev = build(RECORDS.map((r) => r.links.map((l) => l[0])));
     scene.add(dev.root);
     {
       const s = dev.shell,
         g = dev.glass;
       hit('plate', s, 244, 201, 385, 269, 0.3, 0.62);
       hit('jog', g, 329, 448, 453, 572, 0.43, 0.85);
-      hit('button', g, 460, 445, 504, 489, 0.43, 0.6);
       hit('display', g, 534, 290, 1087, 581, 0.3, 0.43);
-      hit('gain0', s, 198, 306, 232, 368, -0.24, 0.36);
-      hit('gain1', s, 198, 413, 232, 475, -0.24, 0.36);
       hit('lever', s, 756, 224, 794, 276, -0.12, 0.4);
-      hit('mic0', s, 878, 186, 938, 258, -0.28, 0.32);
-      hit('mic1', s, 999, 186, 1059, 258, -0.28, 0.32);
     }
     dev.root.updateMatrixWorld();
     lamps();
@@ -667,7 +552,7 @@ export async function mount({ R, scene, cam, title, held: hold }) {
       size();
       V.read = false;
       V.wantOpen = V.open = 0;
-      Object.assign(S, { play: 'stop', page: 'cover' });
+      S.page = 'cover';
       V.yaw = V.pitch = 0;
       V.pose = V.from = null;
       V.k = 1;
@@ -684,7 +569,6 @@ export async function mount({ R, scene, cam, title, held: hold }) {
       render(true);
       lamps();
       $('#case').hidden = false;
-      V.redraw = 1;
       wake(2);
       if (bare && !upright()) title(0.5, 18);
       if (low) show('cover', { read: true });

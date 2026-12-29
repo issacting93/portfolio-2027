@@ -29,8 +29,7 @@ const acrylic = new THREE.MeshPhysicalMaterial({
   attenuationDistance: 5,
   envMapIntensity: 1.1,
 });
-const redRing = new THREE.MeshStandardMaterial({ color: '#c81824', roughness: 0.4 }),
-  red = new THREE.MeshPhysicalMaterial({ color: '#d3161a', roughness: 0.32, clearcoat: 0.6, emissive: '#8a0406', emissiveIntensity: 0.35 });
+const redRing = new THREE.MeshStandardMaterial({ color: '#c81824', roughness: 0.4 });
 export const amber = () => new THREE.MeshBasicMaterial({ color: '#ffab4a', toneMapped: false });
 function ghost(color, f, rimA, glow = 0.5) {
   // a clear plate: faint on its face, bright along its cut edges
@@ -211,14 +210,14 @@ const knurl = (g, r, l, u, x, y, z) => {
 };
 
 export const F = 0.5,
-  GLASS = 0.43,
-  KEYS = [
-    ['audio', 624],
-    ['data', 809],
-    ['synthesis', 994],
-  ],
-  KW = 172;
-export function build() {
+  GLASS = 0.43;
+/** Where `n` keys stand: together they always fill the strip under the display, so no gap is left. */
+export const slots = (n) => {
+  const w = (542 - 13 * (n - 1)) / n;
+  return Array.from({ length: n }, (_, i) => ({ x: 538 + i * (w + 13) + w / 2, w }));
+};
+/** `words`: for each project, the words on its keys. */
+export function build(words) {
   const root = new THREE.Group(),
     shell = group(root),
     glass = group(root),
@@ -550,23 +549,6 @@ export function build() {
     GLASS + 0.004,
   );
   tick.castShadow = false;
-  const rec = group(glass, ...U(482, 467), GLASS);
-  mesh(cut(circ(px(20.5), 72), [], 0.04, 0.015), slate, rec);
-  const button = group(rec);
-  mesh(
-    turned(
-      [
-        [px(17), 0],
-        [px(17), 0.1],
-        [px(15), 0.125],
-        [0, 0.13],
-      ].reverse(),
-      72,
-    ),
-    red,
-    button,
-  );
-
   // ---------- the board, seen through smoked plastic ----------
   const W = [247, 284, 1092, 630];
   mesh(
@@ -687,47 +669,48 @@ export function build() {
     }
   }
 
-  // ---------- keys and their lamps ----------
+  // ---------- keys and their lamps: a set for each project, of which app.js shows one ----------
   const cap = new THREE.MeshPhysicalMaterial({ color: '#e4e5e7', roughness: 0.42, metalness: 0.3, clearcoat: 0.3 }),
-    K = {},
-    L = {};
-  for (const [name, x] of KEYS) {
-    mesh(cut(box(x - KW / 2 - 2, 590, x + KW / 2 + 2, 614, 5), [], 0.16, 0.02), grey, keys, 0, 0, 0.12);
-    const g = group(keys);
-    K[name] = g;
-    mesh(cut(box(x - KW / 2, 591.5, x + KW / 2, 612.5, 4), [], 0.2, 0.03, 4), cap, g, 0, 0, 0.2).receiveShadow = false;
-    label(
-      g,
-      [x - 50, 592, x + 50, 612],
-      0.404,
-      (c) => {
-        c.font = `500 13.5px ${SANS}`;
-        c.fillStyle = '#2b2d31';
-        c.fillText(name.toUpperCase(), x, 606.9);
-      },
-      8,
-    );
-    {
-      const m = new THREE.MeshBasicMaterial({ color: '#75787f', toneMapped: false }),
-        l = mesh(cut(box(x - 10, 618, x + 10, 621.5, 1.7), [], 0.03, 0.006), m, keys, 0, 0, 0.13);
-      l.castShadow = false;
-      const s = new THREE.Sprite(
-        new THREE.SpriteMaterial({ map: SOFT, color: '#ff8a20', opacity: 0, transparent: true, depthWrite: false, toneMapped: false }),
-      );
-      s.scale.set(0.46, 0.19, 1);
-      s.position.set(...U(x, 619.7), 0.2);
-      keys.add(s);
-      L[name] = { m, s };
-    }
-  }
-  // each microphone, knob and key stays whole when the device comes apart
+    bank = group(keys),
+    banks = words.map((l) => {
+      const set = group(bank);
+      return {
+        set,
+        keys: slots(l.length).map(({ x, w }, i) => {
+          mesh(cut(box(x - w / 2 - 2, 590, x + w / 2 + 2, 614, 5), [], 0.16, 0.02), grey, set, 0, 0, 0.12);
+          const g = group(set);
+          mesh(cut(box(x - w / 2, 591.5, x + w / 2, 612.5, 4), [], 0.2, 0.03, 4), cap, g, 0, 0, 0.2).receiveShadow = false;
+          label(
+            g,
+            [x - w / 2 + 4, 592, x + w / 2 - 4, 612],
+            0.404,
+            (c) => {
+              c.font = `600 14px ${SANS}`;
+              c.fillStyle = '#1d1f23';
+              c.fillText(l[i].toUpperCase(), x, 607);
+            },
+            8,
+          );
+          const m = new THREE.MeshBasicMaterial({ color: '#8b8e94', toneMapped: false });
+          mesh(cut(box(x - 10, 618, x + 10, 621.5, 1.7), [], 0.03, 0.006), m, set, 0, 0, 0.13).castShadow = false;
+          const s = new THREE.Sprite(
+            new THREE.SpriteMaterial({ map: SOFT, color: '#ff8a20', opacity: 0, transparent: true, depthWrite: false, toneMapped: false }),
+          );
+          s.scale.set(0.46, 0.19, 1);
+          s.position.set(...U(x, 619.7), 0.2);
+          set.add(s);
+          return { g, m, s };
+        }),
+      };
+    });
+  // each microphone and knob, and the row of keys, stays whole when the device comes apart
   const flying = pieces(root, {
-    whole: [plate, lever, jog, rec, coil, top, ...gains, ...mics, ...Object.values(K)],
+    whole: [plate, lever, jog, coil, top, ...gains, ...mics, bank],
     wide: 2.6,
     xs: [-2.4, -0.6, 1.2, 2.8],
     ys: [-1.2, 0.4],
   });
-  return { root, flying, shell, glass, keys, board, jog, button, rec, plate, lever, gains, mics, K, L };
+  return { root, flying, shell, glass, keys, board, jog, plate, lever, gains, mics, banks };
 }
 const SOFT = canvas(128, 128, (x) => {
   const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);

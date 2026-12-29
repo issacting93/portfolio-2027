@@ -56,7 +56,7 @@ async function run(job) {
     S = () =>
       p.evaluate(() => {
         const l = portfolio.lab;
-        return { on: l.on, page: l.S.page, rec: l.S.rec, play: l.S.play, turns: l.S.T.length, read: l.V.read, open: l.V.wantOpen, device: document.body.dataset.device || '', view: portfolio.A.view, swap: portfolio.P.swap, project: !!portfolio.A.page };
+        return { on: l.on, page: l.S.page, rec: l.S.rec, read: l.V.read, open: l.V.wantOpen, device: document.body.dataset.device || '', view: portfolio.A.view, swap: portfolio.P.swap, project: !!portfolio.A.page };
       });
   let s;
   try {
@@ -115,11 +115,27 @@ async function run(job) {
         await go(500);
         await shot(1);
       }
-      await press('#keys [data-k=audio]');
-      s = await S();
-      ok('audio', s.page === 'audio' && (s.read || job !== 'desk'), s);
-      await press('#keys [data-k=audio]');
-      ok('again shows the front page', (await S()).page === 'cover');
+      // the keys under the display are this project's links, and every link goes somewhere
+      const keys = () =>
+        p.evaluate(() => {
+          const r = document.querySelector('#lab').shadowRoot;
+          return [...r.querySelectorAll('#keys a')].map((a) => {
+            const c = a.getBoundingClientRect(),
+              top = r.elementFromPoint(c.x + c.width / 2, c.y + c.height / 2);
+            return [a.textContent, a.href, top === a, a.getAttribute('aria-label')];
+          });
+        });
+      s = await keys();
+      ok('the paper’s key can be pressed', s.length === 1 && s[0][0] === 'Read more' && /2611\.26843/.test(s[0][1]) && s[0][2], s);
+      ok(
+        'the screen shows the title, a description and a loaded picture',
+        await p.evaluate(async () => {
+          const r = document.querySelector('#lab').shadowRoot,
+            i = r.querySelector('#main img');
+          await i.decode().catch(() => {});
+          return !!r.querySelector('#main h2').textContent && !!r.querySelector('#main p').textContent && i.naturalWidth > 0;
+        }),
+      );
       if (job === 'desk' || phone) {
         await hit('plate');
         ok('index plate', (await S()).page === 'index');
@@ -137,11 +153,6 @@ async function run(job) {
         }
         await hit('jog');
         ok('dial, round to the first again', (await S()).rec === 0);
-        await hit('button');
-        s = await S();
-        ok('red button', s.play === 'rec' || s.turns > 1, s);
-        await go(18000);
-        ok('the recording ends', (await S()).play === 'stop');
         await shot(1);
         if (!phone) {
           await p.keyboard.press('Escape');
@@ -152,16 +163,22 @@ async function run(job) {
           await hit('lever');
           ok('case closes', (await S()).open === 0);
         }
-        await p.evaluate(() => portfolio.lab.record(0, 'synthesis', true));
+        for (const i of [0, 1, 2, 3]) {
+          await p.evaluate((n) => portfolio.lab.record(n, 'cover', true), i);
+          await go(1500);
+          s = await keys();
+          ok(`project ${i + 1}: every key is in reach and leads somewhere public`, s.length && s.every(([, u, top, say]) => top && say && !/claude\.ai/.test(u)), s);
+          await shot(`p${i + 1}`);
+        }
+        await p.evaluate(() => portfolio.lab.record(1, 'cover', true));
         await go(1500);
-        await shot(3);
-        s = await p.evaluate(() => {
-          const r = document.querySelector('#lab').shadowRoot,
-            e = r.querySelector('.links a'),
-            c = e.getBoundingClientRect();
-          return [e.href, r.elementFromPoint(c.x + 20, c.y + c.height / 2) === e];
-        });
-        ok('the paper’s link can be pressed', s[1] && /2611\.26843/.test(s[0]), s);
+        const [tab] = await Promise.all([p.context().waitForEvent('page'), phone ? q('#keys a').tap() : q('#keys a').click()]);
+        await tab.waitForFunction(() => window.portfolio);
+        await tab.evaluate(() => portfolio.ready);
+        await tab.waitForFunction(() => !document.querySelector('#page').hidden);
+        ok('Read more opens the project’s page', /#cc4$/.test(tab.url()), tab.url());
+        await tab.close();
+        await p.bringToFront();
         await go(3000);
         ok('nothing is drawn at rest', (await p.evaluate(() => Array.from({ length: 20 }, () => portfolio.lab.frame(0.05)).filter(Boolean).length)) === 0);
       }

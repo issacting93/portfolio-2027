@@ -33,7 +33,8 @@ export const KINDS = [
         year: '2024',
         role: 'Senior UX designer',
         img: 'cc4',
-        fill: true, // artwork with a clear ground: it fills the case
+        wide: true,
+        ground: '#4b3f9a', // shown whole on this colour, not cropped to the screen
         big: '70%',
         bigL: 'case completion, up from 30%',
         problem: 'Career coaches were buried in admin. They typed the same data twice and had no overview of their clients.',
@@ -41,7 +42,7 @@ export const KINDS = [
         result: 'Creating a case went from 3.3 to 4.4 for ease of use. The redesign won a two-year renewal.',
       },
       {
-        code: 'IOI',
+        code: 'IOI', left: true,
         face: true,
         img: 'ioi',
         title: 'Industry Occupation Insights',
@@ -82,6 +83,7 @@ export const KINDS = [
       },
       {
         code: 'STP',
+        ground: '#0f0f0f',
         img: 'stp',
         title: 'StepUp',
         org: 'Singtel & AIA',
@@ -130,7 +132,7 @@ export const KINDS = [
         link: 'See the code',
       },
       {
-        code: 'MRK',
+        code: 'MRK', left: true,
         img: 'mrk',
         title: 'Markers',
         org: 'Figma Community',
@@ -141,7 +143,7 @@ export const KINDS = [
         link: 'Open in Figma',
       },
       {
-        code: 'RTL',
+        code: 'RTL', left: true,
         img: 'rtl',
         title: 'Research tool library',
         org: 'Open source',
@@ -162,7 +164,7 @@ export const KINDS = [
     accent: '#ffa188',
     records: [
       {
-        code: 'ARO',
+        code: 'ARO', left: true,
         title: 'AROMA',
         org: 'NYU Tandon · COPHEE Lab',
         year: '2026',
@@ -177,7 +179,7 @@ export const KINDS = [
         link: 'Read the paper',
       },
       {
-        code: 'SYM',
+        code: 'SYM', left: true,
         img: 'sym',
         title: 'Symbiotic',
         org: 'NYU Tandon · MSc thesis',
@@ -187,6 +189,7 @@ export const KINDS = [
       },
       {
         code: 'ECO',
+        ground: '#161618',
         img: 'eco',
         title: 'Ecomapping the Uprooted',
         org: 'NYU Tandon · COPHEE Lab',
@@ -295,7 +298,7 @@ export const KINDS = [
         link: 'See the slides',
       },
       {
-        code: 'HDR',
+        code: 'HDR', left: true,
         img: 'hdr',
         title: 'Happy Data Reader',
         org: 'Prototype',
@@ -306,7 +309,7 @@ export const KINDS = [
         link: 'Try it',
       },
       {
-        code: 'PTH',
+        code: 'PTH', left: true,
         img: 'pth',
         title: 'Pathfinder',
         org: 'Prototype',

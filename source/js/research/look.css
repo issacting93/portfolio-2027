@@ -50,9 +50,6 @@ button {
 #pad.turn {
   cursor: ew-resize;
 }
-#pad.gain {
-  cursor: ns-resize;
-}
 #pad.held {
   cursor: grabbing;
 }
@@ -76,65 +73,21 @@ button {
 #scope > * {
   position: absolute;
 }
-#wave {
-  left: 28px;
-  top: 36px;
-  width: 220px;
-  height: 73px;
-}
-#ch1 {
-  left: 30px;
-  top: 22px;
-}
-#ch2 {
-  left: 30px;
-  top: 68.5px;
-}
-#foot {
-  left: 30px;
-  top: 118.5px;
-  font-size: 9px;
-}
-#scope b {
-  left: 208px;
-  width: 42px;
+#num,
+#what {
+  left: 21px;
+  width: 232px;
   text-align: center;
-  top: 143px;
-  font: 500 8.4px/1 var(--sans);
-  color: #e59a45;
 }
-#scope b i {
-  display: inline-block;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: currentColor;
-  vertical-align: 1px;
+#num {
+  top: 38px;
+  font: 500 34px/1 var(--head);
 }
-.live #scope b i {
-  background: #ff4a3d;
-}
-#scope::after {
-  content: '';
-  position: absolute;
-  left: 30px;
-  right: 29px;
-  top: 112px;
-  height: 1px;
-  background: #4b4e55;
-}
-#scope em {
-  font-style: normal;
-  color: #8c8f96;
-  font-size: 8.6px;
-  transform-origin: 0 0;
-  transform: rotate(-90deg);
-  left: 6px;
-  top: 98px;
-  white-space: nowrap;
-}
-#scope em + em {
-  top: 184px;
+#what {
+  top: 80px;
+  padding: 0 10px;
+  font: 500 14px/1.3 var(--sans);
+  color: #b4b7bd;
 }
 /* ---------- the display ---------- */
 #main {
@@ -150,10 +103,7 @@ button {
   overflow: hidden;
   border-radius: 9px;
 }
-#main button,
-#main a,
-#main [data-role],
-#main li[title] {
+#main button {
   pointer-events: auto;
 }
 #main > header {
@@ -203,356 +153,42 @@ button {
   min-height: 0;
   padding-top: 15px;
 }
-.two {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 212px;
-  gap: 16px;
-}
-.cover {
-  grid-template-columns: minmax(0, 1fr) 200px;
-  gap: 4px;
-}
-.cover .points {
-  font-size: 12.2px;
-}
-.wide {
-  grid-template-columns: minmax(0, 1fr) 250px;
-  gap: 10px;
-}
-.even {
-  grid-template-columns: minmax(0, 1fr) 236px;
-  gap: 20px;
-}
 #main h2 {
   font: 500 19px/1.18 var(--head);
   letter-spacing: -0.005em;
   margin-bottom: 8px;
   text-wrap: balance;
 }
-.cover h2 {
-  font-size: 26px !important;
-  line-height: 1.22 !important;
-  margin-bottom: 9px !important;
-}
-.cover .points {
-  margin-top: 9px;
-}
-.cover .points li {
-  line-height: 19px;
-}
-.cover .points li::before {
-  top: 7.5px;
-}
 .body p + p {
   margin-top: 7px;
 }
-.stat {
-  font: 400 9.5px/1.4 var(--mono);
-  text-transform: uppercase;
-  color: #b4b7bd;
+.cover {
+  display: grid;
+  grid-template: auto 1fr / minmax(0, 1fr) 270px;
+  column-gap: 16px;
+  align-content: start;
 }
-.points {
-  margin-top: 14px;
+#main .cover h2 {
+  grid-column: 1 / -1;
+  font-size: 24px;
+  margin-bottom: 12px;
 }
-.points li {
-  position: relative;
-  padding-left: 12px;
-  line-height: 20px;
-}
-.points li::before {
-  content: '';
-  position: absolute;
-  left: 1px;
-  top: 8px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--amber);
-}
-.cols {
-  columns: 2;
-  margin-top: 8px;
-}
-.cols li {
-  line-height: 26px;
-  font-size: 14px;
-}
-.cols li::before {
-  top: 11px;
-}
-.cap {
-  font-size: 10px;
-  text-align: center;
-  color: #d4d6da;
-  line-height: 1;
-}
-.fig {
-  min-width: 0;
+.cover p {
+  font-size: 16.5px;
+  line-height: 1.45;
 }
 .shot {
   display: block;
   width: 100%;
-  border-radius: 4px;
-  margin-top: 8px;
-}
-.net {
-  display: block;
-  width: 100%;
-  overflow: visible;
-}
-.net line {
-  stroke: #6c7078;
-  opacity: 0.55;
-}
-.net .hot {
-  stroke: var(--amber);
-  opacity: 1;
-}
-.net circle {
-  fill: #0b0c0e;
-  stroke: #a3a7ae;
-  stroke-width: 1;
-}
-.net .hit {
-  fill: transparent;
-  stroke: none;
-}
-.net text {
-  font: 500 9px var(--sans);
-  fill: #eceef0;
-}
-.cover .net text {
-  font-size: 10px;
-}
-.net tspan {
-  font-weight: 400;
-  fill: #a6a9b0;
-}
-.net .on circle + circle {
-  fill: var(--amber);
-  stroke: var(--amber);
-}
-.net .on tspan {
-  fill: #ffc583;
-}
-.net .off circle + circle {
-  stroke-dasharray: 2 2;
-  stroke: #6c7078;
-}
-.net .off text {
-  fill: #a6a9b0;
-}
-#main .net[role='img'] [data-role] {
-  pointer-events: none;
-}
-.net [data-role] {
-  cursor: pointer;
-  outline: 0;
-}
-.net [data-role]:hover circle + circle {
-  stroke: var(--amber);
-}
-.net [data-role]:focus-visible circle + circle {
-  stroke: #fff;
-  stroke-width: 2.5;
-}
-.tabs {
-  display: flex;
-  gap: 4px;
-  margin: 10px 0;
-}
-.tabs button {
-  height: 24px;
-  padding: 0 9px;
   border-radius: 5px;
-  font-size: 11px;
-  box-shadow: inset 0 0 0 1px #4a4d54;
 }
-.tabs button:hover {
-  box-shadow: inset 0 0 0 1px #a6a9b0;
-}
-.tabs [aria-pressed='true'] {
-  background: #eceef0;
-  color: #141518;
-  box-shadow: none;
-}
-.now {
-  color: var(--g);
-}
-.now b {
-  color: #ffc583;
-  font-weight: 500;
-  display: block;
-  font-size: 14px;
-}
-.small,
-.note {
-  font-size: 10.5px;
-  line-height: 1.4;
-  color: var(--g);
-  margin-top: 9px !important;
-}
-.duo {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 28px;
-  margin-top: 10px;
-}
-figcaption {
-  font-size: 11.5px;
-  color: #d4d6da;
-  margin-bottom: 9px;
-}
-figcaption small {
-  display: block;
-  font-size: 10px;
-  color: var(--g);
-}
-.bars li,
-.odds li,
-.pair li {
-  display: grid;
-  grid-template-columns: 104px 1fr 34px;
-  align-items: center;
-  gap: 8px;
-  height: 22px;
-  font-size: 11.5px;
-}
-.odds li {
-  height: 20px;
-  grid-template-columns: 66px 1fr 36px;
-}
-.pair li {
-  height: 30px;
-  grid-template-columns: 78px 1fr 40px;
-}
-figure b {
-  font-weight: 500;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.bars i {
-  height: 8px;
-  width: var(--w);
-  background: #cfd2d6;
-  border-radius: 0 3px 3px 0;
-}
-.bars .hot i {
-  background: var(--amber);
-}
-.odds i {
-  position: relative;
-  height: 100%;
-  background: linear-gradient(#5b5e66, #5b5e66) var(--one) 0/1px 100% no-repeat;
-}
-.odds i::before {
-  content: '';
-  position: absolute;
-  left: var(--a);
-  right: calc(100% - var(--b));
-  top: 50%;
-  height: 2px;
-  margin-top: -1px;
-  background: #b67a36;
-}
-.odds i::after {
-  content: '';
-  position: absolute;
-  left: var(--v);
-  top: 50%;
-  width: 8px;
-  height: 8px;
-  margin: -4px;
-  border-radius: 50%;
-  background: var(--amber);
-}
-.key {
-  margin: 0 44px 0 74px;
-  position: relative;
-  height: 14px;
-  font-size: 10px;
-  color: var(--g);
-}
-.key i {
-  position: absolute;
-  right: calc(100% - var(--one) - 14px);
-  font-style: normal;
-  white-space: nowrap;
-}
-.pair i {
-  position: relative;
-  height: 8px;
-}
-.pair i::before {
-  content: '';
-  position: absolute;
-  left: var(--a);
-  right: calc(100% - var(--b));
-  top: 3px;
-  height: 2px;
-  background: #5b5e66;
-}
-.pair i::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(circle at var(--a) 4px, var(--amber) 3.7px, transparent 4.2px), radial-gradient(circle at var(--b) 4px, #cfd2d6 3.7px, transparent 4.2px);
-}
-.pair .up::after {
-  background:
-    radial-gradient(circle at var(--b) 4px, var(--amber) 3.7px, transparent 4.2px), radial-gradient(circle at var(--a) 4px, #cfd2d6 3.7px, transparent 4.2px);
-}
-.legend {
-  display: flex;
-  gap: 14px;
-  font-size: 10.5px;
-  color: var(--g);
-  margin-top: 4px;
-}
-.legend span::before {
-  content: '';
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #cfd2d6;
-  margin-right: 5px;
-}
-.legend .hot::before {
-  background: var(--amber);
-}
-.stats div {
-  display: flex;
-  flex-direction: row-reverse;
-  justify-content: flex-end;
-  align-items: baseline;
-  gap: 10px;
-  height: 34px;
-}
-.stats dd {
-  font: 500 20px/1 var(--head);
-  white-space: nowrap;
-}
-.stats dt {
-  font-size: 11.5px;
-  color: var(--g);
-}
-.rows div,
 .about dl div {
   display: grid;
-  grid-template-columns: 150px 1fr;
+  grid-template-columns: 122px 1fr;
   gap: 12px;
-  padding: 8px 0;
+  padding: 6px 0;
   border-top: 1px solid #2b2d32;
 }
-.rows {
-  margin: 10px 0;
-}
-.rows dt {
-  font-weight: 500;
-}
-.rows dd,
 .about dt {
   color: #c3c6cb;
 }
@@ -566,45 +202,6 @@ figure b {
 .about dd b {
   font-weight: 500;
   margin-right: 8px;
-}
-.links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin-top: 11px !important;
-}
-.links > * {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 10px;
-  border-radius: 5px;
-  font: 500 11.5px var(--sans);
-  color: #17181b;
-  background: #eceef0;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.links > * + * {
-  background: none;
-  color: #eceef0;
-  box-shadow: inset 0 0 0 1px #6c7078;
-}
-.links > :hover {
-  background: var(--amber);
-  color: #17181b;
-  box-shadow: none;
-}
-.links svg {
-  width: 8px;
-  height: 8px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.3;
-}
-.one > div {
-  max-width: 430px;
 }
 .list {
   margin-top: -8px;
@@ -635,57 +232,14 @@ figure b {
 .list [aria-current] b {
   color: #ffc583;
 }
-.session {
-  padding-top: 6px;
-}
-.session .tabs {
-  margin: 4px 0 8px;
-}
-#tape svg {
-  display: block;
-  width: 100%;
-}
-#tape text {
-  font: 400 9.5px var(--sans);
-  fill: #c3c6cb;
-}
-#tape line {
-  stroke: #24262b;
-}
-#tape path {
-  fill: none;
-  stroke: #8b8f97;
-  stroke-width: 1;
-}
-#tape circle {
-  fill: #cfd2d6;
-}
-#tape .hot {
-  fill: var(--amber);
-}
-.count {
-  color: var(--g);
-  font-size: 11.5px;
-  margin-top: 4px;
-}
-.count b {
-  color: var(--w);
-  font: 500 15px var(--head);
-  margin: 0 2px 0 10px;
-}
-.count b:first-child {
-  margin-left: 0;
-}
-.session .note {
-  margin-top: 5px !important;
-}
 /* ---------- keys, laid over the 3D ones ---------- */
 #keys {
   width: 845px;
   height: 36px;
   pointer-events: none;
 }
-#keys button {
+#keys button,
+#keys a {
   position: absolute;
   top: 0;
   width: 70px;
@@ -702,38 +256,6 @@ figure b {
 }
 #mini {
   display: none;
-}
-.run {
-  font-family: var(--sans);
-  font-weight: 500;
-  text-transform: none;
-  margin-left: auto !important;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  height: 26px;
-  padding: 0 11px 0 9px;
-  border-radius: 5px;
-  font-size: 11.5px;
-  box-shadow: inset 0 0 0 1px #5b5e66;
-}
-.run i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #e8281f;
-}
-.run:hover {
-  box-shadow: inset 0 0 0 1px #cfd2d6;
-}
-.dock #keys [data-k='index'] {
-  pointer-events: auto;
-}
-.dock .run {
-  flex: none;
-  height: 44px;
-  font-size: 14px;
-  padding: 0 13px 0 10px;
 }
 #back,
 #case {
@@ -811,71 +333,25 @@ figure b {
   white-space: normal;
   line-height: 20px;
 }
-.dock .two,
-.dock .duo {
-  grid-template-columns: minmax(0, 1fr);
-  gap: 18px;
+.dock .cover {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.dock #main .cover h2 {
+  font-size: 24px;
+  line-height: 1.18;
+  margin: 0;
+}
+.dock .shot {
+  order: 1;
+  max-width: 460px;
+}
+.dock .cover p {
+  order: 2;
 }
 .dock #main h2 {
   font-size: 22px;
-}
-.dock .cover h2 {
-  font-size: 26px !important;
-  line-height: 1.15 !important;
-}
-.dock .stat {
-  font-size: 12px;
-}
-.dock .points li {
-  line-height: 1.4;
-  padding: 4px 0 4px 14px;
-}
-.dock .points li::before {
-  top: 12px;
-}
-.dock .cols {
-  columns: 1;
-}
-.dock figcaption,
-.dock .bars li,
-.dock .odds li,
-.dock .pair li,
-.dock .stats dt {
-  font-size: 14px;
-}
-.dock .bars li {
-  grid-template-columns: 120px 1fr 40px;
-}
-.dock .odds li,
-.dock .pair li {
-  grid-template-columns: 88px 1fr 48px;
-  height: 32px;
-}
-.dock .key {
-  margin: 0 56px 0 96px;
-}
-.dock .small,
-.dock .note,
-.dock .legend,
-.dock .key,
-.dock figcaption small {
-  font-size: 13px;
-}
-.dock .cap {
-  font-size: 13px;
-}
-.dock .net text {
-  font-size: 9.5px;
-}
-.dock .tabs button {
-  height: 44px;
-  font-size: 14px;
-  padding: 0 12px;
-}
-.dock .links > * {
-  height: 46px;
-  padding: 0 15px;
-  font-size: 15px;
 }
 .dock .list button {
   height: auto;
@@ -894,22 +370,12 @@ figure b {
 .dock .list em {
   font-size: 13px;
 }
-.dock .rows div,
 .dock .about dl div {
   grid-template-columns: 1fr;
   gap: 2px;
 }
-.dock #tape svg {
-  min-width: 480px;
-}
-.dock #tape {
-  overflow-x: auto;
-}
 .dock .about dd b {
   display: block;
-}
-.dock .count {
-  font-size: 14px;
 }
 .dock #keys {
   transform: none !important;
@@ -920,12 +386,20 @@ figure b {
   width: auto;
   height: 50px;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: 6px;
   pointer-events: auto;
 }
-.dock #keys button {
+.dock #keys button,
+.dock #keys a {
   position: static;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  line-height: 1.15;
+  color: #17181b;
+  text-decoration: none;
   width: auto !important;
   height: 50px;
   font: 500 12px var(--sans);
@@ -940,7 +414,8 @@ figure b {
     0 0 0 1px rgba(20, 21, 23, 0.14),
     inset 0 -3px 0 #f08c1f;
 }
-.dock #keys button:active {
+.dock #keys button:active,
+.dock #keys a:active {
   background: #dedfe1;
 }
 .dock #back,
@@ -972,16 +447,16 @@ figure b {
   display: none;
 }
 @media (min-width: 761px) {
-  .dock .two {
-    grid-template-columns: minmax(0, 1fr) 340px;
-    gap: 32px;
+  .dock .cover {
+    display: grid;
+    grid-template: auto 1fr / minmax(0, 1fr) 380px;
+    column-gap: 28px;
   }
-  .dock .duo {
-    grid-template-columns: 1fr 1fr;
-    gap: 32px;
+  .dock .cover p {
+    order: 1;
   }
-  .dock .net {
-    max-width: 340px;
+  .dock .shot {
+    order: 2;
   }
 }
 
@@ -997,140 +472,22 @@ figure b {
   max-width: 720px;
   margin: 0 auto;
 }
-.bare .net {
-  max-width: 340px;
-  margin: 0 auto;
-}
 
 /* ---------- text sizes: nothing on the display under 12, and the page zooms it by 1.1 to 1.4 ---------- */
-#scope {
-  font-size: 12px;
-}
-#foot {
-  font-size: 11.5px;
-  top: 119px;
-}
-#ch1 {
-  top: 19px;
-}
-#ch2 {
-  top: 66px;
-}
-#scope b {
-  left: 198px;
-  width: 62px;
-  font-size: 11px;
-  top: 141px;
-}
-#scope em {
-  font-size: 11px;
-  left: 5px;
-}
 #main {
   font-size: 14px;
   line-height: 1.42;
 }
 #main > header {
-  font-size: 20px;
+  font-size: 18px;
 }
 .body {
   padding-top: 12px;
 }
-#main h2 {
+.about h2,
+#main .about h2 {
   font-size: 20px;
   margin-bottom: 7px;
-}
-.cover {
-  grid-template-columns: minmax(0, 1fr) 226px;
-  gap: 8px;
-}
-.cover .points {
-  font-size: 14.5px;
-  margin-top: 8px;
-}
-.cover .points li {
-  line-height: 22px;
-}
-.cover .points li::before {
-  top: 9px;
-}
-.cover h2 {
-  line-height: 1.14 !important;
-  margin-bottom: 6px !important;
-}
-.wide {
-  grid-template-columns: minmax(0, 1fr) 278px;
-  gap: 8px;
-}
-.even {
-  grid-template-columns: minmax(0, 1fr) 230px;
-  gap: 14px;
-}
-.net text {
-  font-size: 12px;
-}
-.cover .net text {
-  font-size: 13.5px;
-}
-.cap {
-  font-size: 12.5px;
-  margin-bottom: 6px;
-}
-.tabs button {
-  height: 28px;
-  padding: 0 8px;
-  font-size: 12.5px;
-}
-.run {
-  height: 28px;
-  font-size: 13px;
-}
-.links > * {
-  height: 30px;
-  font-size: 13.5px;
-}
-.now b {
-  font-size: 16px;
-}
-.small,
-.note {
-  font-size: 12px;
-  margin-top: 7px !important;
-}
-figcaption {
-  font-size: 13.5px;
-  margin-bottom: 7px;
-}
-figcaption small,
-.key,
-.legend {
-  font-size: 12px;
-}
-.bars li,
-.odds li,
-.pair li {
-  font-size: 13px;
-}
-.bars li {
-  grid-template-columns: 114px 1fr 36px;
-}
-.odds li {
-  grid-template-columns: 76px 1fr 42px;
-}
-.pair li {
-  grid-template-columns: 92px 1fr 46px;
-}
-.key {
-  margin: 0 50px 0 84px;
-}
-.stats dt {
-  font-size: 13.5px;
-}
-.stats dd {
-  font-size: 21px;
-}
-.stats .wrap {
-  height: auto;
 }
 .list button {
   grid-template-columns: 1fr 166px 98px;
@@ -1143,21 +500,6 @@ figcaption small,
 .list em {
   font-size: 13px;
 }
-.cols li {
-  font-size: 15px;
-}
-#tape text {
-  font-size: 12px;
-}
-.about dl div {
-  grid-template-columns: 122px 1fr;
-}
-.count {
-  font-size: 13.5px;
-}
-.count b {
-  font-size: 17px;
-}
 #back,
 #case,
 #tip {
@@ -1167,56 +509,23 @@ figcaption small,
   font-size: 16px;
 }
 .dock #main > header {
-  font-size: 17px;
+  font-size: 15px;
 }
-.dock figcaption,
-.dock .bars li,
-.dock .odds li,
-.dock .pair li,
-.dock .stats dt,
-.dock .tabs button,
-.dock .run,
-.dock .count,
+.dock .list button {
+  height: auto;
+  grid-template-columns: 1fr auto;
+}
 .dock .list span,
 .dock .list em {
   font-size: 15px;
 }
-.dock .small,
-.dock .note,
-.dock .legend,
-.dock .key,
-.dock figcaption small,
-.dock .cap,
-.dock #tip {
-  font-size: 14px;
-}
 .dock .list b {
   font-size: 17px;
 }
-.dock .net text {
-  font-size: 12.5px;
+.dock #tip {
+  font-size: 14px;
 }
-.dock #tape svg {
-  min-width: 560px;
-}
-.dock #tape text {
-  font-size: 13px;
-}
-.dock .about dl div {
-  grid-template-columns: 1fr;
-}
-.dock .bars li {
-  grid-template-columns: 128px 1fr 44px;
-}
-.dock .odds li {
-  grid-template-columns: 92px 1fr 50px;
-}
-.dock .pair li {
-  grid-template-columns: 112px 1fr 52px;
-}
-.dock .key {
-  margin: 0 58px 0 100px;
-}
-.dock #keys button {
+.dock #keys button,
+.dock #keys a {
   font-size: 13px;
 }
