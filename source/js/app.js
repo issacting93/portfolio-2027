@@ -4,6 +4,10 @@ import { animate, createTimeline, engine, spring, stagger } from 'animejs';
 import { KINDS, PERSON } from './data.js';
 import { SIZE } from './sizes.js';
 import { STUDIES, VIDEO } from './studies.js';
+// the small marks on the case pages come from the FUI library
+import '../vendor/fui/marks/bracket.js';
+import '../vendor/fui/marks/tick-row.js';
+import '../vendor/fui/marks/frame.js';
 import { contours } from './dial.js';
 import * as stage from './stage.js';
 
@@ -339,9 +343,9 @@ function fillPage(r) {
 <h1 tabindex="-1">${esc(r.title)}</h1>
 ${r.line ? `<p class="line">${esc(r.line)}</p>` : ''}
 <dl>${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-${study.figures ? `<ul class="figures">${study.figures.map(([n, l]) => `<li><b>${esc(n)}</b>${esc(l)}</li>`).join('')}</ul>` : r.big ? `<p class="fig"><b>${esc(r.big)}</b> ${esc(r.bigL)}</p>` : ''}
-${story.length ? `<div class="story">${story.map(([k, v]) => `<section><h2><i>${k}</i></h2><p>${esc(v)}</p></section>`).join('')}</div>` : ''}
-${(study.sections || []).map(part).join('')}
+${study.figures ? `<fui-frame size="28"><ul class="figures">${study.figures.map(([n, l]) => `<li><b>${esc(n)}</b>${esc(l)}</li>`).join('')}</ul></fui-frame>` : r.big ? `<fui-frame size="28"><p class="fig"><b>${esc(r.big)}</b> ${esc(r.bigL)}</p></fui-frame>` : ''}
+${story.length ? `<div class="story">${story.map(([k, v]) => `<section><h2><fui-bracket><span>${k}</span></fui-bracket></h2><p>${esc(v)}</p></section>`).join('')}</div>` : ''}
+${(study.sections || []).map((s, n, all) => `<fui-tick-row count="81" major="10"></fui-tick-row>${part(s, n, all)}`).join('')}
 ${more.length ? `<p class="links">${more.map(([k, u]) => `<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">${esc(k)}</a>`).join('')}</p>` : ''}
 <nav aria-label="More projects"><button type="button" data-turn="-1">${icon(LEFT)}<span>Previous<b>${esc(a.title)}</b></span></button><button type="button" data-turn="1"><span>Next<b>${esc(b.title)}</b></span>${icon(RIGHT)}</button></nav>`;
   $('#where').textContent = `${SETS[A.page.set].name}, ${i + 1} of ${all.length}`;
