@@ -20,23 +20,10 @@ export const KINDS = [
   {
     id: 'product',
     name: 'Product',
-    lead: 'Tools for people doing hard jobs: career coaches, product managers, and first-time players.',
+    lead: 'Tools for people doing hard jobs: career coaches, job seekers and first-time players.',
     ink: '#1b1916',
     accent: '#a82c08',
     records: [
-      {
-        code: 'PSC',
-        title: 'Product Scorecard',
-        org: 'GovTech Singapore',
-        year: '2025',
-        role: 'Lead UX designer',
-        img: 'psc',
-        big: '75%',
-        bigL: 'less time spent on reporting',
-        problem: 'Product data was spread over more than five systems, so nobody could see the health of a product in one place.',
-        did: 'Designed views by role: summaries for leaders, trends for directors, input for product managers. Built them on a set of 25+ components.',
-        result: '155 people use it every week. Manual errors in reports fell by 75%.',
-      },
       {
         code: 'CC4',
         title: 'CC4 Rework',

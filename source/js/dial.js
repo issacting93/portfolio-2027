@@ -1,8 +1,18 @@
 // The memory orb dial: what the core opens into. The orb, the contour halo, the binary ring and the contour maps come from Zac's "Memory Archive: red relic", redrawn here in the greys and amber of the device.
 import * as THREE from 'three';
 import { HALO } from './halo.js';
-const TAU = Math.PI * 2, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-const canvas = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d')); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+const TAU = Math.PI * 2,
+  clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const canvas = (w, h, f) => {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  f(c.getContext('2d'));
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+};
 const seeded = (s) => {
   let h = 2166136261;
   for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
@@ -20,10 +30,7 @@ export function contours(g, x, y, r, code, t, c) {
     g.beginPath();
     for (let a = 0; a <= TAU + 0.05; a += 0.06) {
       const w =
-        1 +
-        Math.sin(a * k[0] + p[0] + i * 0.13 + t * 0.12) * 0.12 +
-        Math.sin(a * k[1] + p[1] - i * 0.09) * 0.07 +
-        Math.sin(a * k[2] + p[2] + t * 0.2) * 0.03;
+        1 + Math.sin(a * k[0] + p[0] + i * 0.13 + t * 0.12) * 0.12 + Math.sin(a * k[1] + p[1] - i * 0.09) * 0.07 + Math.sin(a * k[2] + p[2] + t * 0.2) * 0.03;
       g.lineTo(x + Math.cos(a) * b * w, y + Math.sin(a) * b * w);
     }
     g.stroke();
@@ -34,24 +41,88 @@ export function contours(g, x, y, r, code, t, c) {
 const seen = new Map();
 export function memory(r, ready) {
   if (seen.has(r.code)) return seen.get(r.code);
-  const S = 512, t = canvas(S, S, (x) => {
-    const g = x.createRadialGradient(S / 2, S * .45, 20, S / 2, S / 2, S * .7); g.addColorStop(0, '#4a4f59'); g.addColorStop(1, '#121317'); x.fillStyle = g; x.fillRect(0, 0, S, S);
-    if (r.img) return; contours(x, S / 2, S / 2, S * .46, r.code, 0, { fg: 'rgba(255,205,140,.95)', dim: 'rgba(226,230,238,.4)' });
-    x.font = `600 ${r.code.length > 3 ? 104 : 138}px "Space Grotesk", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 22; x.strokeStyle = '#22252b'; x.strokeText(r.code, S / 2, S / 2); x.fillStyle = '#fff4e2'; x.fillText(r.code, S / 2, S / 2 + 6);
-  }); seen.set(r.code, t);
-  if (r.img) { const i = new Image(); i.onload = () => { const x = t.image.getContext('2d'), k = Math.max(S / i.width, S / i.height); x.drawImage(i, (S - i.width * k) / 2, (S - i.height * k) * (r.focus ?? .5), i.width * k, i.height * k); t.needsUpdate = true; ready?.(); }; i.src = `media/${r.img}.jpg`; }
+  const S = 512,
+    t = canvas(S, S, (x) => {
+      const g = x.createRadialGradient(S / 2, S * 0.45, 20, S / 2, S / 2, S * 0.7);
+      g.addColorStop(0, '#4a4f59');
+      g.addColorStop(1, '#121317');
+      x.fillStyle = g;
+      x.fillRect(0, 0, S, S);
+      if (r.img) return;
+      contours(x, S / 2, S / 2, S * 0.46, r.code, 0, { fg: 'rgba(255,205,140,.95)', dim: 'rgba(226,230,238,.4)' });
+      x.font = `600 ${r.code.length > 3 ? 104 : 138}px "Space Grotesk", sans-serif`;
+      x.textAlign = 'center';
+      x.textBaseline = 'middle';
+      x.lineWidth = 22;
+      x.strokeStyle = '#22252b';
+      x.strokeText(r.code, S / 2, S / 2);
+      x.fillStyle = '#fff4e2';
+      x.fillText(r.code, S / 2, S / 2 + 6);
+    });
+  seen.set(r.code, t);
+  if (r.img) {
+    const i = new Image();
+    i.onload = () => {
+      const x = t.image.getContext('2d'),
+        k = Math.max(S / i.width, S / i.height);
+      x.drawImage(i, (S - i.width * k) / 2, (S - i.height * k) * (r.focus ?? 0.5), i.width * k, i.height * k);
+      t.needsUpdate = true;
+      ready?.();
+    };
+    i.src = `media/${r.img}.webp`;
+  }
   return t;
 }
 // glyphs cut into the glass, round the orb above and below its middle
 const ETCH = canvas(1024, 512, (x) => {
-  x.fillStyle = '#000'; x.fillRect(0, 0, 1024, 512); x.fillStyle = x.strokeStyle = '#fff'; x.lineWidth = 2.4;
-  for (let k = 0; k < 48; k++) { const b = k * 1024 / 48 + 4, s = (k * 7) % 5; x.beginPath(); if (s === 0) { x.moveTo(b, 122); x.lineTo(b + 6, 108); x.lineTo(b + 12, 122); } else if (s === 1) x.arc(b + 6, 115, 5.5, 0, 7); else if (s === 2) { x.moveTo(b, 109); x.lineTo(b + 12, 121); x.moveTo(b + 12, 109); x.lineTo(b, 121); } else if (s === 3) x.rect(b + 1, 109, 11, 11); else { x.moveTo(b + 6, 108); x.lineTo(b + 6, 122); } x.stroke(); }
-  x.fillRect(0, 138, 1024, 2.4); x.fillRect(0, 372, 1024, 2.4); for (let k = 0; k < 96; k++) x.fillRect(k * 1024 / 96, 382, 1.8, k % 4 ? 8 : 16);
-}); ETCH.wrapS = THREE.RepeatWrapping; ETCH.colorSpace = THREE.NoColorSpace;
-export const orbMaterial = () => new THREE.ShaderMaterial({
-  uniforms: { a: { value: null }, b: { value: null }, m: { value: 0 }, etch: { value: ETCH }, foc: { value: 0 }, yaw: { value: 0 }, pitch: { value: 0 }, zoom: { value: 1 }, cut: { value: 1 }, near: { value: 0 } },
-  vertexShader: 'varying vec3 vN,vV,vO;void main(){vO=normal;vN=normalize(normalMatrix*normal);vec4 p=modelViewMatrix*vec4(position,1.);vV=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',
-  fragmentShader: `varying vec3 vN,vV,vO;uniform sampler2D a,b,etch;uniform float m,foc,yaw,pitch,zoom,cut,near;
+  x.fillStyle = '#000';
+  x.fillRect(0, 0, 1024, 512);
+  x.fillStyle = x.strokeStyle = '#fff';
+  x.lineWidth = 2.4;
+  for (let k = 0; k < 48; k++) {
+    const b = (k * 1024) / 48 + 4,
+      s = (k * 7) % 5;
+    x.beginPath();
+    if (s === 0) {
+      x.moveTo(b, 122);
+      x.lineTo(b + 6, 108);
+      x.lineTo(b + 12, 122);
+    } else if (s === 1) x.arc(b + 6, 115, 5.5, 0, 7);
+    else if (s === 2) {
+      x.moveTo(b, 109);
+      x.lineTo(b + 12, 121);
+      x.moveTo(b + 12, 109);
+      x.lineTo(b, 121);
+    } else if (s === 3) x.rect(b + 1, 109, 11, 11);
+    else {
+      x.moveTo(b + 6, 108);
+      x.lineTo(b + 6, 122);
+    }
+    x.stroke();
+  }
+  x.fillRect(0, 138, 1024, 2.4);
+  x.fillRect(0, 372, 1024, 2.4);
+  for (let k = 0; k < 96; k++) x.fillRect((k * 1024) / 96, 382, 1.8, k % 4 ? 8 : 16);
+});
+ETCH.wrapS = THREE.RepeatWrapping;
+ETCH.colorSpace = THREE.NoColorSpace;
+export const orbMaterial = () =>
+  new THREE.ShaderMaterial({
+    uniforms: {
+      a: { value: null },
+      b: { value: null },
+      m: { value: 0 },
+      etch: { value: ETCH },
+      foc: { value: 0 },
+      yaw: { value: 0 },
+      pitch: { value: 0 },
+      zoom: { value: 1 },
+      cut: { value: 1 },
+      near: { value: 0 },
+    },
+    vertexShader:
+      'varying vec3 vN,vV,vO;void main(){vO=normal;vN=normalize(normalMatrix*normal);vec4 p=modelViewMatrix*vec4(position,1.);vV=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',
+    fragmentShader: `varying vec3 vN,vV,vO;uniform sampler2D a,b,etch;uniform float m,foc,yaw,pitch,zoom,cut,near;
 vec3 mem(vec2 u){u=clamp(u,.004,.996);return mix(texture2D(a,u).rgb,texture2D(b,u).rgb,m);}
 void main(){vec3 N=normalize(vN);float fr=clamp(dot(N,normalize(vV)),0.,1.);
  float c=cos(pitch),s=sin(pitch);vec3 q=vec3(N.x,c*N.y-s*N.z,s*N.y+c*N.z);
@@ -65,17 +136,39 @@ void main(){vec3 N=normalize(vN);float fr=clamp(dot(N,normalize(vV)),0.,1.);
  float win=smoothstep(.02,.0,abs(length(N.xy-vec2(-.30,.42))-.30)-.035)*smoothstep(-.1,-.4,N.x);g+=win*.13;
  float F=pow(1.-fr,3.6);g=mix(g,mix(vec3(.72,.76,.82),vec3(1.,.72,.38),foc*.75),F*.85);
  gl_FragColor=vec4(g,1.);}`,
-});
+  });
 // ---------- behind the dial ----------
-const plane = (s, map, o) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(s, s), new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, ...o })); m.castShadow = false; return m; };
+const plane = (s, map, o) => {
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(s, s),
+    new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, ...o }),
+  );
+  m.castShadow = false;
+  return m;
+};
 /** `glass`: the outline of the device's window. The dial lies in it, or over the whole page where the window is too small. */
 export function backdrop(parent, glass) {
-  const veil = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { o: { value: 0 } }, vertexShader: 'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 p;uniform float o;float h(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5);}void main(){float r=length(p*vec2(.8,1.));vec3 c=mix(vec3(.225,.238,.268),vec3(.066,.070,.082),smoothstep(.6,5.2,r));c+=(h(gl_FragCoord.xy)-.5)*.012;gl_FragColor=vec4(c,o);}' }));
+  const veil = new THREE.Mesh(
+    new THREE.PlaneGeometry(70, 70),
+    new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: { o: { value: 0 } },
+      vertexShader: 'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:
+        'varying vec2 p;uniform float o;float h(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5);}void main(){float r=length(p*vec2(.8,1.));vec3 c=mix(vec3(.225,.238,.268),vec3(.066,.070,.082),smoothstep(.6,5.2,r));c+=(h(gl_FragCoord.xy)-.5)*.012;gl_FragColor=vec4(c,o);}',
+    }),
+  );
   veil.renderOrder = 14;
   const pane = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(glass.map(([x, y]) => new THREE.Vector2(x, y)))), veil.material.clone());
-  pane.material.fragmentShader = pane.material.fragmentShader.replace('vec3(.225,.238,.268)', 'vec3(.150,.163,.205)').replace('vec3(.066,.070,.082)', 'vec3(.070,.077,.100)').replace('.6,5.2', '.4,3.6');
+  pane.material.fragmentShader = pane.material.fragmentShader
+    .replace('vec3(.225,.238,.268)', 'vec3(.150,.163,.205)')
+    .replace('vec3(.066,.070,.082)', 'vec3(.070,.077,.100)')
+    .replace('.6,5.2', '.4,3.6');
   pane.renderOrder = 14;
-  const xs = glass.map((p) => p[0]), ys = glass.map((p) => p[1]), edge = (x, y, c) => new THREE.Plane(new THREE.Vector3(x, y, 0), c),
+  const xs = glass.map((p) => p[0]),
+    ys = glass.map((p) => p[1]),
+    edge = (x, y, c) => new THREE.Plane(new THREE.Vector3(x, y, 0), c),
     inside = [edge(1, 0, -Math.min(...xs)), edge(-1, 0, Math.max(...xs)), edge(0, 1, -Math.min(...ys)), edge(0, -1, Math.max(...ys))];
   // the contours are traced once and only turned after that: tracing them again and again was most of the old page's lag
   Object.assign(HALO.P, { warp: 0.01, scale: 5, density: 0.24, spread: 0.054, layers: 3, spin: 0.24 });

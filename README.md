@@ -1,6 +1,6 @@
 # izacting.com
 
-The portfolio of Issac (Zac) Ting: one clear acrylic device in live 3D, and 27 projects in it.
+The portfolio of Issac (Zac) Ting: one clear acrylic device in live 3D, and 26 projects in it.
 
 | View | Link | What it is |
 | --- | --- | --- |
@@ -9,12 +9,14 @@ The portfolio of Issac (Zac) Ting: one clear acrylic device in live 3D, and 27 p
 | Works | `#works` | the core opens into the memory dial, in the glass of the device (over the whole window on a phone) |
 | About me | `#about` | the core slid apart; the path runs from its outer ring (first job) to its lamp (now), with the projects of each |
 | Research | `#recorder` | the second device, a field recorder with five research projects. The button under the name takes one device apart and builds the other from its pieces |
-| A project | its code, such as `#psc` | a full page. It closes back to the device: to the archives if it was opened there, otherwise to the closed device |
+| A project | its code, such as `#cc4` | a full page. It closes back to the device: to the archives if it was opened there, otherwise to the closed device |
 
 - Build: `npm install`, `npm run build`. That writes `dist/`, a static site that can be uploaded as it is.
 - Open it: `python3 -m http.server` in this folder, then `/dist/`.
 - Going live: `vercel.json` builds `dist/` and sends the old addresses (`/case-studies/...`, `/research` and so on) to the right project.
 - Test: `npm test` (needs Playwright). It presses its way through every view: desktop, phone, reduced motion, and without WebGL. `node tests/press.cjs phone` runs one of them. `node tests/switch.cjs` does the same for the switch and the recorder.
+
+Phones and tablets held upright get their own layout (`upright()` in `stage.js`, and the same rule in `site.css`); so does a phone on its side.
 
 ## Changing it
 
@@ -29,6 +31,10 @@ The portfolio of Issac (Zac) Ting: one clear acrylic device in live 3D, and 27 p
 anime.js runs everything, and moves the 3D through `P`. `go()` is the one way between views. It builds one timeline in three beats: the words leave, the mechanism moves, the new words arrive once it has nearly stopped. A new move starts from wherever the last one was. A project grows out of the picture it was opened from (`source()`), and shrinks back into it.
 
 ## Speed
+
+While the 3D loads, a line drawing of the device traces itself where the device will stand (`source/trace.mjs`). It is part of the HTML, so it starts at once. If the camera of the closed device changes (`goal()` in `stage.js`), change `--k`, `--x` and `--y` of `#trace` in `site.css` too.
+
+Pictures are WebP and the fonts are served from `source/fonts/`.
 
 A frame is drawn only when a value has changed, so nothing runs at rest. Shadows are drawn again only when a shape moves, and still parts are merged by material. If a machine can't keep up, sharpness drops while things move and returns at rest.
 

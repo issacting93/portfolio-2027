@@ -95,7 +95,7 @@ async function run(job) {
     await is('the core has its own six again', 'portfolio.A.set===0&&portfolio.P.dial===0');
   }
   await tap('#bar [data-go="index"]');
-  await is('the archives open', V('index') + "&&document.querySelectorAll('#ix-main li').length===6&&getComputedStyle(document.querySelector('#ix-main')).opacity==='1'");
+  await is('the archives open', V('index') + "&&document.querySelectorAll('#ix-main li').length===5&&getComputedStyle(document.querySelector('#ix-main')).opacity==='1'");
   await tap('#tab4');
   await is('a tab changes the list', "document.querySelectorAll('#ix-main li').length===9");
   ok('no row is cut sideways', await p.evaluate("[...document.querySelectorAll('#ix-main li button')].every(b=>b.scrollWidth<=b.clientWidth+1)"));
@@ -125,14 +125,14 @@ async function run(job) {
     await load('#about');
     await is('a link opens About me', V('about'));
     await tap('#about [data-work="1,0"]');
-    await is('a project under a job opens', open('PSC'));
+    await is('a project under a job opens', open('CC4'));
     await tap('[data-close]');
     await is('and closes to About me', V('about') + '&&' + gone);
     await load('#archives');
     await is('a link opens the archives', V('index'));
   }
-  await load('#psc');
-  await is('a link opens a project', open('PSC'));
+  await load('#cc4');
+  await is('a link opens a project', open('CC4'));
   await tap('[data-close]');
   await is('and closes to the device', V('home') + '&&' + gone);
   for (const v of ['home', 'index', 'works', 'about']) {

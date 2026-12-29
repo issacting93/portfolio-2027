@@ -1,8 +1,27 @@
 // Packs source/ into dist/, which is what gets published:   node bundle.mjs
 import { build } from 'esbuild';
-import { cpSync, rmSync } from 'node:fs';
+import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 
-rmSync('dist/js', { recursive: true, force: true }); // the parts of the script are named after what is in them
+rmSync('dist', { recursive: true, force: true });
 
-await build({ entryPoints: ['source/js/app.js'], outdir: 'dist/js', bundle: true, format: 'esm', splitting: true, chunkNames: '[name]-[hash]', loader: { '.css': 'text', '.html': 'text' }, minify: true, target: 'es2022', legalComments: 'eof', logLevel: 'warning' });
-for (const f of ['media', 'site.css', 'index.html']) cpSync(`source/${f}`, `dist/${f}`, { recursive: true });
+const { metafile } = await build({
+  entryPoints: ['source/js/app.js'],
+  outdir: 'dist/js',
+  bundle: true,
+  format: 'esm',
+  splitting: true,
+  chunkNames: '[name]-[hash]',
+  loader: { '.css': 'text', '.html': 'text' },
+  minify: true,
+  target: 'es2022',
+  legalComments: 'eof',
+  logLevel: 'warning',
+  metafile: true,
+});
+for (const f of ['media', 'fonts', 'site.css']) cpSync(`source/${f}`, `dist/${f}`, { recursive: true });
+
+// the parts that the first script needs load beside it, not after it
+const first = metafile.outputs['dist/js/app.js'].imports
+  .filter((i) => i.kind === 'import-statement')
+  .map((i) => `<link rel="modulepreload" href="${i.path.replace('dist/', '')}">\n`);
+writeFileSync('dist/index.html', readFileSync('source/index.html', 'utf8').replace('</head>', first.join('') + '</head>'));

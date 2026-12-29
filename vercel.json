@@ -3,7 +3,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "redirects": [
-    { "source": "/case-studies/product-scorecard", "destination": "/#psc", "permanent": false },
+    { "source": "/case-studies/product-scorecard", "destination": "/#archives", "permanent": false },
     { "source": "/case-studies/cc4-rework", "destination": "/#cc4", "permanent": false },
     { "source": "/case-studies/industry-occupation-insights", "destination": "/#ioi", "permanent": false },
     { "source": "/case-studies/cc4-180-days-case-study", "destination": "/#c18", "permanent": false },

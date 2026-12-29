@@ -69,6 +69,7 @@ const at = (l) => l.map(([x, y, r]) => [x - 672, y - 480, ...(r == null ? [] : [
   INNER = soft(at([[291, 256, 10], [334, 215, 12], [434, 215, 12], [434, 257, 8], [452, 274, 8], [1046, 274], [1061, 290, 20], [1061, 626, 8], [1075, 646, 8], [1075, 690, 8], [1060, 706, 8], [940, 706, 8], [912, 681, 8], [433, 681, 8], [405, 706, 8], [298, 706, 8], [285, 690, 8], [285, 646, 8], [291, 626, 8], [291, 458, 3], [302, 450, 3], [302, 300, 3], [291, 294, 3]])),
   WINDOW = soft(at([[306, 286], [1044, 286], [1044, 670], [306, 670]]), 11),
   PLATE = soft(at([[310, 241, 4], [330, 222, 4], [417, 222, 6], [424, 229, 6], [424, 257, 4], [408, 274, 4], [318, 274, 7], [310, 266, 6]]));
+export { OUT, INNER, WINDOW, PLATE }; // also for the line drawing of the loading page, ../trace.mjs
 const pic = (s) => `<g transform="translate(-672 -480)">${s}</g>`, // for parts given in the pixels of the picture itself
   arm = '<rect x="326" y="400" width="174" height="28" rx="13" fill="rgba(190,196,206,.2)" stroke="#b2b6be" stroke-width=".8"/><rect x="356" y="409" width="114" height="10" rx="5" fill="rgba(10,11,14,.35)" stroke="#9da1a9" stroke-width=".7"/>' + screw(340, 414, 6, 1) + screw(486, 414, 6, 1),
   spool = bar(-26, 26, 0, 4, 'steel') + bar(-24, 24, 0, 6, 'brass') + '<rect x="-18" y="-14.500" width="36" height="29" rx="2" fill="url(#f-copperV)"/>' + seq(17, (i) => `<path d="M${-16 + i * 2}-14V14" stroke="#4d2a1a" stroke-width=".6"/>`) + '<rect x="-20" y="-16" width="3.400" height="32" fill="#0d0e11"/><rect x="16.600" y="-16" width="3.400" height="32" fill="#0d0e11"/>',
@@ -137,7 +138,7 @@ const LAYER = [
 /** Where each sheet stands, from the back to the front. */
 const DEPTH = [['floor', 0], ['back', -0.34], ['rim', -0.1], ['rim', 0.14], ['rim', 0.38], ['board', 0], ['works', 0.05], ['rods', 0.22], ['night', 0.56], ['front', 0.62], ['plate', 0.7]],
   STAND = [0.37, 0.33, 0.36, 0.4, 0.6]; // the layers of the core, over its root
-const picture = (r) => (r.img ? `<image href="media/${r.img}.jpg" x="-1" y="-1" width="2" height="2" preserveAspectRatio="xMidYMid slice" clip-path="url(#f-one)"/>` : `<circle r="1" fill="#22252b"/><text font-size=".58" y=".2" text-anchor="middle" class="name" fill="#fff4e2">${esc(r.code)}</text>`),
+const picture = (r) => (r.img ? `<image href="media/${r.img}.webp" x="-1" y="-1" width="2" height="2" preserveAspectRatio="xMidYMid slice" clip-path="url(#f-one)"/>` : `<circle r="1" fill="#22252b"/><text font-size=".58" y=".2" text-anchor="middle" class="name" fill="#fff4e2">${esc(r.code)}</text>`),
   gloss = '<circle r="1.010" fill="url(#f-ball)"/><circle cx="-.34" cy="-.4" r=".3" fill="url(#f-spark)"/>';
 
 export function drawing(host) {

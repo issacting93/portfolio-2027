@@ -13,7 +13,7 @@ const $ = (q) => document.querySelector(q),
   query = new URLSearchParams(location.search),
   held = query.has('hold'), // ?hold stops the clock, so that a test can step it: portfolio.step(ms)
   calm = matchMedia('(prefers-reduced-motion: reduce)').matches,
-  phone = () => innerWidth <= 760,
+  phone = () => stage.upright(),
   mod = (a, n) => ((a % n) + n) % n,
   esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]),
   key = (r) => r.code.toLowerCase(),
@@ -25,7 +25,7 @@ engine.useDefaultMainLoop = false;
 
 const ALL = KINDS.flatMap((k) => k.records),
   // the six in the lenses of the closed core
-  SETS = [{ id: 'selected', name: 'Selected', records: ['PSC', 'CC4', 'EMB', 'HCV', 'BIK', 'FRG'].map((c) => ALL.find((r) => r.code === c)) }, ...KINDS],
+  SETS = [{ id: 'selected', name: 'Selected', records: ['CC4', 'IOI', 'EMB', 'HCV', 'BIK', 'FRG'].map((c) => ALL.find((r) => r.code === c)) }, ...KINDS],
   FILM = { EMB: 'media/emb.mp4', REL: 'media/rel.mp4' };
 const A = { view: 'home', set: 0, sel: 0, tab: 1, row: 0, page: null };
 let solid = false; // the device is there, in 3D or drawn
@@ -174,7 +174,7 @@ async function rebuild(now) {
     home?.cancel();
     P.dx = P.dy = P.open = P.dial = 0;
     const [i, j] = [stage.place(172, 480), stage.place(1172, 480)];
-    ends = phone() ? null : [[Math.min(1.35, (j[0] - i[0]) / 1000), parseFloat($('#title').style.top)]];
+    ends = phone() || stage.isLow() ? null : [[Math.min(1.35, (j[0] - i[0]) / 1000), parseFloat($('#title').style.top)]];
   }
   const flat = stage.isFlat(),
     there = flat ? null : stage.part();
@@ -287,7 +287,7 @@ function tab(n) {
 }
 /** A project's picture, or the contour map grown from its code. */
 function art(r, w = 960, h = 600) {
-  if (r.img) return Object.assign(new Image(), { src: `media/${r.img}.jpg`, alt: '' });
+  if (r.img) return Object.assign(new Image(), { src: `media/${r.img}.webp`, alt: '' });
   const c = Object.assign(document.createElement('canvas'), { width: w, height: h }),
     g = c.getContext('2d');
   g.fillStyle = '#1d2026';
@@ -334,9 +334,10 @@ function fillPage(r) {
     story = [['Problem', r.problem], ['What I did', r.did], ['Result', r.result]].filter(([, v]) => v),
     more = [...(r.url ? [[r.link || 'Read the case study', r.url]] : []), ...(r.more || [])];
   page.setAttribute('aria-label', r.title);
+  document.title = `${r.title}, ${PERSON.name}`;
   $('#sheet').innerHTML = `<h1 tabindex="-1">${esc(r.title)}</h1>
 <dl>${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-${r.img ? `<figure>${FILM[r.code] ? `<video src="${FILM[r.code]}" poster="media/${r.img}.jpg" muted loop playsinline ${calm ? 'controls' : 'autoplay'} aria-label="${esc(r.title)}"></video>` : `<img src="media/${r.img}.jpg" alt="${esc(r.title)}">`}</figure>` : ''}
+${r.img ? `<figure>${FILM[r.code] ? `<video src="${FILM[r.code]}" poster="media/${r.img}.webp" muted loop playsinline ${calm ? 'controls' : 'autoplay'} aria-label="${esc(r.title)}"></video>` : `<img src="media/${r.img}.webp" alt="${esc(r.title)}">`}</figure>` : ''}
 ${study.figures ? `<ul class="figures">${study.figures.map(([n, l]) => `<li><b>${esc(n)}</b>${esc(l)}</li>`).join('')}</ul>` : r.big ? `<p class="fig"><b>${esc(r.big)}</b> ${esc(r.bigL)}</p>` : ''}
 ${r.line ? `<p class="line">${esc(r.line)}</p>` : ''}
 ${story.length ? `<div class="story">${story.map(([k, v]) => `<section><h2>${k}</h2><p>${esc(v)}</p></section>`).join('')}</div>` : ''}
@@ -402,6 +403,7 @@ function close(back) {
     cover = $('#cover');
   $$('#page video').forEach((v) => v.pause());
   A.page = null;
+  document.title = PERSON.name;
   turn?.cancel();
   if (A.view === 'works') {
     go('home', true);
@@ -409,7 +411,7 @@ function close(back) {
     stage.frame(true);
     overlay();
   } else if (A.view === 'index' && set === A.tab) peek(SETS[set].records.indexOf(r));
-  
+
   setHash(LINK[A.view] ?? A.view);
   if (!back && history.state?.page) {
     skip = true;
@@ -519,7 +521,7 @@ document.addEventListener('keydown', (e) => {
   if (A.view === 'works' && d) pick(A.sel + d);
   if (A.view !== 'index') return;
   if (d && e.target.role !== 'tabpanel') {
-    const o = [...KINDS.map((k, i) => i + 1), ];
+    const o = KINDS.map((k, i) => i + 1);
     tab(o[mod(o.indexOf(A.tab) + d, o.length)]);
     $(`#tab${A.tab}`).focus();
   }
@@ -613,7 +615,7 @@ function overlay() {
       d = (o[1] - j[1]) / 300;
     $('#notes').style.transform = `matrix(${[a, b, c, d, o[0] - a * 172 - c * 480, o[1] - b * 172 - d * 480].map((x) => +x.toFixed(5)).join()})`;
     $('#notes').style.setProperty('--k', Math.max(1, 1 / a).toFixed(3)); // never smaller than 13 px
-    if (!P.dx && !phone()) {
+    if (!P.dx && !phone() && !stage.isLow()) {
       $('#title').style.setProperty('--s', Math.min(1.35, a).toFixed(3));
       $('#title').style.top = Math.max(20, stage.place(672, 84)[1]).toFixed(1) + 'px';
     }
@@ -705,9 +707,12 @@ cv.addEventListener('webglcontextlost', () => {
   lab?.plain();
   if (solid) stage.frame(true), overlay();
 });
+/** Waits for the line drawing of the loading page: building the 3D holds up the page, and would stop the pen half way. */
+const traced = () => (calm || held || location.hash.slice(1) ? null : Promise.race([Promise.all($('#trace').getAnimations({ subtree: true }).filter((a) => a.effect.getTiming().iterations === 1).map((a) => a.finished)), new Promise((r) => setTimeout(r, 2000))]).catch(() => {}));
 const ready = (async () => {
   try {
     await Promise.race([Promise.all(['500 88px "Space Grotesk"', '500 12px "JetBrains Mono"'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
+    await traced();
     if (query.has('flat')) throw 'drawn in SVG, as asked';
     await stage.start(cv);
     await stage.warm(SETS[0].records);
@@ -721,16 +726,16 @@ const ready = (async () => {
   route(true);
   if (solid) stage.frame(true), overlay(); // the first picture is slow (shaders): make it before anything is seen
   body.classList.add('ready');
+  setTimeout(() => $('#trace').remove(), 1500); // the lines have turned into the device
   if (!solid) return;
   if (!location.hash.slice(1) && !calm && !held) {
-    // the device turns to face you, and its core runs up
-    P.dx = 26;
+    // the device stands where its line drawing was, and its core runs up
     P.ang = -Math.PI;
-    animate(P, { dx: 0, ang: 0, duration: 1500, ease: 'out(4)' });
-    animate('#title > :not(.meta), #notes .link', { opacity: [0, 1], duration: 600, delay: stagger(70, { start: 350 }), ease: 'out(2)' });
+    animate(P, { ang: 0, duration: 2200, ease: 'inOut(3)' });
+    animate('#notes .link', { opacity: [0, 1], duration: 600, delay: stagger(90, { start: 500 }), ease: 'out(2)' });
   }
   // the other pictures go to the graphics card one by one, while nothing moves
-  const queue = [...ALL];
+  const queue = navigator.connection?.saveData ? [] : [...ALL];
   const next = () => {
     if (!queue.length) return;
     if (document.hidden || rest < 12) return void setTimeout(next, 300);
@@ -740,7 +745,7 @@ const ready = (async () => {
   if (!held) setTimeout(next, 1500);
   // then the other device, so that the switch answers at once
   const ahead = () => (queue.length || document.hidden || rest < 12 || busy ? setTimeout(ahead, 500) : fetchLab().catch(() => (coming = null)));
-  if (!held) setTimeout(ahead, 2500);
+  if (!held && !navigator.connection?.saveData) setTimeout(ahead, 2500);
 })();
 if (!held) requestAnimationFrame((t) => ((last = t), loop(t)));
 window.portfolio = {

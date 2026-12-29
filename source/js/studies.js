@@ -3,45 +3,6 @@
 export const VIDEO = { 'ioi-build': [800, 458], 'emb-card': [420, 716], 'emb-splash': [640, 512], 'stp-redeem': [394, 700], 'frg-qilin': [640, 480], 'frg-wyrm': [640, 480], 'frg-mech': [640, 480] };
 
 export const STUDIES = {
-  PSC: {
-    facts: [['Time', '6 months']],
-    figures: [['75%', 'less time spent on reporting'], ['155', 'people use it every week'], ['5+', 'data sources in one place'], ['90%', 'improvement in user satisfaction']],
-    sections: [
-      {
-        h: 'Product data was everywhere',
-        p: [
-          'GovTech tracked the health of its products in more than five separate systems, with spreadsheets and Confluence decks in between. Leaders could not see the return on a product. Teams scored themselves by different criteria. Every quarterly review took days of collecting numbers by hand, and mistakes slipped in.',
-          'I was asked to bring this into one dashboard that product managers, directors and senior leaders could all use.',
-        ],
-      },
-      {
-        h: 'Four groups, four levels of detail',
-        p: ['Before drawing any screens I mapped what each group needed to know. Interviews showed that they were asking for different amounts of the same data.'],
-        list: [
-          ['Senior leaders', 'want to see at a glance how a product is doing.'],
-          ['Programme directors', 'need the whole portfolio and its trends from quarter to quarter.'],
-          ['Product managers', 'need a quick way to enter data, with the basics filled in for them.'],
-          ['Everyone else', 'wants to look up what other teams are working on.'],
-        ],
-        pics: [['psc-roles', 'What each group needed from the scorecard.', 'Slide listing the needs of senior leaders, programme directors, product managers and everyone else'], ['psc-views', 'The same data in four views.', 'Four dashboard screens, one for each group']],
-      },
-      {
-        h: 'The management dashboard',
-        p: ['Leaders can scan the whole portfolio, filter it, and open any product. Red bars point out the products that changed most. One table shows team make-up, VCR and spending together. In the last 30 days we measured, 12 people at director level and above had used it.'],
-        pics: [['psc-manage', 'The management dashboard.', 'Dashboard with the highest and lowest VCR changes beside a table of products']],
-      },
-      {
-        h: 'Data people can trust',
-        p: ['Nobody uses a dashboard they don’t believe. We added tags that show when data has been verified and how fresh it is, and a step-by-step setup that helps product managers fill in what is missing. Manual errors in reporting fell by 75%.'],
-        pics: [['psc-trust', 'Guided setup and verified tags.', 'Slide showing the onboarding steps and the verified, on track and scaling tags'], ['psc-risk', 'Products at risk and gaps in a team are now visible.', 'Slide showing VCR changes and the number of people in each role']],
-      },
-      {
-        h: 'How we worked',
-        p: ['The redesign came in phases: onboarding first, then finding things, then views by role, then testing with real users. Along the way I built a set of more than 25 components, so that charts, navigation and forms behave the same everywhere.'],
-        pics: [['psc-phases', 'The phases, with the problem each one solved.', 'Slide with four phases, their problems and actions']],
-      },
-    ],
-  },
 
   CC4: {
     facts: [['Time', '12 to 16 months']],

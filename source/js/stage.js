@@ -25,6 +25,10 @@ const OUT = [0.12, 0.75, 1.4, 2.05, 2.7]; // how far each layer of the core slid
 /** The open dial: how large it is and how far it rises. It lies in the glass, or fills the window where that would be too small (`full`). */
 const dial = () => (full ? { k: 1, z: 0.95 } : { k: 0.76, z: 0.5 });
 export const isFull = () => full;
+/** Phones, and tablets held upright: words above or under the device, never beside it. */
+export const upright = (w = innerWidth, h = innerHeight) => w <= 760 || (w <= 1100 && h > w);
+/** A phone on its side: the name stands beside the device. */
+export const isLow = () => !phone && H <= 520;
 export const LAYERS = [1.71, 1.33, 0.84, 0.5, 0.26];
 
 let flat = null; // the drawing that stands in for the 3D
@@ -137,7 +141,8 @@ function goal(v) {
     const h = Math.max(9.4, 4.75 / (W / H));
     return phone ? { a: 0, e: 0, x: 0, y: -0.135 * h, z: 1.3, d: h / 2 / Math.tan(10 * D) } : { a: 0, e: 0, x: 0, y: -0.2, z: 1.3, d: fit(5.35, 9.6) };
   }
-  if (v === 'about') return phone ? { a: -40, e: 14, x: 0.5, y: -0.23 * Math.max(6, 5.6 / (W / H)), z: 1.4, d: fit(6, 5.6) } : { a: -44, e: 13, x: 0.9, y: -0.1, z: 1.1, d: fit(6.4, 9.6) };
+  const wide = W > 760 ? 8.4 : 5.6; // a tablet shows the whole device over the words
+  if (v === 'about') return phone ? { a: -40, e: 14, x: 0.5, y: -0.23 * Math.max(6, wide / (W / H)), z: 1.4, d: fit(6, wide) } : { a: -44, e: 13, x: 0.9, y: -0.1, z: 1.1, d: fit(6.4, 9.6) };
   if (v === 'works' || (v === 'index' && !phone)) return { a: 0, e: 0, x: 0, y: 0.02, z: 0.45, d: fit(6, 8.7) };
   if (!phone && H > 520) {
     // from the name (54) to the label under the core (748), in pixels of Zac's picture, above the menu
@@ -145,7 +150,10 @@ function goal(v) {
       foot = H - 84 - (H - 104 - 694 * k) / 2;
     return { a: 0, e: 2.4, x: 0, y: (480 - 748 + (foot - H / 2) / k) / 100, z: 0, d: H / (200 * k * Math.tan(10 * D)) + 0.62 };
   }
-  return phone ? { a: 0, e: 3, x: 0, y: 0.1, z: 0, d: fit(6, 8.9) } : { a: 0, e: 2.4, x: 0, y: 0.9, z: 0, d: fit(8.15, 11.6) };
+  if (phone) return { a: 0, e: 3, x: 0, y: 0.1, z: 0, d: fit(6, 8.9) };
+  // on its side: the device to the right of the name, above the menu
+  const k = Math.min((H - 72) / 560, (W - 280) / 1080);
+  return { a: 0, e: 2.4, x: -140 / (100 * k), y: (20 - 31 / k) / 100, z: 0, d: H / (200 * k * Math.tan(10 * D)) + 0.62 };
 }
 /** From here on, `P.cam` 0..1 leads from where the camera is now to its place in this view. */
 export function look(name) {
@@ -354,6 +362,7 @@ function change() {
   lab.view(cam, p.h, p.top);
   cam.updateMatrixWorld();
   mood(t);
+  if (t === 1) R.shadowMap.needsUpdate = true; // the last picture of the shadows was taken with pieces in the air
   R.render(scene, cam);
   return true;
 }
@@ -370,9 +379,10 @@ export function mood(t) {
   lab.floor.material.opacity = into;
   lab.floor.visible = into > 0;
   // the pieces throw no shadows in flight; those of a whole device fade out and in
-  const half = t < 0.5;
-  if (half !== mood.half) {
-    mood.half = half;
+  const half = t < 0.5,
+    at = [0.2, 0.5, 0.8, 1].filter((x) => t >= x).length + !t;
+  if (at !== mood.at) {
+    mood.at = at;
     R.shadowMap.needsUpdate = true;
   }
   key.shadow.intensity = half ? out : into;
@@ -381,7 +391,7 @@ export function size(k = sharp) {
   sharp = k;
   W = innerWidth;
   H = innerHeight;
-  phone = W <= 760;
+  phone = upright();
   full = phone || H <= 520;
   was = '';
   if (flat) return;

@@ -65,6 +65,7 @@ async function run(job) {
     await p.evaluate(() => portfolio.ready);
     if (job === 'live') {
       // as a visitor gets it: its own clock and opening animation
+      ok('the line drawing has made room for the device', !(await p.evaluate(() => { const e = document.querySelector('#trace'); return e && !document.body.classList.contains('ready'); })));
       const head = () =>
         p.evaluate(() => {
           const r = (e) => document.querySelector(e).getBoundingClientRect(),

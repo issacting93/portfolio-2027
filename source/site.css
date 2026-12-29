@@ -1,3 +1,21 @@
+@font-face {
+  font-family: 'Space Grotesk';
+  src: url('fonts/space-grotesk.woff2') format('woff2');
+  font-weight: 300 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('fonts/jetbrains-mono.woff2') format('woff2');
+  font-weight: 100 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('fonts/inter.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
 :root {
   --ink: #141517;
   --soft: #55585d;
@@ -92,6 +110,87 @@ main > :not(#gl) {
   position: fixed;
 }
 
+/* ---------- loading: a line drawing of the device traces itself where the device will stand (trace.mjs, stage.js goal()) ---------- */
+#trace {
+  /* --k: how large one pixel of the picture is; --x, --y: where the middle of the core lands */
+  --k: min((100vh - 104px) / 694, (100vw - 40px) / 1190);
+  --x: 50vw;
+  --y: calc(100vh - 84px - (100vh - 104px - 694 * var(--k)) / 2 - 268 * var(--k));
+  inset: 0;
+  pointer-events: none;
+}
+#trace svg {
+  position: absolute;
+  left: calc(var(--x) - 672 * var(--k));
+  top: calc(var(--y) - 480 * var(--k));
+  width: calc(1344 * var(--k));
+  height: calc(756 * var(--k));
+  fill: none;
+  stroke: #4c5057;
+  stroke-width: 1.35;
+  stroke-linecap: round;
+}
+#trace g > :is(path, circle, rect) {
+  stroke-dasharray: 1 1;
+  animation: trace 0.75s calc(var(--n) * 0.045s) cubic-bezier(0.5, 0, 0.2, 1) both;
+}
+#trace g:nth-of-type(n + 4) {
+  stroke: #777c84;
+}
+/* light running round the core until the device is there; a turning layer keeps moving while the 3D is built */
+#trace .sweep {
+  left: calc(var(--x) - 180 * var(--k));
+  top: calc(var(--y) - 180 * var(--k));
+  width: calc(360 * var(--k));
+  height: calc(360 * var(--k));
+  stroke: #e58a2c;
+  stroke-width: 2.4;
+  stroke-dasharray: 0.12 0.88;
+  animation:
+    show 0.4s 1.3s both,
+    turn 1.6s 1.3s linear infinite;
+  will-change: transform;
+}
+@keyframes trace {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.ready #trace {
+  opacity: 0;
+  transition: opacity 0.7s 0.35s;
+}
+body:not(.ready) :is(#notes, #bar) {
+  opacity: 0;
+}
+body:not(.ready) :is(#index, #dial, #about, #calls) {
+  visibility: hidden;
+}
+/* the name stands where it will stay */
+@media (min-width: 761px) and (min-height: 521px) and (min-aspect-ratio: 1/1), (min-width: 1101px) and (min-height: 521px) {
+  body:not(.ready) #title {
+    --k: min((100vh - 104px) / 694, (100vw - 40px) / 1190);
+    --u: min(var(--k), 1.35px);
+    top: max(20px, calc(100vh - 84px - (100vh - 104px - 694 * var(--k)) / 2 - 664 * var(--k)));
+  }
+  body:not(.ready) #title h1 {
+    font-size: calc(56 * var(--u));
+  }
+  body:not(.ready) #title p:not(.meta) {
+    font-size: calc(28 * var(--u));
+    margin-top: calc(14 * var(--u));
+  }
+}
 /* ---------- home ---------- */
 #title {
   left: 0;
@@ -897,7 +996,7 @@ dd span {
   opacity: 0; /* a canvas that lost its 3D paints itself white */
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-width: 1100px) and (orientation: portrait) {
   #notes {
     display: none !important;
   }
@@ -1025,6 +1124,8 @@ dd span {
   #peek {
     display: none;
   }
+}
+@media (max-width: 760px) {
   #where {
     font-size: 14px;
   }
@@ -1047,8 +1148,68 @@ dd span {
     font-size: 30px;
   }
 }
+@media (max-width: 760px), (max-width: 1100px) and (orientation: portrait) {
+  #trace {
+    --k: min(100vh / 594, 100vw / 881);
+    --y: calc(50vh + 10 * var(--k));
+  }
+  #trace svg {
+    stroke-width: 2;
+  }
+}
+@media (max-height: 520px) and (min-width: 761px) and (orientation: landscape) {
+  #trace {
+    --k: min((100vh - 72px) / 560, (100vw - 280px) / 1080);
+    --x: calc(50vw + 140px);
+    --y: calc(50vh - 31px + 20 * var(--k));
+  }
+  #trace svg {
+    stroke-width: 1.8;
+  }
+}
+/* a tablet held upright */
+@media (min-width: 761px) and (max-width: 1100px) and (orientation: portrait) {
+  #about,
+  #now {
+    padding-inline: max(20px, 50vw - 300px);
+  }
+  #about {
+    top: 49vh;
+  }
+  #now {
+    left: 0;
+    right: 0;
+  }
+  #rail,
+  #index .tabs {
+    justify-content: center;
+  }
+}
 /* a phone on its side */
 @media (max-height: 520px) and (min-width: 761px) {
+  #title {
+    left: max(24px, env(safe-area-inset-left));
+    right: auto;
+    top: 50% !important;
+    transform: translateY(-62%);
+    text-align: left;
+  }
+  #title h1 {
+    font-size: 40px;
+  }
+  #title p {
+    font-size: 17px;
+    margin-top: 10px;
+  }
+  #title .meta {
+    display: none;
+  }
+  #swap {
+    height: 44px;
+    margin-top: 16px;
+    border-radius: 22px;
+    font-size: 14px;
+  }
   :root {
     --foot: 8px;
   }
@@ -1086,6 +1247,12 @@ dd span {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  #trace * {
+    animation: none !important;
+  }
+  #trace .sweep {
+    display: none;
+  }
   * {
     transition-duration: 0.01s !important;
   }
