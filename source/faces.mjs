@@ -1,17 +1,26 @@
 // Makes the pictures of the dial's glass orbs, media/face/:   node source/faces.mjs   (needs Playwright)
-//   cc4.webp      the height map of a project's icon, soft at its edges, which js/glass.js stands up inside the glass
+//   cc4.webp      the height map of the lines of a project's icon, soft at their edges, which js/glass.js cuts into the glass
 //   cc4-orb.webp  the finished orb, seen from the front, for the device drawn without WebGL (js/flat.js)
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { cut, glyph } from './js/marks.js';
+import { glyph } from './js/marks.js';
 const need = createRequire(import.meta.url),
   { chromium } = need('playwright'),
   { build } = need('esbuild');
 
-const SOFT = 0.34; // how wide the slope at an edge is, on the 24 by 24 grid of the icons
-const svg = (code) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="2.6 2.6 18.8 18.8">${cut('c', glyph(code), 1)}<filter id="f" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${SOFT}"/></filter><g filter="url(#f)"><rect x="-4" y="-4" width="32" height="32" fill="#fff"/><rect width="24" height="24" fill="#000" mask="url(#c)"/></g><path d="M-9-9H33V33H-9ZM0 0V24H24V0Z" fill="#000"/></svg>`;
+const SOFT = 0.2, // how wide the slope at an edge is, on the 24 by 24 grid of the icons
+  LINE = 1; // the width of the engraved line
+/** Only the lines of an icon: a band inside its outline. A part no wider than the line stays one line. */
+const svg = (code) => {
+  const lines = glyph(code)
+    .replace(/<path [^>]*fill-opacity[^>]*>/g, '') // the paler parts: the main path has their outlines too
+    .match(/ d="[^"]+"/g)
+    .flatMap((d) => d.slice(4, -1).split(/(?=M)/))
+    .filter((d) => !d.startsWith('M22.407 3.492')) // the square of the key
+    .join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="2.6 2.6 18.8 18.8"><clipPath id="c"><path d="${lines}" clip-rule="evenodd"/></clipPath><filter id="f" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${SOFT}"/></filter><rect width="24" height="24" fill="#000"/><g filter="url(#f)"><path d="${lines}" clip-path="url(#c)" fill="none" stroke="#fff" stroke-width="${LINE * 2}"/></g></svg>`;
+};
 
 const here = fileURLToPath(new URL('.', import.meta.url)),
   bundle = await build({
