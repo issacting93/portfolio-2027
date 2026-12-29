@@ -11,6 +11,7 @@ export const PERSON = {
     ['First', 'Singtel', 'Experience Designer'],
   ],
   links: [
+    ['Email', 'mailto:issactqx@gmail.com'],
     ['Medium', 'https://medium.com/@issaczting'],
     ['GitHub', 'https://github.com/issacting93'],
   ],
@@ -122,16 +123,6 @@ export const KINDS = [
         line: '65 web components for futuristic interfaces: dials, reticles and 3D machines, in seven themes.',
         url: 'https://github.com/issacting93/fui_interaction_library',
         link: 'See the code',
-      },
-      {
-        code: 'SFK',
-        title: 'SCIFI KIT',
-        org: 'Figma Community',
-        year: '2022',
-        role: 'Designer',
-        line: 'A free Figma kit for building science fiction interfaces.',
-        url: 'https://www.figma.com/community/file/1081845377665077907',
-        link: 'Open in Figma',
       },
       {
         code: 'MRK',
