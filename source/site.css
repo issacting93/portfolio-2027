@@ -832,92 +832,174 @@ dd span {
 #sheet {
   padding: 8px max(24px, 50vw - 560px) 72px;
 }
-/* the picture, in a clear case with a dark window like the device's */
-#sheet .hero {
+/* the header of a case study: a dark stage rimmed in clear acrylic like the device, the picture standing before the rings of its core */
+#sheet {
+  --side: max(24px, 50vw - 560px);
+}
+#sheet .lead {
   position: relative;
-  padding: 16px;
-  border: 1px solid #a9aeb5;
-  border-radius: 30px;
-  background: linear-gradient(160deg, #fdfdfd, #dfe1e3 55%, #f4f5f5);
-  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.85), 0 22px 40px -28px rgba(20, 22, 26, 0.55);
+  isolation: isolate;
+  overflow: hidden;
+  margin: 0 calc(12px - var(--side)) 0;
+  padding: clamp(26px, 5vh, 56px) calc(var(--side) - 22px) clamp(24px, 4vh, 40px);
+  border: 10px solid #e4e6e8;
+  border-radius: 34px;
+  background:
+    radial-gradient(120% 75% at 50% 30%, #3b3f49 0%, #22242a 46%, #121317 100%);
+  box-shadow:
+    0 0 0 1px #a9aeb5,
+    inset 0 0 0 1px rgba(0, 0, 0, 0.6),
+    0 34px 50px -34px rgba(20, 22, 26, 0.7);
+  color: #f1f2f4;
 }
-#sheet .hero::before {
-  /* a screw in each corner */
-  content: '';
-  position: absolute;
-  inset: 5px;
-  pointer-events: none;
-  --s: radial-gradient(circle, #2b2d31 0 1.5px, #e9ebed 2px 3.5px, #8d9299 4px, transparent 4.6px);
-  background: var(--s) 0 0, var(--s) 100% 0, var(--s) 0 100%, var(--s) 100% 100%;
-  background-size: 10px 10px;
-  background-repeat: no-repeat;
-}
-#sheet .hero::after {
+#sheet .lead::after {
   /* the lamp */
   content: '';
   position: absolute;
-  top: 26px;
-  left: 28px;
+  top: 20px;
+  left: 22px;
   width: 9px;
   height: 9px;
   border-radius: 50%;
   background: #ffd9a3;
-  box-shadow: 0 0 12px 4px rgba(226, 130, 30, 0.75);
+  box-shadow: 0 0 14px 4px rgba(226, 130, 30, 0.75);
 }
-#sheet .window {
+#sheet .hero {
+  position: relative;
   display: flex;
   justify-content: center;
-  padding: clamp(14px, 3.4vw, 40px);
-  border-radius: 17px;
-  background:
-    repeating-radial-gradient(circle at 50% 50%, transparent 0 83px, rgba(255, 255, 255, 0.09) 83px 84px),
-    linear-gradient(115deg, #222429, #3a3d44 45%, #5a5e67);
-  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.5);
+  align-items: center;
+  min-height: min(48vh, 560px);
+  margin: 0;
+  perspective: 1600px;
 }
-#sheet .window img,
-#sheet .window video {
+#sheet .rings {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: -1;
+  width: min(128vh, 118vw, 1100px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  fill: none;
+  stroke: rgba(226, 230, 238, 0.17);
+  stroke-width: 1;
+  pointer-events: none;
+}
+#sheet .rings .ticks {
+  stroke-width: 12;
+  stroke-dasharray: 1.2 11.8;
+}
+#sheet .rings .fine {
+  stroke-width: 6;
+  stroke-dasharray: 1 7;
+}
+#sheet .rings .dash {
+  stroke-dasharray: 46 14 8 14;
+}
+#sheet .rings .arc {
+  stroke: rgba(226, 230, 238, 0.42);
+  stroke-width: 3;
+}
+#sheet .rings .mark {
+  stroke: #ffa03c;
+  stroke-width: 4;
+}
+#sheet .rings .turn {
+  animation: turn 90s linear infinite;
+}
+#sheet .rings .back {
+  animation: turn 70s linear infinite reverse;
+}
+#sheet .shot {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  transform: rotateX(calc(3deg - var(--my, 0) * 3deg)) rotateY(calc(var(--mx, 0) * 5deg));
+  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+  animation: rise 1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 46px;
+    scale: 0.94;
+  }
+}
+#sheet .shot img,
+#sheet .shot video {
   display: block;
   width: auto;
   height: auto;
   max-width: 100%;
-  max-height: min(52vh, 620px);
-  min-height: 0;
-  border-radius: 8px;
+  max-height: min(46vh, 560px);
+  border-radius: 14px;
   background: #0e0f12;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.22),
+    0 44px 60px -30px rgba(0, 0, 0, 0.85),
+    0 0 90px -24px rgba(255, 170, 90, 0.28);
+}
+#sheet .hero.fill .shot img {
+  width: 100%;
+  max-height: min(56vh, 620px);
+  object-fit: contain;
+  background: none;
+  box-shadow: none;
+}
+#sheet .name {
+  margin-top: clamp(20px, 4vh, 44px);
 }
 #sheet h1 {
-  font: 500 clamp(36px, 5vw, 68px) / 1 var(--sans);
-  letter-spacing: -0.03em;
+  font: 600 clamp(40px, 5.6vw, 80px) / 0.98 var(--sans);
+  letter-spacing: -0.035em;
   text-transform: none;
   text-wrap: balance;
-  max-width: 20ch;
-  margin-top: 44px;
+  max-width: 19ch;
 }
 #sheet .line {
   font-size: clamp(19px, 1.8vw, 23px);
   line-height: 1.45;
   max-width: 48ch;
-  margin-top: 16px;
-  color: #34373c;
+  margin-top: 14px;
+  color: #c9ccd3;
 }
-#sheet > dl {
+#sheet .lead dl {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px 48px;
-  margin-top: 28px;
-  padding: 16px 0;
-  border-block: 1px solid var(--fine);
+  margin-top: 26px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
 }
-#sheet dt {
+#sheet .lead dl > div {
+  flex: 1 1 auto;
+  padding: 14px 24px 0 0;
+}
+#sheet .lead dt {
   font: 400 15px/1.4 var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--soft);
+  color: #9ea3ac;
 }
-#sheet dd {
+#sheet .lead dt::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  border-top: 1px solid #ffa03c;
+  border-left: 1px solid #ffa03c;
+}
+#sheet .lead dd {
   margin: 3px 0 0;
   font-size: 18px;
   font-weight: 500;
+}
+@media (prefers-reduced-motion: reduce) {
+  #sheet .shot,
+  #sheet .rings g {
+    animation: none;
+    transition: none;
+  }
 }
 #sheet figure {
   margin: 0;
@@ -1256,24 +1338,24 @@ dd span {
   #sheet nav svg {
     display: none;
   }
+  #sheet .lead {
+    margin-inline: -16px;
+    padding: 34px 14px 22px;
+    border-width: 7px;
+    border-radius: 26px;
+  }
   #sheet .hero {
-    padding: 14px 9px 9px;
-    border-radius: 22px;
-    margin-inline: -12px;
+    min-height: 34vh;
   }
-  #sheet .hero::after {
-    display: none;
-  }
-  #sheet .window {
-    padding: 10px;
-    border-radius: 14px;
+  #sheet .rings {
+    width: 150vw;
   }
   #sheet h1 {
-    margin-top: 30px;
+    font-size: 40px;
   }
   #sheet .figures {
-    grid-template-columns: 1fr 1fr;
-    gap: 26px 16px;
+    grid-template-columns: 1fr;
+    gap: 22px;
     font-size: 15px;
   }
   #sheet .figures b,

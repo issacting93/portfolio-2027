@@ -32,6 +32,7 @@ export const KINDS = [
         year: '2024',
         role: 'Senior UX designer',
         img: 'cc4',
+        fill: true, // artwork with a clear ground: it fills the case
         big: '70%',
         bigL: 'case completion, up from 30%',
         problem: 'Career coaches were buried in admin. They typed the same data twice and had no overview of their clients.',

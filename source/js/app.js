@@ -29,7 +29,7 @@ engine.useDefaultMainLoop = false;
 
 const ALL = KINDS.flatMap((k) => k.records),
   // the six in the lenses of the closed core
-  SETS = [{ id: 'selected', name: 'Selected', records: ['CC4', 'IOI', 'EMB', 'HCV', 'BIK', 'FRG'].map((c) => ALL.find((r) => r.code === c)) }, ...KINDS],
+  SETS = [{ id: 'selected', name: 'Selected', records: ['CC4', 'IOI', 'EMB', 'FUI', 'BIK', 'FRG'].map((c) => ALL.find((r) => r.code === c)) }, ...KINDS],
   FILM = { EMB: 'media/emb.mp4', REL: 'media/rel.mp4' };
 const A = { view: 'home', set: 0, sel: 0, tab: 1, row: 0, page: null };
 let solid = false; // the device is there, in 3D or drawn
@@ -344,6 +344,16 @@ const shot = ([f, cap, alt]) => {
 const part = (s, n, all) => `<section class="part${s.pics?.length === 1 ? ` one${all.slice(0, n).filter((p) => p.pics?.length === 1).length % 2 ? ' flip' : ''}` : ''}"><h2>${esc(s.h)}</h2><div class="text">${s.p.map((t) => `<p>${say(t)}</p>`).join('')}${s.list ? `<ul>${s.list.map(([a, b]) => `<li><b>${esc(a)}</b> ${esc(b)}</li>`).join('')}</ul>` : ''}</div>${s.pics ? `<div class="pics${s.pics.length === 3 ? ' three' : ''}">${s.pics.map(shot).join('')}</div>` : ''}</section>`;
 // films run only while they are in view
 const seen = new IntersectionObserver((all) => all.forEach(({ target: v, isIntersecting: on }) => (on ? v.play().catch(() => {}) : v.pause())), { root: $('#page'), threshold: 0.25 });
+// the header's backdrop: the rings of the core on Home, drawn in line
+const RINGS = `<svg class="rings" viewBox="-400 -400 800 800" aria-hidden="true"><circle r="392"/><circle r="372" class="ticks"/><g class="turn"><circle r="318" class="dash"/><path d="M-318 0A318 318 0 0 1 0 -318M318 0A318 318 0 0 1 0 318" class="arc"/></g><circle r="262"/><g class="back"><circle r="232" class="ticks fine"/><circle r="186" class="dash"/></g><path d="M0 -392V-356" class="mark"/></svg>`;
+// the picture leans a little toward the pointer
+if (!calm)
+  $('#page').addEventListener('pointermove', (e) => {
+    const lead = $('#sheet .lead');
+    if (!lead || e.pointerType === 'touch') return;
+    lead.style.setProperty('--mx', ((e.clientX / innerWidth) * 2 - 1).toFixed(3));
+    lead.style.setProperty('--my', ((e.clientY / innerHeight) * 2 - 1).toFixed(3));
+  });
 function fillPage(r) {
   const all = SETS[A.page.set].records,
     i = all.indexOf(r),
@@ -354,10 +364,12 @@ function fillPage(r) {
     more = [...(r.url ? [[r.link || 'Read the case study', r.url]] : []), ...(r.more || [])];
   page.setAttribute('aria-label', r.title);
   document.title = `${r.title}, ${PERSON.name}`;
-  $('#sheet').innerHTML = `${r.img ? `<figure class="hero"><div class="window">${FILM[r.code] ? `<video src="${FILM[r.code]}" poster="media/${r.img}.webp" muted loop playsinline ${calm ? 'controls' : 'autoplay'} aria-label="${esc(r.title)}"></video>` : `<img src="media/${r.img}.webp" alt="${esc(r.title)}">`}</div></figure>` : ''}
-<h1 tabindex="-1">${esc(r.title)}</h1>
-${r.line ? `<p class="line">${esc(r.line)}</p>` : ''}
+  $('#sheet').innerHTML = `<section class="lead">
+${r.img ? `<figure class="hero${r.fill ? ' fill' : ''}">${RINGS}<div class="shot">${FILM[r.code] ? `<video src="${FILM[r.code]}" poster="media/${r.img}.webp" muted loop playsinline ${calm ? 'controls' : 'autoplay'} aria-label="${esc(r.title)}"></video>` : `<img src="media/${r.img}.webp" alt="${esc(r.title)}">`}</div></figure>` : ''}
+<div class="name"><h1 tabindex="-1">${esc(r.title)}</h1>
+${r.line ? `<p class="line">${esc(r.line)}</p>` : ''}</div>
 <dl>${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+</section>
 ${study.figures ? `<fui-frame size="28"><ul class="figures">${study.figures.map(([n, l]) => `<li><b>${esc(n)}</b>${esc(l)}</li>`).join('')}</ul></fui-frame>` : r.big ? `<fui-frame size="28"><p class="fig"><b>${esc(r.big)}</b> ${esc(r.bigL)}</p></fui-frame>` : ''}
 ${story.length ? `<div class="story">${story.map(([k, v]) => `<section><h2><fui-bracket><span>${k}</span></fui-bracket></h2><p>${esc(v)}</p></section>`).join('')}</div>` : ''}
 ${(study.sections || []).map((s, n, all) => `<fui-tick-row count="81" major="10"></fui-tick-row>${part(s, n, all)}`).join('')}
@@ -395,6 +407,7 @@ function open(set, i, now) {
   opener = document.activeElement;
   A.page = { set, i, r };
   fillPage(r);
+  window.gtag?.('event', 'project_open', { project: r.code, project_title: r.title }); // only there on the live site
   const cover = $('#cover');
   cover.replaceChildren(art(r, 1280, 800));
   turn?.cancel();
