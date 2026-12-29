@@ -472,6 +472,45 @@ h1 {
   pointer-events: none;
 }
 
+/* Zac's icons for the selected projects (js/marks.js): one colour, that of the text around them */
+.mark {
+  display: block;
+  flex: none;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 0;
+}
+.mark .lo {
+  opacity: 0.4;
+}
+#marks span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #0b0d12;
+  color: #eef0f3;
+  transition:
+    background 0.25s,
+    color 0.25s;
+}
+#ix-main .mark {
+  width: 28px;
+  height: 28px;
+}
+#marks .mark {
+  width: 78%;
+}
+#marks [data-on] {
+  background: #f4f5f6;
+  color: #0b0d12;
+}
+#now h2 .mark {
+  width: 1.5em;
+  margin-bottom: 10px;
+}
 #dial > p {
   position: absolute;
   top: 20px;
@@ -577,6 +616,10 @@ body:not([data-full]) #now .btn {
   border-top: 1px solid rgba(236, 238, 241, 0.09);
 }
 #ix-main b {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
   font: 500 19px/1.2 var(--sans);
 }
 #ix-main li span {
@@ -777,7 +820,7 @@ dd span {
 #where {
   font: 400 15px/1.4 var(--mono);
 }
-#page :is(header, nav, .links) svg {
+#page :is(header, nav, .links) svg:not(.mark) {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.6;
@@ -826,6 +869,23 @@ dd span {
 }
 #sheet .name {
   padding: var(--cell);
+}
+#sheet .name {
+  position: relative;
+}
+#sheet .name .mark {
+  position: absolute;
+  right: var(--cell);
+  top: var(--cell);
+  width: clamp(52px, 4.4vw, 72px);
+}
+#sheet .name:has(.mark) h1 {
+  padding-right: clamp(64px, 5.4vw, 88px);
+}
+#sheet nav .mark {
+  width: 40px;
+  height: 40px;
+  color: var(--ink);
 }
 #sheet h1 {
   margin: 10px 0 0 -0.04em;
@@ -1163,7 +1223,7 @@ dd span {
   #where {
     font-size: 14px;
   }
-  #sheet nav svg {
+  #sheet nav svg:not(.mark) {
     display: none;
   }
 }
@@ -1279,6 +1339,7 @@ dd span {
   }
   #ix-main li span {
     grid-row: 2;
+    padding-left: 42px;
   }
   #ix-main li i {
     grid-area: 1/2/3/3;

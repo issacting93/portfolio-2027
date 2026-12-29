@@ -2,6 +2,7 @@
 // anime.js timeline in three beats: the words leave, the mechanism moves, the new words arrive. A new move starts from wherever the last one was.
 import { animate, createTimeline, engine, spring, stagger } from 'animejs';
 import { KINDS, PERSON } from './data.js';
+import { mark } from './marks.js';
 import { SIZE } from './sizes.js';
 import { STUDIES, VIDEO } from './studies.js';
 // the small marks on the case pages come from the FUI library
@@ -46,7 +47,7 @@ const MADE = ['Singtel', 'GovTech', 'COPHEE'], // whose projects stand under eac
   made = (who) => SETS.slice(1).flatMap((k, n) => k.records.map((r, i) => (r.org.includes(who) ? `<button type="button" data-work="${n + 1},${i}">${esc(r.title)}</button>` : ''))).join('');
 $('#about').innerHTML = `<h2>About me</h2><p class="lead">${esc(PERSON.line)}</p><p>${esc(PERSON.about)}</p><p class="links">${links}</p><p class="links cv"><a href="Issac-Ting-Resume.pdf" target="_blank" rel="noopener">View CV</a><a href="Issac-Ting-Resume.pdf" download>Download CV</a></p><ol>${steps.map(([t, w, r], i) => `<li><i>${esc(t)}</i><b>${esc(w)}</b><span>${esc(r)}</span><p>${made(MADE[i])}</p></li>`).join('')}</ol>`;
 $('#calls').innerHTML = HOLDS.map(() => '<path pathLength="1"/><circle r="3"/>').join('');
-$('#dial').insertAdjacentHTML('afterbegin', '<p class="tl"></p><p class="tr"></p>');
+$('#dial').insertAdjacentHTML('afterbegin', '<p class="tl"></p><p class="tr"></p><div id="marks" aria-hidden="true"></div>');
 const LINK = { home: '', index: 'archives' }; // what a view is called in the address, where it differs
 const boxes = { home: ['#title', '#notes'], works: ['#dial'], about: ['#about', '#calls'], index: ['#index'] };
 /** What moves when a view comes or goes, in the order in which it is read. */
@@ -238,7 +239,7 @@ sides.addEventListener('keydown', (e) => {
 // ---------- the memory dial ----------
 function face() {
   const r = list()[A.sel];
-  $('#now').innerHTML = `<p class="n">${A.sel + 1} of ${list().length}</p><h2>${esc(r.title)}</h2><p class="by">${esc(r.org)}, ${esc(r.year)}</p><button type="button" class="btn" data-open>Open project</button>`;
+  $('#now').innerHTML = `<p class="n">${A.sel + 1} of ${list().length}</p><h2>${mark(r.code)}${esc(r.title)}</h2><p class="by">${esc(r.org)}, ${esc(r.year)}</p><button type="button" class="btn" data-open>Open project</button>`;
   const two = (n) => String(n).padStart(2, '0');
   $('#dial .tl').textContent = 'Selected works';
   $('#dial .tr').innerHTML = `Rec ${two(A.sel + 1)} / ${two(list().length)}<br>${esc(KINDS.find((k) => k.records.includes(r)).name)}, ${esc(r.year)}`;
@@ -249,6 +250,7 @@ function hold(n, sel = 0) {
   A.set = n;
   A.sel = sel;
   $('#orbs').innerHTML = list().map((r, i) => `<button type="button" data-orb="${i}" aria-label="${esc(r.title)}"></button>`).join('');
+  $('#marks').innerHTML = list().map((r) => `<span>${mark(r.code)}</span>`).join('');
   if (!solid) return;
   P.ang = sel * ((Math.PI * 2) / list().length);
   P.grow = 0;
@@ -283,7 +285,7 @@ function tab(n) {
   });
   const main = $('#ix-main');
   main.setAttribute('aria-labelledby', 'tab' + n);
-  main.innerHTML = `<ul>${SETS[n].records.map((r, i) => `<li><button type="button" data-row="${i}"><b>${esc(r.title)}</b><span>${esc(r.org)}</span><i>${esc(r.year)}</i></button></li>`).join('')}</ul>`;
+  main.innerHTML = `<ul>${SETS[n].records.map((r, i) => `<li><button type="button" data-row="${i}"><b>${mark(r.code) || '<svg class="mark"></svg>'}${esc(r.title)}</b><span>${esc(r.org)}</span><i>${esc(r.year)}</i></button></li>`).join('')}</ul>`;
   peek(0);
   main.scrollTop = 0;
 }
@@ -354,14 +356,14 @@ function fillPage(r) {
   $('#sheet').innerHTML = `${parts.length ? `<div class="side"><nav aria-label="On this page"><p class="tag">On this page</p>${parts.map((s, n) => `<button type="button" data-part="${n}"><span>${no(n + 1)}</span>${esc(s.h)}</button>`).join('')}</nav></div>
 ` : ''}<div class="main"><section class="lead">
 ${r.img ? `<figure class="hero"${r.left ? ' data-left' : ''}${r.ground && !r.wide ? ' data-whole' : ''}${r.ground ? ` style="--ground:${r.ground}"` : ''}><div class="shot">${FILM[r.code] ? `<video src="${FILM[r.code]}" poster="media/${r.img}.webp" muted loop playsinline ${calm ? 'controls' : 'autoplay'} aria-label="${esc(r.title)}"></video>` : `<img src="media/${r.img}.webp" alt="${esc(r.title)}">`}<fui-tick-row count="81" major="10"></fui-tick-row></div></figure>` : ''}
-<div class="name"><p class="tag">${esc(KINDS.find((k) => k.records.includes(r)).name)}</p><h1 tabindex="-1"${r.title.length > 16 ? ' data-long' : ''}>${esc(r.title)}</h1>${line ? `<p class="line">${esc(line)}</p>` : ''}</div>
+<div class="name"><p class="tag">${esc(KINDS.find((k) => k.records.includes(r)).name)}</p><h1 tabindex="-1"${r.title.length > 16 ? ' data-long' : ''}>${esc(r.title)}</h1>${mark(r.code)}${line ? `<p class="line">${esc(line)}</p>` : ''}</div>
 <dl>${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
 </section>
 ${figures.length ? `<ul class="figures">${figures.map(([n, l]) => `<li><b>${esc(n)}</b>${esc(l)}</li>`).join('')}</ul>` : ''}
 ${story.length ? `<div class="story">${story.map(([k, v]) => `<section><h2>${k}</h2><p>${esc(v)}</p></section>`).join('')}</div>` : ''}
 ${parts.map(part).join('')}
 ${more.length ? `<div class="links">${more.map(([k, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(k)}${icon(RIGHT)}</a>`).join('')}</div>` : ''}
-<nav aria-label="More projects"><button type="button" data-turn="-1">${icon(LEFT)}<span>Previous<b>${esc(a.title)}</b></span></button><button type="button" data-turn="1"><span>Next<b>${esc(b.title)}</b></span>${icon(RIGHT)}</button></nav></div>`;
+<nav aria-label="More projects"><button type="button" data-turn="-1">${icon(LEFT)}${mark(a.code)}<span>Previous<b>${esc(a.title)}</b></span></button><button type="button" data-turn="1"><span>Next<b>${esc(b.title)}</b></span>${mark(b.code)}${icon(RIGHT)}</button></nav></div>`;
   $('#where').textContent = `${SETS[A.page.set].name}, ${i + 1} of ${all.length}`;
   page.scrollTop = 0;
   $('#sheet [data-part]')?.setAttribute('aria-current', 'true');
@@ -646,6 +648,15 @@ function overlay() {
       const t = (i * Math.PI * 2) / n - P.ang,
         [x, y] = stage.pod(t);
       b.style.transform = `translate(${(x - box.offsetLeft).toFixed(1)}px,${(y - box.offsetTop).toFixed(1)}px) translate(-50%,-50%)`;
+    });
+    // the icons ride on the dark rim, each outside its lens; the picked one is filled in
+    const far = stage.pod(0, 1.78)[1],
+      size = Math.max(26, (stage.pod(Math.PI, 1.78)[1] - far) * 0.08);
+    $$('#marks span').forEach((e, i) => {
+      const [x, y] = stage.pod((i * Math.PI * 2) / n - P.ang, 1.78);
+      e.style.width = e.style.height = size.toFixed(1) + 'px';
+      e.style.transform = `translate(${(x - box.offsetLeft).toFixed(1)}px,${(y - box.offsetTop).toFixed(1)}px) translate(-50%,-50%)`;
+      e.toggleAttribute('data-on', i === A.sel);
     });
   }
   if (A.view === 'about') {
