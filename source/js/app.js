@@ -3,6 +3,7 @@
 import { animate, createTimeline, engine, spring, stagger } from 'animejs';
 import { KINDS, PERSON } from './data.js';
 import { mark } from './marks.js';
+import { screen, screenCss, SCREENS } from './screens/index.js';
 import { SIZE } from './sizes.js';
 import { STUDIES, VIDEO } from './studies.js';
 // the small marks on the case pages come from the FUI library
@@ -319,7 +320,9 @@ const page = $('#page');
 let turn = null,
   opener = null;
 const say = (s) => esc(s).replace(/\[\[(\w+)\|(.+?)\]\]/g, '<button type="button" class="to" data-to="$1">$2</button>'); // [[CC4|text]] leads to another project
+document.head.append(Object.assign(document.createElement('style'), { textContent: screenCss }));
 const shot = ([f, cap, alt]) => {
+  if (SCREENS[f]) return `<figure class="${SCREENS[f].w / SCREENS[f].h < 1.05 ? 'tall' : ''}">${screen(f, esc(alt))}<figcaption>${esc(cap)}</figcaption></figure>`;
   const film = VIDEO[f],
     [w, h] = film || SIZE[f],
     size = `width="${w}" height="${h}"`;

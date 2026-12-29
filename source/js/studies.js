@@ -94,6 +94,11 @@ export const STUDIES = {
         pics: [['ioi-build', 'Adding a module to an empty dashboard.', 'Screen recording of an industry module being added to the dashboard'], ['ioi-widgets', 'Six of the modules.', 'Career path, related roles, occupation, industry, personality and skills modules']],
       },
       {
+        h: 'The working prototype',
+        p: ['Two modules from the prototype dashboard, running on sample data. One sets out a route from a current role to a target role. The other shows how much Industry 4.0 changes each job.'],
+        pics: [['ioi-proto-path', 'Career path module.', 'A current role and a target role beside a map of three career tracks'], ['ioi-proto-map', 'Job transformation map.', 'Three cards for high, medium and low impact job roles']],
+      },
+      {
         h: 'What changed',
         p: [
           'Research per client went from 27 minutes to 10. 94.4% of coaches found the tool easy to use, 83.4% said it made them more effective, and Workforce Singapore’s ACE division asked for a faster rollout.',
@@ -385,7 +390,7 @@ export const STUDIES = {
           'Spire Forge uses the same drawn parts for lighthouses, hives and shrines.',
           'Layout Lab points the method at app screens, where generated interfaces usually invent components. Here the kit is the app’s real tiles and rules decide what comes first. Select a tile and six versions open beside it.',
         ],
-        pics: [['frg-spire', 'Spire Forge.', 'Tool with sliders beside a green line drawing of a tall ornate lighthouse'], ['frg-lab', 'Layout Lab, with six versions of one screen.', 'A phone screen of a health app next to six smaller variations labelled position, size, density, emphasis, spacing and swap']],
+        pics: [['frg-spire', 'Spire Forge.', 'Tool with sliders beside a green line drawing of a tall ornate lighthouse'], ['frg-lab', 'Layout Lab, with six versions of one screen.', 'A phone screen of a health app next to six smaller variations: the same data as three other components, then position, size and emphasis changes']],
       },
     ],
   },
