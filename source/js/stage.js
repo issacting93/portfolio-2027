@@ -327,10 +327,10 @@ export const lend = () => ({ R, scene, cam, sun: key });
 /** Takes the finished recorder in, and pairs its pieces with the pieces of this device. */
 export async function welcome(other) {
   lab = other;
+  lab.dev.root.visible = false; // compiling takes a while, and the page may be drawn in the middle of it
   scene.add(lab.dev.root);
   pair(dev.flying, lab.flying);
   await R.compileAsync(scene, cam);
-  lab.dev.root.visible = false;
 }
 /** Call it before `P.swap` leaves 0 or 1. */
 export function part() {

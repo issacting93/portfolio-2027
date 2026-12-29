@@ -662,6 +662,7 @@ let tick = performance.now(),
   last = tick,
   slow = 0,
   rest = 0,
+  moves = 0, // pictures drawn one after another
   best = 1; // the sharpness this machine can move at
 function loop(t) {
   requestAnimationFrame(loop);
@@ -669,17 +670,19 @@ function loop(t) {
   last = tick = t;
   engine.update(t);
   if (!solid || (A.page && turn?.completed)) return;
+  // a new sharpness clears the canvas, so it is set before the drawing, never after it, and only once something is moving
+  if (moves > 1 && stage.quality() !== best) stage.size(best);
   if (lab?.on ? lab.frame(Math.min(0.05, took / 1000)) : stage.frame()) {
     if (!lab?.on) overlay();
     rest = 0;
-    if (stage.quality() !== best) stage.size(best);
+    moves++;
     // drop some sharpness while moving if the machine can't keep up; at rest the picture is drawn once more in full
     slow = took > 26 && took < 2500 ? slow + (took > 60 ? 3 : 1) : Math.max(0, slow - 0.5);
     if (slow > 8 && best > 0.45) {
       best = Math.max(0.45, best * (took > 60 ? 0.6 : 0.78));
       slow = 0;
     }
-  } else if (++rest === 12 && stage.quality() !== 1) {
+  } else if (((moves = 0), ++rest === 12) && stage.quality() !== 1) {
     stage.size(1);
     if (lab?.on) {
       lab.frame(0);
