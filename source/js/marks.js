@@ -36,7 +36,7 @@ const draw = (cls, d, kind) => {
   const id = `${cls}-${++n}`;
   return `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${cut(id, d, FIT[kind])}<g mask="url(#${id})">${FRAME[kind]}</g></svg>`;
 };
-/** The glyph of a selected project, for the round lenses of the dial (faces.mjs). */
+/** The glyph of a selected project, for the glass orbs of the dial (faces.mjs). */
 export const glyph = (code) => G[code];
 /** The icon of a project, or nothing for a project without one. */
 export const mark = (code) => (G[code] ? draw('mark', G[code], KINDS.find((k) => k.records.some((r) => r.code === code)).name) : '');

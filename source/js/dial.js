@@ -37,7 +37,7 @@ export function contours(g, x, y, r, code, t, c) {
   }
 }
 
-// ---------- what an orb shows: the project's picture, or a contour map with its code; a lens shows its instrument face ----------
+// ---------- what an orb shows: the project's picture, or a contour map with its code; a small orb takes the relief of its icon ----------
 const seen = new Map();
 export function memory(r, ready, lens) {
   const img = lens && r.face ? `face/${r.code.toLowerCase()}` : r.img,
@@ -61,6 +61,7 @@ export function memory(r, ready, lens) {
       x.fillStyle = '#fff4e2';
       x.fillText(r.code, S / 2, S / 2 + 6);
     });
+  if (img !== r.img) t.colorSpace = THREE.NoColorSpace; // heights, not a picture
   seen.set(id, t);
   if (img) {
     const i = new Image();

@@ -75,7 +75,7 @@ export async function warm(records) {
   fill(records);
   back.set(1, 0, true);
   dev.core.orb.visible = true;
-  dev.core.pods.forEach((p) => (p.visible = p.userData.orb.visible = true));
+  dev.core.pods.forEach((p) => (p.visible = true));
   await R.compileAsync(scene, cam);
   was = '';
 }
@@ -199,12 +199,7 @@ export function fill(records) {
   was = '';
   if (flat) return flat.fill(records);
   dev.core.pods.forEach((p, i) => {
-    const f = p.userData,
-      m = records[i] && memory(records[i], wake, true);
-    if (!m) return;
-    f.u.a.value = f.u.b.value = m;
-    if (!f.face.map) f.face.needsUpdate = true;
-    f.face.map = m;
+    if (records[i]) p.userData.relief.value = memory(records[i], wake, true);
   });
   was = '';
 }
@@ -258,14 +253,14 @@ export function frame(force) {
   knobs[0].rotation.x = -P.ang * 2;
   knobs[1].rotation.x = -P.ang * 2;
   index.position.z = -0.14 * P.press;
-  // in Works the dial is the one on Home, lifted off the board and a little larger: the same rings, coils and lamp, with a project's picture in each lens
+  // in Works the dial is the one on Home, lifted off the board and a little larger: the same rings, coils and lamp, with a project's icon in each glass orb
   core.root.position.z = dial().z * q;
   core.root.scale.setScalar(mix(1, dial().k, q));
   core.faceMat.opacity = 0;
   core.facePlate.visible = false;
   core.L.forEach((l) => l.scale.setScalar(1 + 0.13 * q));
   core.spokes.visible = q < 0.5 || N === 6; // there are six of them
-  const lit = mix(0.72 + 0.2 * clamp(P.open), 1, q), // the faces read on Home too
+  const lit = mix(0.72 + 0.2 * clamp(P.open), 1, q), // the icons read on Home too
     step = slice(),
     turned = -P.ang / step;
   core.pods.forEach((p, i) => {
@@ -279,10 +274,8 @@ export function frame(force) {
     p.position.set(Math.sin(a) * 1.17, Math.cos(a) * 1.17, 0.33);
     p.rotation.z = -P.ang;
     p.scale.setScalar(mix(1, (1.22 + 0.34 * foc) * (N > 7 ? 0.92 : 1), q) * Math.max(0.001, g0) * (N === 6 ? 1 : q));
-    f.face.color.setScalar(lit);
-    f.eye.opacity = clamp(1 - lit * 2);
-    f.orb.visible = false;
-    f.flat.forEach((m) => (m.visible = true));
+    f.lit.value = lit;
+    f.foc.value = foc;
   });
   const orb = core.orb; // not drawn: it stays as the place to press in the middle
   orb.visible = false;

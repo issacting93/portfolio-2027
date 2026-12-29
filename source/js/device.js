@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { pieces } from './burst.js';
 import { orbMaterial } from './dial.js';
+import { glassMaterial } from './glass.js';
 import { TAU, D, pol, mix, metal, group, mesh, many, round, turned, post, poly, circ, arcPts, bead, teeth, print, clamp } from './kit.js';
 
 import { drawLinework } from './linework.js';
@@ -76,10 +77,7 @@ function lensPod(R, map) {
   const g = new THREE.Group(), r = px(15.5);
   mesh(turned([[r * 1.02, 0], [r * 1.02, .2], [r * .8, .2], [r * .72, .1], [0, .1]].reverse(), 48), black, g);
   mesh(bead(r * 1.02, .022, 64), own.bright, g, 0, 0, .2); mesh(bead(r * .78, .01, 48), slate, g, 0, 0, .15); 
-  const face = new THREE.MeshBasicMaterial({ map, color: '#16171a', toneMapped: false }), pic = mesh(new THREE.CircleGeometry(r * .8, 48), face, g, 0, 0, .125); pic.castShadow = false;
-  const eye = mesh(new THREE.RingGeometry(r * .2, r * .24, 32), new THREE.MeshBasicMaterial({ color: '#5a5d63', transparent: true }), g, 0, 0, .13), eye2 = mesh(new THREE.RingGeometry(r * .44, r * .46, 40), eye.material, g, 0, 0, .13); eye.castShadow = eye2.castShadow = false;
-  const dome = mesh(new THREE.SphereGeometry(r * 1.6, 36, 12, 0, TAU, 0, Math.asin(.6)).rotateX(Math.PI / 2).translate(0, 0, -r * 1.05), new THREE.MeshPhysicalMaterial({ color: '#fff', transparent: true, opacity: .12, roughness: .04, clearcoat: 1, depthWrite: false }), g); dome.castShadow = false; dome.renderOrder = 40;
-  const orb = mesh(new THREE.SphereGeometry(r * .92, 48, 32), orbMaterial(), g, 0, 0, r * .55); orb.castShadow = false; orb.visible = false; g.userData = { face, eye: eye.material, orb, u: orb.material.uniforms, flat: [pic, eye, eye2, dome] }; return g;
+  const glass = glassMaterial(), orb = mesh(new THREE.SphereGeometry(r * .96, 64, 48), glass, g, 0, 0, .215); orb.castShadow = orb.receiveShadow = false; g.userData = glass.userData.u; g.userData.relief.value = map; return g;
 }
 
 function core(root, maps) {

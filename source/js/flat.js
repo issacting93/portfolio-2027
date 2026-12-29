@@ -183,7 +183,7 @@ export function drawing(host) {
     stand,
     spot,
     fill(list) {
-      pods.innerHTML = list.map((r) => `<g><circle r="1.160" fill="#08090b"/>${picture(r, r.face ? `face/${r.code.toLowerCase()}` : r.img)}<circle class="dim" r="1.010" fill="#0b0c0e"/><g class="ball">${gloss}</g><circle r="1.080" fill="none" style="stroke:#d3d5d8" stroke-width=".17"/><circle r="1.170" fill="none" stroke="#1a1c20" stroke-width=".05"/></g>`).join('');
+      pods.innerHTML = list.map((r) => `<g><circle r="1.160" fill="#08090b"/>${picture(r, r.face ? `face/${r.code.toLowerCase()}-orb` : r.img)}<circle class="dim" r="1.010" fill="#0b0c0e"/><circle r="1.080" fill="none" style="stroke:#d3d5d8" stroke-width=".17"/><circle r="1.170" fill="none" stroke="#1a1c20" stroke-width=".05"/></g>`).join('');
     },
     show(r) {
       const [a, b] = orb.children;
@@ -222,7 +222,7 @@ export function drawing(host) {
       show(bulb, 1 - q);
       // the lenses
       put(pods, root + 0.5 * size + OUT[1] * P.open, grow[1]);
-      const lit = mix(0.1 + 0.45 * clamp(P.open), 1, q),
+      const lit = mix(0.72 + 0.2 * clamp(P.open), 1, q),
         turned = -P.ang / (TAU / N);
       [...pods.children].forEach((e, i) => {
         const off = Math.abs(((((i + turned + N / 2) % N) + N) % N) - N / 2),
@@ -232,8 +232,7 @@ export function drawing(host) {
         e.style.display = s > 0.05 ? '' : 'none';
         e.setAttribute('transform', `translate(${x} ${y}) scale(${s.toFixed(3)})`);
         e.querySelector('.dim').style.opacity = 1 - lit;
-        e.querySelector('.ball').style.opacity = q;
-      });
+        });
       // the large orb
       const m = ease(P.mix);
       show(orb, cur ? clamp(q * 4) : 0);
