@@ -521,24 +521,6 @@ body:not([data-full]) #now {
   transform: none;
   width: 24%;
 }
-#now img {
-  display: none;
-}
-body:not([data-full]) #now img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
-  margin-bottom: 14px;
-  padding: 3px;
-  border: 1px solid rgba(233, 235, 239, 0.35);
-  border-radius: 9px;
-}
-@media (max-height: 640px) {
-  body:not([data-full]) #now img {
-    display: none;
-  }
-}
 body:not([data-full]) #now .n {
   display: none;
 }

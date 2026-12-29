@@ -65,7 +65,7 @@ export async function start(canvas) {
   studio();
   dev = build([]);
   scene.add(dev.root);
-  back = backdrop(dev.root, dev.glass);
+  back = backdrop(dev.root, dev.glass, dev.core.orb.material.uniforms);
   R.localClippingEnabled = true;
   targets();
   size();
@@ -286,6 +286,7 @@ export function frame(force) {
   });
   const orb = core.orb; // not drawn: it stays as the place to press in the middle
   orb.visible = false;
+  orb.material.uniforms.m.value = ease(P.mix); // the picture behind the dial turns with it
   orb.scale.setScalar(mix(0.135, 0.64, q));
   orb.position.z = mix(0.55, 0.92, q) + OUT[4] * P.open;
   core.halo.material.opacity = 0.3;

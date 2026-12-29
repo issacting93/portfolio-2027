@@ -240,7 +240,7 @@ function rail() {
 }
 function face() {
   const r = list()[A.sel];
-  $('#now').innerHTML = `${r.img ? `<img src="media/${r.img}.webp" alt="">` : ''}<p class="n">${A.sel + 1} of ${list().length}</p><h2>${esc(r.title)}</h2><p class="by">${esc(r.org)}, ${esc(r.year)}</p><button type="button" class="btn" data-open>Open project</button>`;
+  $('#now').innerHTML = `<p class="n">${A.sel + 1} of ${list().length}</p><h2>${esc(r.title)}</h2><p class="by">${esc(r.org)}, ${esc(r.year)}</p><button type="button" class="btn" data-open>Open project</button>`;
   const two = (n) => String(n).padStart(2, '0');
   $('#dial .tl').innerHTML = `Issac Ting // Core_01<br>${esc(SETS[A.set].name)} // ${list().length} projects`;
   $('#dial .tr').innerHTML = `Rec ${two(A.sel + 1)} / ${two(list().length)}<br>${esc(KINDS.find((k) => k.records.includes(r)).name)}, ${esc(r.year)}`;

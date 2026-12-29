@@ -131,7 +131,7 @@ export const STUDIES = {
       {
         h: 'One file for work, one for the truth',
         p: ['We split the design file in two: a working file by sprint, which can be messy, and a main file by feature, which holds only what has been checked. I also cleaned up the library with 7 new components and patterns for search, empty states and terms.'],
-        pics: [['c18-library', 'Components in the main file.', 'Library page with transaction and case components']],
+        pics: [['c18-workflow', 'How work moved between the library, the main file and a sprint’s working file.', 'Design workflow diagram: the design library feeds the main branch, each sprint starts a working file and tracker, and changes return to the main branch at the end'], ['c18-library', 'Components in the main file.', 'Library page with transaction and case components']],
       },
       {
         h: 'Research that others could follow',

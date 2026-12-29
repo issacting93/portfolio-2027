@@ -147,7 +147,7 @@ const plane = (s, map, o) => {
   return m;
 };
 /** `glass`: the outline of the device's window. The dial lies in it, or over the whole page where the window is too small. */
-export function backdrop(parent, glass) {
+export function backdrop(parent, glass, picture) {
   const veil = new THREE.Mesh(
     new THREE.PlaneGeometry(70, 70),
     new THREE.ShaderMaterial({
@@ -177,7 +177,27 @@ export function backdrop(parent, glass) {
   map.colorSpace = THREE.SRGBColorSpace;
   const halo = plane(7.6, map);
   halo.renderOrder = 16;
-  parent.add(veil, pane, halo);
+  // the selected project's picture, large and faint, behind the halo and the dial. It shares the orb's textures, so it cross-fades with each turn
+  const mid = new THREE.Vector2((Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2),
+    wide = Math.max(...xs) - Math.min(...xs);
+  const show = (geometry, centre, size) => {
+    const m = new THREE.Mesh(
+      geometry,
+      new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        uniforms: { a: picture.a, b: picture.b, m: picture.m, o: { value: 0 }, c: { value: centre }, s: { value: size } },
+        vertexShader: 'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        fragmentShader:
+          'varying vec2 p;uniform sampler2D a,b;uniform float m,o,s;uniform vec2 c;void main(){vec2 q=(p-c)/s,u=clamp(q+.5,0.,1.);vec3 k=mix(texture2D(a,u).rgb,texture2D(b,u).rgb,m);k=pow(k,vec3(.4545));k=mix(vec3(dot(k,vec3(.3,.59,.11))),k,.75);gl_FragColor=vec4(k,o*smoothstep(.52,.24,length(q*vec2(1.,1.25))));}',
+      }),
+    );
+    m.renderOrder = 15;
+    return m;
+  };
+  const inGlass = show(pane.geometry, mid, wide),
+    overPage = show(new THREE.PlaneGeometry(7.6, 7.6), new THREE.Vector2(), 7.6);
+  parent.add(veil, pane, inGlass, overPage, halo);
   return {
     halo,
     set(t, ang, full) {
@@ -190,6 +210,10 @@ export function backdrop(parent, glass) {
       veil.position.z = full ? 0.8 : 0.56;
       pane.position.z = 0.56;
       halo.position.z = veil.position.z + 0.02;
+      inGlass.position.z = overPage.position.z = veil.position.z + 0.01;
+      inGlass.material.uniforms.o.value = overPage.material.uniforms.o.value = e * 0.3;
+      inGlass.visible = h > 0 && !full;
+      overPage.visible = h > 0 && full;
       halo.material.clippingPlanes = full ? null : inside;
       halo.visible = h > 0;
       halo.material.opacity = e * (full ? 0.34 : 0.24);
