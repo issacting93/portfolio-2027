@@ -365,6 +365,9 @@ h1 {
 #about .links {
   margin-top: 4px;
 }
+#about .links.cv {
+  margin-top: -6px;
+}
 #about ol {
   list-style: none;
   padding: 0;
@@ -459,33 +462,6 @@ h1 {
 #now .btn {
   margin-top: 24px;
 }
-#rail {
-  position: absolute;
-  right: max(3.4vw, 28px);
-  top: 48%;
-  transform: translateY(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  pointer-events: auto;
-}
-#rail button {
-  min-height: 46px;
-  color: var(--haze);
-  font: 500 19px/1 var(--sans);
-}
-#rail i {
-  display: inline-block;
-  width: 26px;
-  text-align: right;
-  font: 400 15px/1 var(--mono);
-}
-#rail button:hover {
-  color: #fff;
-}
-#rail [aria-current] {
-  color: var(--amber);
-}
 #orbs button {
   position: absolute;
   left: 0;
@@ -530,16 +506,6 @@ body:not([data-full]) #now h2 {
 }
 body:not([data-full]) #now .btn {
   margin-top: 16px;
-}
-body:not([data-full]) #rail {
-  right: 24px;
-  top: auto;
-  bottom: 12px;
-  transform: none;
-}
-body:not([data-full]) #rail button {
-  min-height: 44px;
-  font-size: 18px;
 }
 
 /* ---------- the archives, in the glass of the device ---------- */
@@ -1269,25 +1235,6 @@ dd span {
   #now .btn {
     margin-top: 14px;
   }
-  #rail {
-    left: 0;
-    right: 0;
-    top: max(12px, env(safe-area-inset-top));
-    transform: none;
-    flex-direction: row;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding: 0 12px;
-  }
-  #rail button {
-    flex: none;
-    padding: 0 9px;
-    font-size: 18px;
-  }
-  #rail i {
-    width: auto;
-    margin-left: 6px;
-  }
   #index {
     inset: max(12px, env(safe-area-inset-top)) 12px calc(var(--foot) + 66px);
     grid-template-columns: minmax(0, 1fr);
@@ -1410,7 +1357,6 @@ dd span {
     left: 0;
     right: 0;
   }
-  #rail,
   #index .tabs {
     justify-content: center;
   }
@@ -1451,9 +1397,6 @@ dd span {
   }
   #now .btn {
     margin-top: 12px;
-  }
-  #rail button {
-    min-height: 44px;
   }
   #index {
     inset: 8px 12px 68px !important;

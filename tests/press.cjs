@@ -82,8 +82,7 @@ async function run(job) {
     await tap('#bar [data-go="home"]');
     await tap('#bar [data-go="works"]');
     await is('the bar leads to the dial', V('works') + '&&portfolio.P.dial>.99&&portfolio.P.open<.01');
-    await tap('#rail [data-set="3"]');
-    await is('a section fills the dial', "document.querySelector('#now .n')?.textContent==='1 of 6'");
+    await is('the dial holds the six selected works and no section list', "document.querySelector('#now .n')?.textContent==='1 of 6'&&!document.querySelector('#rail')");
     await at('lens2');
     await is('an orb comes to the top', 'portfolio.A.sel===2');
     const code = await p.evaluate("document.querySelector('#now h2').textContent");

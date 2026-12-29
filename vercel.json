@@ -3,18 +3,72 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "redirects": [
-    { "source": "/case-studies/product-scorecard", "destination": "/#archives", "permanent": false },
-    { "source": "/case-studies/cc4-rework", "destination": "/#cc4", "permanent": false },
-    { "source": "/case-studies/industry-occupation-insights", "destination": "/#ioi", "permanent": false },
-    { "source": "/case-studies/cc4-180-days-case-study", "destination": "/#c18", "permanent": false },
-    { "source": "/case-studies/hicarnival", "destination": "/#hcv", "permanent": false },
-    { "source": "/case-studies/stepup", "destination": "/#stp", "permanent": false },
-    { "source": "/case-studies/ember-design-system", "destination": "/#emb", "permanent": false },
-    { "source": "/case-studies/reading-room", "destination": "/#rrm", "permanent": false },
-    { "source": "/cyber-reliquary", "destination": "/#rel", "permanent": false },
-    { "source": "/case-studies/:path*", "destination": "/#archives", "permanent": false },
-    { "source": "/research", "destination": "/#recorder", "permanent": false },
-    { "source": "/experiments", "destination": "/#archives", "permanent": false },
-    { "source": "/reading/:path*", "destination": "/", "permanent": false }
+    {
+      "source": "/case-studies/product-scorecard",
+      "destination": "/#archives",
+      "permanent": false
+    },
+    {
+      "source": "/case-studies/cc4-rework",
+      "destination": "/#cc4",
+      "permanent": false
+    },
+    {
+      "source": "/case-studies/industry-occupation-insights",
+      "destination": "/#ioi",
+      "permanent": false
+    },
+    {
+      "source": "/case-studies/cc4-180-days-case-study",
+      "destination": "/#c18",
+      "permanent": false
+    },
+    {
+      "source": "/case-studies/hicarnival",
+      "destination": "/#hcv",
+      "permanent": false
+    },
+    {
+      "source": "/case-studies/stepup",
+      "destination": "/#stp",
+      "permanent": false
+    },
+    {
+      "source": "/case-studies/ember-design-system",
+      "destination": "/#emb",
+      "permanent": false
+    },
+    {
+      "source": "/case-studies/reading-room",
+      "destination": "/#rrm",
+      "permanent": false
+    },
+    {
+      "source": "/cyber-reliquary",
+      "destination": "/#rel",
+      "permanent": false
+    },
+    {
+      "source": "/case-studies/:path*",
+      "destination": "/#archives",
+      "permanent": false
+    },
+    {
+      "source": "/experiments",
+      "destination": "/#archives",
+      "permanent": false
+    },
+    {
+      "source": "/reading/:path*",
+      "destination": "/",
+      "permanent": false
+    }
+  ],
+  "trailingSlash": false,
+  "rewrites": [
+    {
+      "source": "/research",
+      "destination": "/research.html"
+    }
   ]
 }

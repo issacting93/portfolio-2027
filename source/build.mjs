@@ -7,6 +7,21 @@ import { TRACE } from './trace.mjs';
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'),
   total = KINDS.reduce((n, k) => n + k.records.length, 0);
 
+// what search results and shared links show
+const SITE = 'https://izacting.com/',
+  TITLE = 'Issac Ting, product designer',
+  DESCRIPTION = `${PERSON.line} ${PERSON.about}`,
+  SHARE = 'Product design, design systems, research and machines, inside one clear acrylic device.',
+  ALT = 'A clear acrylic device with a round mechanical core, under the name Issac Ting, product designer',
+  LD = {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name: PERSON.name,
+    jobTitle: 'Product designer',
+    url: SITE,
+    sameAs: PERSON.links.map(([, u]) => u).filter((u) => u.startsWith('https://')),
+  };
+
 // without JavaScript the page is a plain list of everything
 const row = (r) => `<h3>${esc(r.title)}</h3>
 <p>${esc(r.org)} · ${esc(r.year)}</p>
@@ -20,17 +35,31 @@ const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Issac Ting</title>
+<title>${TITLE}</title>
 <meta name="claude:search" content="Portfolio of Issac Zac Ting, product designer who researches. A clear acrylic device in live 3D whose mechanical core opens into a memory dial of ${total} projects: product, design systems, research and making.">
-<meta name="description" content="${esc(PERSON.line)} ${esc(PERSON.about)}">
-<meta property="og:title" content="Issac Ting, product designer">
-<meta property="og:description" content="Product design, design systems, research and machines, inside one clear acrylic device.">
+<meta name="description" content="${esc(DESCRIPTION)}">
+<meta name="author" content="${esc(PERSON.name)}">
+<link rel="canonical" href="${SITE}">
+<meta property="og:site_name" content="Issac Ting">
+<meta property="og:locale" content="en_US">
 <meta property="og:type" content="website">
-<link rel="canonical" href="https://izacting.com/">
-<meta property="og:url" content="https://izacting.com/">
-<meta property="og:image" content="https://izacting.com/media/og.jpg">
+<meta property="og:url" content="${SITE}">
+<meta property="og:title" content="${TITLE}">
+<meta property="og:description" content="${esc(SHARE)}">
+<meta property="og:image" content="${SITE}media/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(ALT)}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="media/icon.png">
+<meta name="twitter:title" content="${TITLE}">
+<meta name="twitter:description" content="${esc(SHARE)}">
+<meta name="twitter:image" content="${SITE}media/og.jpg">
+<meta name="twitter:image:alt" content="${esc(ALT)}">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<script type="application/ld+json">${JSON.stringify(LD).replace(/</g, '\\u003c')}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#eeefef">
 <script>/* Google Analytics, the same property as the old site; only on the live domain */
@@ -53,7 +82,7 @@ ${TRACE}
 </svg>
 <svg id="calls" aria-hidden="true"></svg>
 <section id="about" aria-label="About me"></section>
-<section id="dial" aria-label="Memory dial"><div id="now"></div><div id="orbs"></div><nav id="rail" aria-label="Sections"></nav></section>
+<section id="dial" aria-label="Memory dial"><div id="now"></div><div id="orbs"></div></section>
 <section id="index" aria-label="Archives"></section>
 </main>
 <nav id="bar" aria-label="Main"><span class="pill" aria-hidden="true"></span><button type="button" data-go="home">Home</button><button type="button" data-go="works">Works</button><button type="button" data-go="about">About me</button><button type="button" data-go="index">Archives</button></nav>
@@ -64,7 +93,7 @@ ${TRACE}
 <main class="plain">
 <h1>${esc(PERSON.name)}</h1>
 <p>${esc(PERSON.line)} ${esc(PERSON.about)}</p>
-<p>${PERSON.links.map(([t, u]) => `<a href="${u}">${t}</a>`).join(' · ')}</p>
+<p>${PERSON.links.map(([t, u]) => `<a href="${u}">${t}</a>`).join(' · ')} · <a href="Issac-Ting-Resume.pdf">CV</a></p>
 ${KINDS.map((k) => `<h2>${esc(k.name)}</h2>\n${k.records.map(row).join('')}`).join('')}</main>
 </noscript>
 <script type="module" src="js/app.js"></script>

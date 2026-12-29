@@ -27,6 +27,7 @@ export const KINDS = [
     records: [
       {
         code: 'CC4',
+        face: true,
         title: 'CC4 Rework',
         org: 'Workforce Singapore × GovTech',
         year: '2024',
@@ -41,6 +42,7 @@ export const KINDS = [
       },
       {
         code: 'IOI',
+        face: true,
         img: 'ioi',
         title: 'Industry Occupation Insights',
         org: 'Workforce Singapore',
@@ -102,6 +104,7 @@ export const KINDS = [
     records: [
       {
         code: 'EMB',
+        face: true,
         title: 'Ember',
         org: 'Singtel',
         year: '2019',
@@ -116,6 +119,7 @@ export const KINDS = [
       },
       {
         code: 'FUI',
+        face: true,
         img: 'fui',
         title: 'FUI Interaction Library',
         org: 'Personal',
@@ -232,6 +236,7 @@ export const KINDS = [
       },
       {
         code: 'FRG',
+        face: true,
         title: 'Forge',
         org: 'Personal',
         year: '2026',
@@ -261,6 +266,7 @@ export const KINDS = [
       },
       {
         code: 'BIK',
+        face: true,
         title: 'Bike garage',
         org: 'Personal',
         year: '2026',

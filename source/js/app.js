@@ -27,6 +27,7 @@ const $ = (q) => document.querySelector(q),
   { P, view } = stage;
 engine.useDefaultMainLoop = false;
 
+const TITLE = ['Issac Ting, product designer', 'Issac Ting, HCI researcher'];
 const ALL = KINDS.flatMap((k) => k.records),
   // the six in the lenses of the closed core
   SETS = [{ id: 'selected', name: 'Selected', records: ['CC4', 'IOI', 'EMB', 'FUI', 'BIK', 'FRG'].map((c) => ALL.find((r) => r.code === c)) }, ...KINDS],
@@ -43,17 +44,16 @@ const HOLDS = [0, 2, 4],
   links = PERSON.links.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('');
 const MADE = ['Singtel', 'GovTech', 'COPHEE'], // whose projects stand under each job
   made = (who) => SETS.slice(1).flatMap((k, n) => k.records.map((r, i) => (r.org.includes(who) ? `<button type="button" data-work="${n + 1},${i}">${esc(r.title)}</button>` : ''))).join('');
-$('#about').innerHTML = `<h2>About me</h2><p class="lead">${esc(PERSON.line)}</p><p>${esc(PERSON.about)}</p><p class="links">${links}</p><ol>${steps.map(([t, w, r], i) => `<li><i>${esc(t)}</i><b>${esc(w)}</b><span>${esc(r)}</span><p>${made(MADE[i])}</p></li>`).join('')}</ol>`;
+$('#about').innerHTML = `<h2>About me</h2><p class="lead">${esc(PERSON.line)}</p><p>${esc(PERSON.about)}</p><p class="links">${links}</p><p class="links cv"><a href="Issac-Ting-Resume.pdf" target="_blank" rel="noopener">View CV</a><a href="Issac-Ting-Resume.pdf" download>Download CV</a></p><ol>${steps.map(([t, w, r], i) => `<li><i>${esc(t)}</i><b>${esc(w)}</b><span>${esc(r)}</span><p>${made(MADE[i])}</p></li>`).join('')}</ol>`;
 $('#calls').innerHTML = HOLDS.map(() => '<path pathLength="1"/><circle r="3"/>').join('');
 $('#dial').insertAdjacentHTML('afterbegin', '<p class="tl"></p><p class="tr"></p>');
-$('#rail').innerHTML = SETS.map((s, i) => `<button type="button" data-set="${i}">${esc(s.name)}<i>${s.records.length}</i></button>`).join('');
 const LINK = { home: '', index: 'archives' }; // what a view is called in the address, where it differs
 const boxes = { home: ['#title', '#notes'], works: ['#dial'], about: ['#about', '#calls'], index: ['#index'] };
 /** What moves when a view comes or goes, in the order in which it is read. */
 const words = (v) =>
   ({
     home: () => [...$$('#title > *'), ...$$('#notes .link')],
-    works: () => [...$$('#dial > p'), ...$$('#now > *'), ...$$('#rail button')],
+    works: () => [...$$('#dial > p'), ...$$('#now > *')],
     about: () => [...$$('#about > :not(ol)'), ...$$('#about li')],
     index: () => [...$$('#index .tabs button'), ...$$('#ix-main > *'), $('#peek')],
   })[v]().filter(Boolean);
@@ -64,9 +64,13 @@ function bar() {
   marks.forEach((b) => b.toggleAttribute('aria-current', b === on));
   animate('#bar .pill', { x: on.offsetLeft, width: on.offsetWidth, duration: ms(520), ease: 'out(4)' });
 }
+// The research side has its own address, /research, on the live site. Elsewhere (the preview, a plain folder) it is #recorder.
+const SITE = /(^|\.)izacting\.com$|\.vercel\.app$|^localhost$|^127\.0\.0\.1$/.test(location.hostname),
+  here = () => location.hash.slice(1) || (location.pathname === '/research' ? 'recorder' : '');
 const setHash = (h, push) => {
+  const url = !SITE ? '#' + h : (h === 'recorder' ? '/research' : '/') + location.search + (h && h !== 'recorder' ? '#' + h : '');
   try {
-    history[push ? 'pushState' : 'replaceState'](push ? { page: h } : history.state, '', '#' + h);
+    history[push ? 'pushState' : 'replaceState'](push ? { page: h } : history.state, '', url);
   } catch {}
 };
 
@@ -85,8 +89,7 @@ function go(to, now) {
   for (const v in boxes) if (v !== was && v !== to) show(v, false);
   if (to === 'works') {
     face();
-    rail();
-  }
+    }
   if (to === 'index' || to === 'works') fit();
   stage.look(to);
   const old = words(was),
@@ -208,6 +211,7 @@ async function rebuild(now) {
     $('#bar').inert = !!to;
     if (!to) animate([...$$('#notes .link'), '#bar'], { opacity: [0, 1], duration: ms(420), delay: stagger(calm ? 0 : 30), ease: 'out(3)' });
     setHash(to ? 'recorder' : '');
+    document.title = TITLE[+to];
     busy = false;
     sides.removeAttribute('aria-busy');
     $('#say').textContent = ROLE[to];
@@ -232,17 +236,11 @@ sides.addEventListener('keydown', (e) => {
 });
 
 // ---------- the memory dial ----------
-function rail() {
-  $$('#rail button').forEach((b, i) => {
-    b.toggleAttribute('aria-current', i === A.set);
-    if (i === A.set && phone()) b.scrollIntoView({ inline: 'center', block: 'nearest' });
-  });
-}
 function face() {
   const r = list()[A.sel];
   $('#now').innerHTML = `<p class="n">${A.sel + 1} of ${list().length}</p><h2>${esc(r.title)}</h2><p class="by">${esc(r.org)}, ${esc(r.year)}</p><button type="button" class="btn" data-open>Open project</button>`;
   const two = (n) => String(n).padStart(2, '0');
-  $('#dial .tl').innerHTML = `Issac Ting // Core_01<br>${esc(SETS[A.set].name)} // ${list().length} projects`;
+  $('#dial .tl').textContent = 'Selected works';
   $('#dial .tr').innerHTML = `Rec ${two(A.sel + 1)} / ${two(list().length)}<br>${esc(KINDS.find((k) => k.records.includes(r)).name)}, ${esc(r.year)}`;
   $('#say').textContent = A.view === 'works' ? `${r.title}, ${r.org}, ${r.year}` : '';
 }
@@ -251,7 +249,6 @@ function hold(n, sel = 0) {
   A.set = n;
   A.sel = sel;
   $('#orbs').innerHTML = list().map((r, i) => `<button type="button" data-orb="${i}" aria-label="${esc(r.title)}"></button>`).join('');
-  rail();
   if (!solid) return;
   P.ang = sel * ((Math.PI * 2) / list().length);
   P.grow = 0;
@@ -272,20 +269,6 @@ function pick(i, quick) {
   face();
   animate('#now > *', { opacity: [0, 1], y: [8, 0], duration: ms(340), delay: stagger(calm ? 0 : 30), ease: 'out(3)' });
 }
-function section(n) {
-  if (n === A.set) return;
-  createTimeline()
-    .add(P, { grow: 0, duration: ms(240), ease: 'in(2)' })
-    .add('#now > *', { opacity: 0, duration: ms(160) }, 0)
-    .call(() => {
-      hold(n);
-      face();
-      animate('#now > *', { opacity: [0, 1], y: [8, 0], duration: ms(380), delay: stagger(calm ? 0 : 36), ease: 'out(3)' });
-      animate(P, { grow: 1, duration: ms(700), ease: 'out(3)' });
-    });
-  $$('#rail button').forEach((b, i) => b.toggleAttribute('aria-current', i === n));
-}
-
 // ---------- the archives ----------
 const ix = $('#index');
 ix.innerHTML = `<div class="tabs" role="tablist" aria-label="Sections">${KINDS.map((k, i) => `<button type="button" role="tab" id="tab${i + 1}" aria-controls="ix-main" data-tab="${i + 1}">${esc(k.name)}<i>${k.records.length}</i></button>`).join('')}</div>
@@ -363,7 +346,7 @@ function fillPage(r) {
     story = study.sections ? [] : [['Problem', r.problem], ['What I did', r.did], ['Result', r.result]].filter(([, v]) => v), // a full case study tells these itself
     more = [...(r.url ? [[r.link || 'Read the case study', r.url]] : []), ...(r.more || [])];
   page.setAttribute('aria-label', r.title);
-  document.title = `${r.title}, ${PERSON.name}`;
+  document.title = `${r.title}, Issac Ting`;
   $('#sheet').innerHTML = `<section class="lead">
 ${r.img ? `<figure class="hero${r.fill ? ' fill' : ''}">${RINGS}<div class="shot">${FILM[r.code] ? `<video src="${FILM[r.code]}" poster="media/${r.img}.webp" muted loop playsinline ${calm ? 'controls' : 'autoplay'} aria-label="${esc(r.title)}"></video>` : `<img src="media/${r.img}.webp" alt="${esc(r.title)}">`}</div></figure>` : ''}
 <div class="name"><h1 tabindex="-1">${esc(r.title)}</h1>
@@ -435,7 +418,7 @@ function close(back) {
     cover = $('#cover');
   $$('#page video').forEach((v) => v.pause());
   A.page = null;
-  document.title = PERSON.name;
+  document.title = TITLE[0];
   turn?.cancel();
   if (A.view === 'works') {
     go('home', true);
@@ -495,7 +478,7 @@ addEventListener('popstate', () => {
 
 // ---------- links: #works, #archives, #about, or a project's code ----------
 function route(now) {
-  const h = location.hash.slice(1);
+  const h = here();
   if ((h === 'recorder') !== !!lab?.on && !busy) {
     if (h === 'recorder') return rebuild(now);
     rebuild(true).then(() => route(now));
@@ -519,7 +502,6 @@ document.addEventListener('click', (e) => {
   const at = (k) => e.target.closest?.(`[data-${k}]`)?.dataset[k];
   let v;
   if ((v = at('go')) != null) v === 'turn' ? pick(A.sel + 1) : go(v);
-  else if ((v = at('set')) != null) section(+v);
   else if ((v = at('orb')) != null) +v === A.sel ? open(A.set, A.sel) : pick(+v);
   else if (at('open') != null) open(A.set, A.sel);
   else if ((v = at('work')) != null) open(...v.split(',').map(Number));
@@ -743,7 +725,7 @@ cv.addEventListener('webglcontextlost', () => {
   if (solid) stage.frame(true), overlay();
 });
 /** Waits for the line drawing of the loading page: building the 3D holds up the page, and would stop the pen half way. */
-const traced = () => (calm || held || location.hash.slice(1) ? null : Promise.race([Promise.all($('#trace').getAnimations({ subtree: true }).filter((a) => a.effect.getTiming().iterations === 1).map((a) => a.finished)), new Promise((r) => setTimeout(r, 2000))]).catch(() => {}));
+const traced = () => (calm || held || here() ? null : Promise.race([Promise.all($('#trace').getAnimations({ subtree: true }).filter((a) => a.effect.getTiming().iterations === 1).map((a) => a.finished)), new Promise((r) => setTimeout(r, 2000))]).catch(() => {}));
 const ready = (async () => {
   try {
     await Promise.race([Promise.all(['500 88px "Space Grotesk"', '500 12px "JetBrains Mono"'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
@@ -763,7 +745,7 @@ const ready = (async () => {
   body.classList.add('ready');
   setTimeout(() => $('#trace').remove(), 1500); // the lines have turned into the device
   if (!solid) return;
-  if (!location.hash.slice(1) && !calm && !held) {
+  if (!here() && !calm && !held) {
     // the device stands where its line drawing was, and its core runs up
     P.ang = -Math.PI;
     animate(P, { ang: 0, duration: 2200, ease: 'inOut(3)' });

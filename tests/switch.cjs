@@ -7,7 +7,7 @@ const { chromium } = require('playwright'),
 const root = path.join(__dirname, '../dist'),
   TYPE = { html: 'text/html', js: 'text/javascript', css: 'text/css', jpg: 'image/jpeg', webp: 'image/webp', mp4: 'video/mp4' };
 const server = http.createServer((q, r) => {
-  const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'));
+  const f = path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/^\/research$/, '/research.html').replace(/\/$/, '/index.html'));
   if (!f.startsWith(root) || !fs.existsSync(f)) return r.writeHead(404).end();
   r.writeHead(200, { 'content-type': TYPE[path.extname(f).slice(1)] || 'text/plain' });
   fs.createReadStream(f).pipe(r);
@@ -96,12 +96,18 @@ async function run(job) {
       await press('#sides [data-side="0"]');
       await settle(false);
       ok('back without motion', !(await S()).on);
+      ok('and the address is the front page again', (await p.evaluate(() => location.pathname + location.hash)) === '/');
+      await p.goto(`http://127.0.0.1:${server.address().port}/research?hold`);
+      await p.waitForFunction(() => window.portfolio);
+      await p.evaluate(() => portfolio.ready);
+      await settle(true);
+      ok('/research opens it', (await S()).on && (await p.title()) === 'Issac Ting, HCI researcher');
     } else {
       await go(1600);
       await press('#sides [data-side="1"]');
       await settle(true);
       s = await S();
-      ok('switch to research', s.on && s.device === 'research' && (await p.evaluate(() => location.hash)) === '#recorder', s);
+      ok('switch to research', s.on && s.device === 'research' && (await p.evaluate(() => location.pathname)) === '/research', s);
       await shot(0);
       if (job === 'lost') {
         await p.evaluate(() => document.querySelector('#gl').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());

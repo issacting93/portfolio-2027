@@ -37,10 +37,12 @@ export function contours(g, x, y, r, code, t, c) {
   }
 }
 
-// ---------- what an orb shows: the project's picture, or a contour map with its code ----------
+// ---------- what an orb shows: the project's picture, or a contour map with its code; a lens shows its instrument face ----------
 const seen = new Map();
-export function memory(r, ready) {
-  if (seen.has(r.code)) return seen.get(r.code);
+export function memory(r, ready, lens) {
+  const img = lens && r.face ? `face/${r.code.toLowerCase()}` : r.img,
+    id = img === r.img ? r.code : `${r.code} face`;
+  if (seen.has(id)) return seen.get(id);
   const S = 512,
     t = canvas(S, S, (x) => {
       const g = x.createRadialGradient(S / 2, S * 0.45, 20, S / 2, S / 2, S * 0.7);
@@ -48,7 +50,7 @@ export function memory(r, ready) {
       g.addColorStop(1, '#121317');
       x.fillStyle = g;
       x.fillRect(0, 0, S, S);
-      if (r.img) return;
+      if (img) return;
       contours(x, S / 2, S / 2, S * 0.46, r.code, 0, { fg: 'rgba(255,205,140,.95)', dim: 'rgba(226,230,238,.4)' });
       x.font = `600 ${r.code.length > 3 ? 104 : 138}px "Space Grotesk", sans-serif`;
       x.textAlign = 'center';
@@ -59,17 +61,17 @@ export function memory(r, ready) {
       x.fillStyle = '#fff4e2';
       x.fillText(r.code, S / 2, S / 2 + 6);
     });
-  seen.set(r.code, t);
-  if (r.img) {
+  seen.set(id, t);
+  if (img) {
     const i = new Image();
     i.onload = () => {
       const x = t.image.getContext('2d'),
         k = Math.max(S / i.width, S / i.height);
-      x.drawImage(i, (S - i.width * k) / 2, (S - i.height * k) * (r.focus ?? 0.5), i.width * k, i.height * k);
+      x.drawImage(i, (S - i.width * k) / 2, (S - i.height * k) * (img === r.img ? (r.focus ?? 0.5) : 0.5), i.width * k, i.height * k);
       t.needsUpdate = true;
       ready?.();
     };
-    i.src = `media/${r.img}.webp`;
+    i.src = `media/${img}.webp`;
   }
   return t;
 }

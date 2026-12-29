@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://izacting.com/sitemap.xml

@@ -138,7 +138,7 @@ const LAYER = [
 /** Where each sheet stands, from the back to the front. */
 const DEPTH = [['floor', 0], ['back', -0.34], ['rim', -0.1], ['rim', 0.14], ['rim', 0.38], ['board', 0], ['works', 0.05], ['rods', 0.22], ['night', 0.56], ['front', 0.62], ['plate', 0.7]],
   STAND = [0.37, 0.33, 0.36, 0.4, 0.6]; // the layers of the core, over its root
-const picture = (r) => (r.img ? `<image href="media/${r.img}.webp" x="-1" y="-1" width="2" height="2" preserveAspectRatio="xMidYMid slice" clip-path="url(#f-one)"/>` : `<circle r="1" fill="#22252b"/><text font-size=".58" y=".2" text-anchor="middle" class="name" fill="#fff4e2">${esc(r.code)}</text>`),
+const picture = (r, src = r.img) => (src ? `<image href="media/${src}.webp" x="-1" y="-1" width="2" height="2" preserveAspectRatio="xMidYMid slice" clip-path="url(#f-one)"/>` : `<circle r="1" fill="#22252b"/><text font-size=".58" y=".2" text-anchor="middle" class="name" fill="#fff4e2">${esc(r.code)}</text>`),
   gloss = '<circle r="1.010" fill="url(#f-ball)"/><circle cx="-.34" cy="-.4" r=".3" fill="url(#f-spark)"/>';
 
 export function drawing(host) {
@@ -183,7 +183,7 @@ export function drawing(host) {
     stand,
     spot,
     fill(list) {
-      pods.innerHTML = list.map((r) => `<g><circle r="1.160" fill="#08090b"/>${picture(r)}<circle class="dim" r="1.010" fill="#0b0c0e"/><g class="ball">${gloss}</g><circle r="1.080" fill="none" style="stroke:#d3d5d8" stroke-width=".17"/><circle r="1.170" fill="none" stroke="#1a1c20" stroke-width=".05"/></g>`).join('');
+      pods.innerHTML = list.map((r) => `<g><circle r="1.160" fill="#08090b"/>${picture(r, r.face ? `face/${r.code.toLowerCase()}` : r.img)}<circle class="dim" r="1.010" fill="#0b0c0e"/><g class="ball">${gloss}</g><circle r="1.080" fill="none" style="stroke:#d3d5d8" stroke-width=".17"/><circle r="1.170" fill="none" stroke="#1a1c20" stroke-width=".05"/></g>`).join('');
     },
     show(r) {
       const [a, b] = orb.children;

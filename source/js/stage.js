@@ -79,7 +79,7 @@ export async function warm(records) {
   await R.compileAsync(scene, cam);
   was = '';
 }
-export const upload = (r) => R?.initTexture(memory(r, wake));
+export const upload = (r) => [false, true].forEach((lens) => R?.initTexture(memory(r, wake, lens)));
 let wake = () => {};
 export const onNeed = (f) => (wake = () => ((was = ''), f()));
 
@@ -200,7 +200,7 @@ export function fill(records) {
   if (flat) return flat.fill(records);
   dev.core.pods.forEach((p, i) => {
     const f = p.userData,
-      m = records[i] && memory(records[i], wake);
+      m = records[i] && memory(records[i], wake, true);
     if (!m) return;
     f.u.a.value = f.u.b.value = m;
     if (!f.face.map) f.face.needsUpdate = true;
@@ -265,7 +265,7 @@ export function frame(force) {
   core.facePlate.visible = false;
   core.L.forEach((l) => l.scale.setScalar(1 + 0.13 * q));
   core.spokes.visible = q < 0.5 || N === 6; // there are six of them
-  const lit = mix(0.1 + 0.45 * clamp(P.open), 1, q),
+  const lit = mix(0.72 + 0.2 * clamp(P.open), 1, q), // the faces read on Home too
     step = slice(),
     turned = -P.ang / step;
   core.pods.forEach((p, i) => {
@@ -278,7 +278,7 @@ export function frame(force) {
       g0 = ease(clamp(P.grow * 1.6 - (Math.min(i, N - i) / N) * 1.2));
     p.position.set(Math.sin(a) * 1.17, Math.cos(a) * 1.17, 0.33);
     p.rotation.z = -P.ang;
-    p.scale.setScalar(mix(1, (1.05 + 0.4 * foc) * (N > 7 ? 0.92 : 1), q) * Math.max(0.001, g0) * (N === 6 ? 1 : q));
+    p.scale.setScalar(mix(1, (1.22 + 0.34 * foc) * (N > 7 ? 0.92 : 1), q) * Math.max(0.001, g0) * (N === 6 ? 1 : q));
     f.face.color.setScalar(lit);
     f.eye.opacity = clamp(1 - lit * 2);
     f.orb.visible = false;
