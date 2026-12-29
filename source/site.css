@@ -713,12 +713,13 @@ dd span {
 }
 
 /* ---------- a project ---------- */
-/* A project's page wears what the home page wears: pale ground, clear acrylic, hairlines, small mono labels in brackets and one amber lamp.
-   The picture comes first and has most of the finish; everything under it is quiet. */
+/* black ground, white text; the only colour is in the pictures */
 #page {
-  --paper: #eceded;
-  --fine: #c8cbd0;
-  --accent: #8f4600;
+  --paper: #0b0c0e;
+  --ink: #f4f5f6;
+  --soft: #9da1a9;
+  --text: #cdd0d5;
+  color-scheme: dark;
   position: fixed;
   inset: 0;
   z-index: 10;
@@ -739,8 +740,8 @@ dd span {
 #page {
   --sans: var(--mono); /* one typeface on these pages, monospaced */
   font-family: var(--mono);
-  --rule: #c9ccd0;
-  --signal: #0e0f11;
+  --rule: #33363c;
+  --signal: #f4f5f6;
   --accent: var(--ink);
   --cell: clamp(24px, 2.6vw, 40px);
   --side: 0px;
@@ -767,6 +768,7 @@ dd span {
   gap: 10px;
   padding: 0 14px 0 0;
   background: none;
+  color: var(--ink);
 }
 #page header .btn:hover {
   text-decoration: underline;
@@ -800,7 +802,7 @@ dd span {
   position: relative;
   height: min(56vh, 100vw);
   overflow: hidden;
-  background: var(--ground, radial-gradient(circle, #b4b8be 1px, transparent 1.4px) center / 20px 20px);
+  background: var(--ground, radial-gradient(circle, #3c4047 1px, transparent 1.4px) center / 20px 20px);
   border-bottom: 1px solid var(--rule);
 }
 #sheet .shot :is(img, video) {
@@ -840,7 +842,7 @@ dd span {
   font-size: 16px;
   line-height: 1.6;
   max-width: 46ch;
-  color: #34373c;
+  color: var(--text);
 }
 #sheet dl {
   display: grid;
@@ -863,18 +865,18 @@ dd span {
   line-height: 1.4;
   letter-spacing: -0.02em;
 }
-/* what came of it: the one black block on the page */
+/* what came of it: the one white block on the page */
 #sheet .figures {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   background: var(--signal);
-  color: #fff;
+  color: #0b0c0e;
 }
 #sheet .figures li {
   padding: 20px var(--cell) 22px;
-  border-top: 1px solid rgba(255, 255, 255, 0.26);
+  border-top: 1px solid rgba(11, 12, 14, 0.24);
   font: 400 15px/1.45 var(--mono);
 }
 #sheet .figures b {
@@ -913,7 +915,7 @@ dd span {
   padding: 16px var(--cell) var(--cell);
   font-size: 16px;
   line-height: 1.65;
-  color: #34373c;
+  color: var(--text);
 }
 #sheet .text > * {
   max-width: 60ch;
@@ -963,7 +965,7 @@ dd span {
   width: 100%;
   height: auto;
   background: #fbfbfb;
-  outline: 1px solid rgba(20, 21, 23, 0.1);
+  outline: 1px solid rgba(255, 255, 255, 0.12);
   outline-offset: -1px;
 }
 #sheet figcaption {
@@ -982,7 +984,7 @@ dd span {
   max-width: 60ch;
   font-size: 16px;
   line-height: 1.65;
-  color: #34373c;
+  color: var(--text);
 }
 #sheet .story h2 {
   font: 600 clamp(23px, 1.8vw, 29px) / 1.2 var(--sans);
@@ -1008,7 +1010,7 @@ dd span {
 }
 #sheet .links a:hover {
   background: var(--ink);
-  color: #fff;
+  color: var(--paper);
 }
 #sheet nav[aria-label='More projects'] {
   display: grid;
@@ -1068,7 +1070,7 @@ dd span {
     border-top: 0;
   }
   #sheet .figures li + li {
-    border-left: 1px solid rgba(255, 255, 255, 0.26);
+    border-left: 1px solid rgba(11, 12, 14, 0.24);
   }
   #sheet .part {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
