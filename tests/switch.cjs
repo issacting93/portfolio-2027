@@ -68,38 +68,37 @@ async function run(job) {
       ok('the line drawing has made room for the device', !(await p.evaluate(() => { const e = document.querySelector('#trace'); return e && !document.body.classList.contains('ready'); })));
       const head = () =>
         p.evaluate(() => {
-          const r = (e) => document.querySelector(e).getBoundingClientRect(),
-            m = document.querySelector('#title .meta');
-          return { meta: +getComputedStyle(m).opacity, name: +getComputedStyle(document.querySelector('#title h1')).opacity, role: r('#role').bottom, top: m.getBoundingClientRect().top, swap: r('#swap').top, low: m.getBoundingClientRect().bottom };
+          const r = (e) => document.querySelector(e).getBoundingClientRect();
+          return { name: +getComputedStyle(document.querySelector('#title h1')).opacity, role: r('#role').bottom, tabs: r('#sides').top, picked: document.querySelector('#sides [aria-selected=true]').textContent };
         });
       await p.waitForTimeout(5000);
       s = await head();
-      ok('the name shows, the recorder’s line does not', s.name === 1 && s.meta === 0, s);
+      ok('the name shows, with the product tab picked', s.name === 1 && s.picked === 'Product', s);
       await shot(0);
-      await p.click('#swap');
+      await p.click('#sides [data-side="1"]');
       await p.waitForFunction(() => portfolio.lab?.on && !portfolio.busy);
       await p.waitForTimeout(5000);
       s = await head();
-      ok('over the recorder nothing in the title overlaps', s.name === 1 && s.meta > 0.9 && s.top >= s.role - 1 && s.swap >= s.low - 1, s);
+      ok('over the recorder nothing in the title overlaps', s.name === 1 && s.tabs >= s.role - 1 && s.picked === 'Research', s);
       ok('sharp at rest', (await p.evaluate(() => portfolio.stage.quality())) === 1);
       await shot(1);
-      await p.click('#swap');
+      await p.click('#sides [data-side="0"]');
       await p.waitForFunction(() => !portfolio.lab.on && !portfolio.busy);
       await p.waitForTimeout(2500);
       s = await head();
-      ok('and back', s.name === 1 && s.meta === 0, s);
+      ok('and back', s.name === 1 && s.picked === 'Product', s);
       await shot(2);
     } else if (job === 'link') {
       await settle(true);
       s = await S();
       ok('#recorder opens it', s.on && s.device === 'research', s);
       await shot(0);
-      await press('#swap');
+      await press('#sides [data-side="0"]');
       await settle(false);
       ok('back without motion', !(await S()).on);
     } else {
       await go(1600);
-      await press('#swap');
+      await press('#sides [data-side="1"]');
       await settle(true);
       s = await S();
       ok('switch to research', s.on && s.device === 'research' && (await p.evaluate(() => location.hash)) === '#recorder', s);
@@ -161,7 +160,7 @@ async function run(job) {
         ok('nothing is drawn at rest', (await p.evaluate(() => Array.from({ length: 20 }, () => portfolio.lab.frame(0.05)).filter(Boolean).length)) === 0);
       }
       if (job === 'desk') await press('#back'); // while it is being read, the display covers the switch
-      await press('#swap');
+      await press('#sides [data-side="0"]');
       await settle(false);
       s = await S();
       ok('back to product', !s.on && !s.device && s.swap === 0 && s.view === 'home', s);

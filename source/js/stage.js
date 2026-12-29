@@ -23,7 +23,7 @@ export const view = { name: 'home', sel: 0 };
 const FRONT = 0.62; // the front of the acrylic
 const OUT = [0.12, 0.75, 1.4, 2.05, 2.7]; // how far each layer of the core slides
 /** The open dial: how large it is and how far it rises. It lies in the glass, or fills the window where that would be too small (`full`). */
-const dial = () => (full ? { k: 1, z: 0.95 } : { k: 0.76, z: 0.5 });
+const dial = () => (full ? { k: 1, z: 0.95 } : { k: 0.84, z: 0.5 });
 export const isFull = () => full;
 /** Phones, and tablets held upright: words above or under the device, never beside it. */
 export const upright = (w = innerWidth, h = innerHeight) => w <= 760 || (w <= 1100 && h > w);
@@ -182,7 +182,7 @@ export function eye() {
     { k } = dial(),
     z = works ? 0.92 * k + dial().z + 0.1 : 1,
     [x, y] = spot(0, 0, z),
-    r = works ? 0.64 * k : 0.27;
+    r = works ? 0.31 * k : 0.27;
   return { x, y, r: spot(r, 0, z)[0] - x };
 }
 
@@ -258,19 +258,13 @@ export function frame(force) {
   knobs[0].rotation.x = -P.ang * 2;
   knobs[1].rotation.x = -P.ang * 2;
   index.position.z = -0.14 * P.press;
-  // the core opens into the dial: it rises off the board, its rings spread, the lenses fill with glass and the lamp swells into the orb
+  // in Works the dial is the one on Home, lifted off the board and a little larger: the same rings, coils and lamp, with a project's picture in each lens
   core.root.position.z = dial().z * q;
   core.root.scale.setScalar(mix(1, dial().k, q));
-  core.faceMat.opacity = clamp(q * 1.6 - 0.5);
-  core.facePlate.visible = core.faceMat.opacity > 0;
-  core.facePlate.scale.setScalar(mix(0.86, 1, q));
-  core.L[0].scale.setScalar(1 + 0.3 * q);
-  core.rotor.scale.setScalar(1 + 0.13 * q);
-  core.L[2].scale.setScalar(1 + 0.2 * q);
-  core.L[3].scale.setScalar(1 + 0.62 * q);
-  core.L[4].scale.setScalar(1 + 0.72 * q);
-  core.spokes.visible = q < 0.5;
-  core.spokes.scale.setScalar(1 - 0.5 * q);
+  core.faceMat.opacity = 0;
+  core.facePlate.visible = false;
+  core.L.forEach((l) => l.scale.setScalar(1 + 0.13 * q));
+  core.spokes.visible = q < 0.5 || N === 6; // there are six of them
   const lit = mix(0.1 + 0.45 * clamp(P.open), 1, q),
     step = slice(),
     turned = -P.ang / step;
@@ -284,29 +278,18 @@ export function frame(force) {
       g0 = ease(clamp(P.grow * 1.6 - (Math.min(i, N - i) / N) * 1.2));
     p.position.set(Math.sin(a) * 1.17, Math.cos(a) * 1.17, 0.33);
     p.rotation.z = -P.ang;
-    p.scale.setScalar(mix(1, (1.42 + 0.2 * foc) * (N > 7 ? 0.9 : 1), q) * Math.max(0.001, g0) * (N === 6 ? 1 : q));
+    p.scale.setScalar(mix(1, (1.05 + 0.4 * foc) * (N > 7 ? 0.92 : 1), q) * Math.max(0.001, g0) * (N === 6 ? 1 : q));
     f.face.color.setScalar(lit);
     f.eye.opacity = clamp(1 - lit * 2);
-    f.orb.visible = q > 0.02;
-    f.orb.scale.setScalar(Math.max(0.01, ease(clamp(q * 1.5))));
-    f.flat.forEach((m) => (m.visible = q < 0.6));
-    f.u.foc.value = foc;
-    f.u.near.value = 0.75;
-    f.u.cut.value = 0.5;
-    f.u.yaw.value = i * 0.17;
+    f.orb.visible = false;
+    f.flat.forEach((m) => (m.visible = true));
   });
-  const orb = core.orb,
-    u = orb.material.uniforms,
-    mx = ease(P.mix);
-  orb.visible = q > 0.001 && !!big;
-  orb.scale.setScalar(mix(0.135, 0.64, q) * (1 - 0.1 * Math.sin(mx * Math.PI)));
+  const orb = core.orb; // not drawn: it stays as the place to press in the middle
+  orb.visible = false;
+  orb.scale.setScalar(mix(0.135, 0.64, q));
   orb.position.z = mix(0.55, 0.92, q) + OUT[4] * P.open;
-  u.m.value = mx;
-  u.foc.value = clamp(q * 2 - 0.8);
-  u.yaw.value = (mx - 1) * 0.5;
-  u.near.value = 0.4;
-  core.halo.material.opacity = 0.3 * (1 - q);
-  lamp.intensity = 0.22 * (1 - q);
+  core.halo.material.opacity = 0.3;
+  lamp.intensity = 0.22;
   back.set(P.dial, P.ang, full);
   dev.ember.material.opacity = 0.75 * (1 - clamp(P.dial * 4));
   dev.body.visible = !full || P.dial < 0.55; // hidden behind the dark by then

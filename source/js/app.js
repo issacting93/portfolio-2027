@@ -52,7 +52,7 @@ const boxes = { home: ['#title', '#notes'], works: ['#dial'], about: ['#about', 
 /** What moves when a view comes or goes, in the order in which it is read. */
 const words = (v) =>
   ({
-    home: () => [...$$('#title > :not(.meta)'), ...$$('#notes .link')],
+    home: () => [...$$('#title > *'), ...$$('#notes .link')],
     works: () => [...$$('#dial > p'), ...$$('#now > *'), ...$$('#rail button')],
     about: () => [...$$('#about > :not(ol)'), ...$$('#about li')],
     index: () => [...$$('#index .tabs button'), ...$$('#ix-main > *'), $('#peek')],
@@ -123,8 +123,13 @@ function go(to, now) {
 
 // ---------- the other device: the research recorder ----------
 const ROLE = ['Product designer', 'HCI researcher'],
-  GO = ['Research', 'Product'],
-  flip = $('#swap');
+  sides = $('#sides'),
+  tabs = $$('#sides [data-side]');
+const picked = (to) =>
+  tabs.forEach((b, i) => {
+    b.setAttribute('aria-selected', i === to);
+    b.tabIndex = i === to ? 0 : -1;
+  });
 let lab = null,
   coming = null,
   busy = false,
@@ -156,22 +161,23 @@ const facing = (on) => {
   if (on) body.dataset.device = 'research';
   else delete body.dataset.device;
   $('#role').textContent = ROLE[+on];
-  flip.querySelector('span').textContent = GO[+on];
-  flip.setAttribute('aria-label', on ? 'Switch to the product design device' : 'Switch to the research device');
+  picked(+on);
 };
 /** Takes the device on the page apart and puts the other one together from its pieces. */
 async function rebuild(now) {
   if (busy || !solid) return;
   busy = true;
-  flip.setAttribute('aria-busy', true);
+  sides.setAttribute('aria-busy', true);
   const to = lab?.on ? 0 : 1;
+  picked(to);
   try {
     await fetchLab();
   } catch (e) {
     console.warn(e);
     coming = null;
     busy = false;
-    return flip.removeAttribute('aria-busy');
+    picked(1 - to);
+    return sides.removeAttribute('aria-busy');
   }
   if (to) {
     go('home', true);
@@ -203,7 +209,7 @@ async function rebuild(now) {
     if (!to) animate([...$$('#notes .link'), '#bar'], { opacity: [0, 1], duration: ms(420), delay: stagger(calm ? 0 : 30), ease: 'out(3)' });
     setHash(to ? 'recorder' : '');
     busy = false;
-    flip.removeAttribute('aria-busy');
+    sides.removeAttribute('aria-busy');
     $('#say').textContent = ROLE[to];
   };
   if (now || calm) return done();
@@ -214,7 +220,16 @@ async function rebuild(now) {
   const w = { t: 0 };
   t.add(w, { t: 1, duration: 900, ease: 'linear', onUpdate: () => letters($('#role'), ROLE[1 - to], ROLE[to], w.t) }, 850);
 }
-flip.addEventListener('click', () => rebuild());
+const side = (to) => to !== +!!lab?.on && rebuild();
+tabs.forEach((b, i) => b.addEventListener('click', () => side(i)));
+sides.addEventListener('keydown', (e) => {
+  const to = { ArrowLeft: 0, ArrowRight: 1, Home: 0, End: 1 }[e.key];
+  if (to === undefined) return;
+  e.preventDefault();
+  e.stopPropagation();
+  tabs[to].focus();
+  side(to);
+});
 
 // ---------- the memory dial ----------
 function rail() {
@@ -225,7 +240,7 @@ function rail() {
 }
 function face() {
   const r = list()[A.sel];
-  $('#now').innerHTML = `<p class="n">${A.sel + 1} of ${list().length}</p><h2>${esc(r.title)}</h2><p class="by">${esc(r.org)}, ${esc(r.year)}</p><button type="button" class="btn" data-open>Open project</button>`;
+  $('#now').innerHTML = `${r.img ? `<img src="media/${r.img}.webp" alt="">` : ''}<p class="n">${A.sel + 1} of ${list().length}</p><h2>${esc(r.title)}</h2><p class="by">${esc(r.org)}, ${esc(r.year)}</p><button type="button" class="btn" data-open>Open project</button>`;
   const two = (n) => String(n).padStart(2, '0');
   $('#dial .tl').innerHTML = `Issac Ting // Core_01<br>${esc(SETS[A.set].name)} // ${list().length} projects`;
   $('#dial .tr').innerHTML = `Rec ${two(A.sel + 1)} / ${two(list().length)}<br>${esc(KINDS.find((k) => k.records.includes(r)).name)}, ${esc(r.year)}`;

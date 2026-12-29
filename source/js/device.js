@@ -101,7 +101,7 @@ function core(root, maps) {
   const ink = print(1.75, (p) => {
     const ringText = (s, r, a, size) => { const st = size * .62 / r; [...s].forEach((ch, i) => { const b = a + i * st; p.text(ch, ...pol(r, b), size, b, MONO); }); };
     p.x.fillStyle = p.x.strokeStyle = '#a9adb5'; p.ticks(180, 1.385, 1.405, .004); p.ticks(36, 1.385, 1.43, .005);
-    ringText('CORE 01 / ISSAC TING / NYC 2026', 1.63, -62 * D, .05); ringText('ROTATE  0.5 DEG  SIX STATIONS', 1.56, -61 * D, .034); ringText('DIAL RING', 1.64, 18 * D, .036); ringText('KEEP CLEAR OF ROTOR', 1.6, 66 * D, .034); ringText('PRODUCT DESIGN', 1.62, 108 * D, .034); ringText('PRODUCT  SYSTEMS  RESEARCH  MAKING', 1.62, 206 * D, .036);
+    ringText('CORE 01 / ISSAC TING', 1.63, -62 * D, .05); ringText('ROTATE  0.5 DEG  SIX STATIONS', 1.56, -61 * D, .034); ringText('DIAL RING', 1.64, 18 * D, .036); ringText('KEEP CLEAR OF ROTOR', 1.6, 66 * D, .034); ringText('PRODUCT DESIGN', 1.62, 108 * D, .034); ringText('PRODUCT  SYSTEMS  RESEARCH  MAKING', 1.62, 206 * D, .036);
     p.x.lineWidth = .006 * p.k; p.x.beginPath(); p.x.arc(p.X(0), p.Y(0), 1.52 * p.k, 62 * D, 118 * D); p.x.stroke(); for (let i = -4; i <= 4; i++) p.line([pol(1.5, (180 + i * 6) * D), pol(1.54, (180 + i * 6) * D)], .006);
   }, { ground: '#15171c', px: 2048 });
   mesh(annulus(136, 171, .2, .03), [new THREE.MeshPhysicalMaterial({ map: ink, roughness: .38, clearcoat: .5, clearcoatRoughness: .25 }), black], dial, 0, 0, .2);
@@ -195,8 +195,9 @@ export function build(maps) {
   // Home block and side clamp
   const home = group(root); mesh(cut(box(951, 262, 1041, 289, 2.5), [], .34, .022, 4), satin, home, 0, 0, .36); mesh(cut(box(940, 264, 955, 280, 2), [], .2, .015), steel, home, 0, 0, .34); at(home, new THREE.BoxGeometry(.14, .006, .004), slate, 966, 277, .701); mesh(cut(P([[976, 274], [981, 274], [978.5, 279]]), [], .006, 0), slate, home, 0, 0, .7);
   mesh(cut(box(1043, 323, 1058, 411, 2.5), [], .3, .02, 4), satin, root, 0, 0, .4); mesh(cut(box(1059, 323, 1071, 411, 2.5), [], .26, .02, 4), satin, root, 0, 0, .38); screws(root, S([[1051, 337], [1051, 398]], .69), 3.8);
-  // two copper coils on the dial
-  for (const a of [39, 141]) { const g = group(root, ...pol(1.77, a * D), .36, 0), h = group(g); h.rotation.z = -(a + 90) * D; mesh(turnedY(Array.from({ length: 73 }, (_, i) => [px(14 + .55 * Math.abs(Math.sin(i / 72 * Math.PI * 18))), px(mix(-17, 17, i / 72))])), copper, h); for (const s of [-1, 1]) { mesh(rod(15.4, 2.4), rubber, h, 0, s * px(18), 0); mesh(rod(4, 7), steel, h, 0, s * px(22), 0); mesh(rod(6, 2.4), brass, h, 0, s * px(23), 0); mesh(rod(1.6, 12), brass, h, px(6 * s), s * px(24), 0); } mesh(new THREE.BoxGeometry(.2, .4, .06), rubber, h, 0, 0, -.13); }
+  // two copper coils on the dial: part of its outer ring, so they go with it into Works
+  const coils = [];
+  for (const a of [39, 141]) { const g = group(root, ...pol(1.77, a * D), .36, 0); coils.push(g); const h = group(g); h.rotation.z = -(a + 90) * D; mesh(turnedY(Array.from({ length: 73 }, (_, i) => [px(14 + .55 * Math.abs(Math.sin(i / 72 * Math.PI * 18))), px(mix(-17, 17, i / 72))])), copper, h); for (const s of [-1, 1]) { mesh(rod(15.4, 2.4), rubber, h, 0, s * px(18), 0); mesh(rod(4, 7), steel, h, 0, s * px(22), 0); mesh(rod(6, 2.4), brass, h, 0, s * px(23), 0); mesh(rod(1.6, 12), brass, h, px(6 * s), s * px(24), 0); } mesh(new THREE.BoxGeometry(.2, .4, .06), rubber, h, 0, 0, -.13); }
   // small works, left: glass cylinder, clamp and lever
   const sm = group(root); const glassy = mesh(rod(9, 34).rotateZ(Math.PI / 2), frost, sm, ...U(418, 376), .16); glassy.renderOrder = 3; mesh(rod(5, 40).rotateZ(Math.PI / 2), brass, sm, ...U(420, 376), .16); mesh(rod(10.5, 9).rotateZ(Math.PI / 2), steel, sm, ...U(399, 376), .16); mesh(rod(10, 4).rotateZ(Math.PI / 2), satin, sm, ...U(410, 376), .16);
   mesh(cut(box(435, 341, 455, 391, 9), [], .1, .02), satin, sm, 0, 0, .2); screws(sm, S([[445, 351], [445, 381]], .3), 5.4); const lever = mesh(cut(soft([[450, 368], [494, 378], [500, 384], [492, 387], [450, 384]], 3), [], .06), frost, sm, 0, 0, .14); lever.renderOrder = 3;
@@ -205,6 +206,7 @@ export function build(maps) {
   // amber lamp
   const amber = mesh(new THREE.SphereGeometry(.055, 24, 16), new THREE.MeshBasicMaterial({ color: '#ffd9a4', toneMapped: false }), root, ...U(330, 310), .1); mesh(bead(.085, .014, 40), tab, root, ...U(330, 310), .06); const ember = glow('#ff9a3c', .6, .75); ember.position.set(...U(330, 310), .25); root.add(ember);
   const body = group(null); body.add(...root.children); root.add(body); const c = core(group(root), maps);
+  coils.forEach((g) => c.L[0].add(g));
   // numbered for the change into the other device, before anything is joined
   const flying = pieces(root, { whole: [index, plunger, pin, stem, home, sm, la, ...knobs, ...c.pods, c.L[4]], skip: c.pods.slice(6), xs: [-2.2, -.6, 1.3, 2.7], ys: [-1.4, .5] });
   // everything that never moves by itself is joined, so that a frame is a few dozen drawings and not five hundred

@@ -42,7 +42,7 @@ body {
   overflow: hidden;
   background: #ebecec;
   color: var(--ink);
-  font: 400 15px/1.5 var(--sans);
+  font: 400 17px/1.5 var(--sans);
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
 }
@@ -80,7 +80,7 @@ a {
   border-radius: 9px;
   background: var(--pale);
   color: #17191d;
-  font: 500 15px/1 var(--sans);
+  font: 500 17px/1 var(--sans);
   text-decoration: none;
 }
 .btn:hover {
@@ -186,7 +186,7 @@ body:not(.ready) :is(#index, #dial, #about, #calls) {
   body:not(.ready) #title h1 {
     font-size: calc(56 * var(--u));
   }
-  body:not(.ready) #title p:not(.meta) {
+  body:not(.ready) #title p {
     font-size: calc(28 * var(--u));
     margin-top: calc(14 * var(--u));
   }
@@ -213,57 +213,40 @@ h1 {
   z-index: 4;
   transition: opacity 0.3s;
 }
-#title .meta {
-  font-size: max(11px, calc(17.4px * var(--s, 1)));
-  line-height: 1.3;
-  color: #33363b;
-  height: calc(var(--m, 0) * 1.3em);
-  margin-top: calc(17px * var(--s, 1) * var(--m, 0));
-  opacity: calc(var(--m, 0) * 3 - 2) !important; /* only over the recorder */
-  overflow: hidden;
-  white-space: nowrap;
-}
-#title .meta i {
-  font-style: normal;
-  color: #7a7d83;
-  padding: 0 0.5em;
-}
-/* the switch between the two devices */
-#swap {
+/* the two sides: product design and research */
+#sides {
   display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  margin-top: 12px;
-  padding: 0 15px 0 11px;
-  border-radius: 18px;
+  gap: 2px;
+  margin-top: 14px;
+  padding: 3px;
+  border-radius: 27px;
   background: rgba(250, 251, 251, 0.75);
   box-shadow: 0 0 0 1px rgba(20, 21, 23, 0.16);
-  font: 500 14px/1 var(--sans);
   pointer-events: auto;
 }
-#swap svg {
-  width: 18px;
-  height: 18px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+#sides button {
+  height: 40px;
+  padding: 0 22px;
+  border-radius: 20px;
+  font: 500 18px/1 var(--sans);
 }
-#swap:hover {
-  background: #fff;
+#sides button:hover {
   color: #b04f06;
 }
-#swap[aria-busy] {
-  opacity: 0.45;
-  transition: opacity 0.3s 0.15s;
+#sides [aria-selected='true'] {
+  background: #26272d;
+  color: #fff;
+}
+#sides[aria-busy] {
+  pointer-events: none;
 }
 @media (max-height: 680px) and (min-width: 761px) {
-  #swap {
-    height: 28px;
+  #sides {
     margin-top: 8px;
-    font-size: 13px;
+  }
+  #sides button {
+    height: 30px;
+    font-size: 17px;
   }
 }
 #lab {
@@ -284,7 +267,7 @@ h1 {
   transform-origin: 0 0;
   pointer-events: none;
   overflow: visible;
-  font: 500 13px var(--mono);
+  font: 500 15px var(--mono);
 }
 #notes path {
   fill: none;
@@ -376,7 +359,7 @@ h1 {
   color: #43464b;
 }
 #about .lead {
-  font: 500 18px/1.3 var(--sans);
+  font: 500 19px/1.3 var(--sans);
   color: var(--ink);
 }
 #about .links {
@@ -398,15 +381,15 @@ h1 {
   border-top: 1px solid rgba(20, 21, 23, 0.13);
 }
 #about i {
-  font: 400 13px/1.35 var(--mono);
+  font: 400 15px/1.35 var(--mono);
   color: var(--soft);
 }
 #about b {
-  font: 500 17px/1.35 var(--sans);
+  font: 500 19px/1.35 var(--sans);
 }
 #about span {
   grid-column: 2;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.4;
   color: var(--soft);
 }
@@ -433,7 +416,7 @@ h1 {
   }
   #about p {
     margin-top: 6px;
-    font-size: 14px;
+    font-size: 16px;
     line-height: 1.42;
   }
   #about .links {
@@ -489,13 +472,13 @@ h1 {
 #rail button {
   min-height: 46px;
   color: var(--haze);
-  font: 500 18px/1 var(--sans);
+  font: 500 19px/1 var(--sans);
 }
 #rail i {
   display: inline-block;
   width: 26px;
   text-align: right;
-  font: 400 13px/1 var(--mono);
+  font: 400 15px/1 var(--mono);
 }
 #rail button:hover {
   color: #fff;
@@ -516,7 +499,7 @@ h1 {
 #dial > p {
   position: absolute;
   top: 20px;
-  font: 400 13px/1.5 var(--mono);
+  font: 400 15px/1.5 var(--mono);
   text-transform: uppercase;
   color: #d5d8de;
 }
@@ -538,6 +521,24 @@ body:not([data-full]) #now {
   transform: none;
   width: 24%;
 }
+#now img {
+  display: none;
+}
+body:not([data-full]) #now img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  margin-bottom: 14px;
+  padding: 3px;
+  border: 1px solid rgba(233, 235, 239, 0.35);
+  border-radius: 9px;
+}
+@media (max-height: 640px) {
+  body:not([data-full]) #now img {
+    display: none;
+  }
+}
 body:not([data-full]) #now .n {
   display: none;
 }
@@ -556,7 +557,7 @@ body:not([data-full]) #rail {
 }
 body:not([data-full]) #rail button {
   min-height: 44px;
-  font-size: 16px;
+  font-size: 18px;
 }
 
 /* ---------- the archives, in the glass of the device ---------- */
@@ -580,10 +581,10 @@ body:not([data-full]) #rail button {
   min-height: 50px;
   white-space: nowrap;
   color: var(--haze);
-  font: 500 17px/1 var(--sans);
+  font: 500 19px/1 var(--sans);
 }
 #index .tabs i {
-  font: 400 13px/1 var(--mono);
+  font: 400 15px/1 var(--mono);
   margin-left: 7px;
 }
 #index .tabs button:hover {
@@ -628,14 +629,14 @@ body:not([data-full]) #rail button {
   border-top: 1px solid rgba(236, 238, 241, 0.09);
 }
 #ix-main b {
-  font: 500 18px/1.2 var(--sans);
+  font: 500 19px/1.2 var(--sans);
 }
 #ix-main li span {
   color: var(--haze);
   line-height: 1.3;
 }
 #ix-main li i {
-  font: 400 14px/1 var(--mono);
+  font: 400 16px/1 var(--mono);
   color: var(--haze);
   text-align: right;
 }
@@ -687,7 +688,7 @@ body:not([data-full]) #rail button {
 .bio {
   max-width: 62ch;
   margin: 12px 0 22px;
-  font-size: 17px;
+  font-size: 19px;
   color: #d3d6dc;
 }
 dt {
@@ -695,11 +696,11 @@ dt {
 }
 dd {
   margin: 2px 0 0;
-  font: 500 17px/1.3 var(--sans);
+  font: 500 19px/1.3 var(--sans);
 }
 dd span {
   display: block;
-  font: 400 15px/1.4 var(--sans);
+  font: 400 17px/1.4 var(--sans);
   color: var(--haze);
 }
 .links {
@@ -735,7 +736,7 @@ dd span {
   height: 44px;
   padding: 0 19px;
   white-space: nowrap;
-  font: 500 15px/1 var(--sans);
+  font: 500 17px/1 var(--sans);
   border-radius: 9px;
   transition: color 0.3s;
 }
@@ -832,7 +833,7 @@ dd span {
 #page fui-bracket > span {
   display: block;
   padding: 4px 10px;
-  font: 400 13px/1.4 var(--mono);
+  font: 400 15px/1.4 var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--ink);
@@ -926,21 +927,21 @@ dd span {
   border-block: 1px solid var(--fine);
 }
 #sheet dt {
-  font: 400 13px/1.4 var(--mono);
+  font: 400 15px/1.4 var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--soft);
 }
 #sheet dd {
   margin: 3px 0 0;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 500;
 }
 #sheet figure {
   margin: 0;
 }
 #sheet .fig {
-  font: 400 14px/1.5 var(--mono);
+  font: 400 16px/1.5 var(--mono);
   color: var(--soft);
 }
 #sheet .fig b,
@@ -957,7 +958,7 @@ dd span {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 24px;
-  font: 400 14px/1.5 var(--mono);
+  font: 400 16px/1.5 var(--mono);
   color: var(--soft);
 }
 #sheet .figures li {
@@ -978,7 +979,7 @@ dd span {
   margin-bottom: 10px;
 }
 #sheet .story p {
-  font-size: 17px;
+  font-size: 19px;
   line-height: 1.6;
   color: #34373c;
 }
@@ -997,7 +998,7 @@ dd span {
 }
 #sheet .text {
   grid-column: 1;
-  font-size: 17px;
+  font-size: 19px;
   line-height: 1.6;
   color: #34373c;
   max-width: 60ch;
@@ -1081,7 +1082,7 @@ dd span {
 }
 #sheet figcaption {
   margin: 10px 4px 0;
-  font: 400 13px/1.5 var(--mono);
+  font: 400 15px/1.5 var(--mono);
   color: var(--soft);
 }
 #sheet .links {
@@ -1115,7 +1116,7 @@ dd span {
 }
 #sheet nav b {
   display: block;
-  font: 500 clamp(18px, 2vw, 26px) / 1.2 var(--sans);
+  font: 500 clamp(19px, 2vw, 26px) / 1.2 var(--sans);
   color: var(--ink);
 }
 #sheet nav button:hover b {
@@ -1161,12 +1162,7 @@ dd span {
     transform-origin: 50% 0;
     transform: translateY(calc(var(--m, 0) * (14px - max(11vh, 44px)))) scale(calc(1 - 0.42 * var(--m, 0)));
   }
-  #title .meta {
-    display: none;
-  }
-  #swap {
-    height: 44px;
-    border-radius: 22px;
+  #sides {
     transform-origin: 50% 0;
     transform: scale(calc(1 / (1 - 0.42 * var(--m, 0))));
   }
@@ -1222,7 +1218,7 @@ dd span {
   #rail button {
     flex: none;
     padding: 0 9px;
-    font-size: 16px;
+    font-size: 18px;
   }
   #rail i {
     width: auto;
@@ -1242,7 +1238,7 @@ dd span {
   }
   #index .tabs button {
     flex: none;
-    font-size: 16px;
+    font-size: 18px;
   }
   #index .tabs [aria-selected='true']::after {
     bottom: 0;
@@ -1273,7 +1269,7 @@ dd span {
 }
 @media (max-width: 760px) {
   #where {
-    font-size: 14px;
+    font-size: 16px;
   }
   #sheet nav svg {
     display: none;
@@ -1296,7 +1292,7 @@ dd span {
   #sheet .figures {
     grid-template-columns: 1fr 1fr;
     gap: 26px 16px;
-    font-size: 13px;
+    font-size: 15px;
   }
   #sheet .figures b,
   #sheet .fig b {
@@ -1368,17 +1364,11 @@ dd span {
     font-size: 40px;
   }
   #title p {
-    font-size: 17px;
+    font-size: 19px;
     margin-top: 10px;
   }
-  #title .meta {
-    display: none;
-  }
-  #swap {
-    height: 44px;
+  #sides {
     margin-top: 16px;
-    border-radius: 22px;
-    font-size: 14px;
   }
   :root {
     --foot: 8px;

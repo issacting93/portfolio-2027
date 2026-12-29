@@ -113,7 +113,7 @@ const SHEET = {
 const LAYER = [
   () =>
     ring(136, 171, 'url(#f-ink)') + line(171, '#8b8e94', 1.4) + line(136, '#c9cbce', 1.6) + ticks(139.5, 180, 2, '#a9adb5') + ticks(141, 36, 5, '#a9adb5', 0.05) +
-    lettering('CORE 01 / ISSAC TING / NYC 2026', 160, -62, 6) + lettering('ROTATE  0.5 DEG  SIX STATIONS', 152.5, -61, 4.4) + lettering('DIAL RING', 161, 18, 4.6) + lettering('KEEP CLEAR OF ROTOR', 158, 66, 4.4) + lettering('PRODUCT DESIGN', 159, 108, 4.4) + lettering('PRODUCT  SYSTEMS  RESEARCH  MAKING', 159, 206, 4.4) +
+    lettering('CORE 01 / ISSAC TING', 160, -62, 6) + lettering('ROTATE  0.5 DEG  SIX STATIONS', 152.5, -61, 4.4) + lettering('DIAL RING', 161, 18, 4.6) + lettering('KEEP CLEAR OF ROTOR', 158, 66, 4.4) + lettering('PRODUCT DESIGN', 159, 108, 4.4) + lettering('PRODUCT  SYSTEMS  RESEARCH  MAKING', 159, 206, 4.4) +
     `<path d="${arc(152, 152, 208)}" fill="none" stroke="#a9adb5" stroke-width=".7"/>${seq(12, (i) => `<g transform="rotate(${i * 30})" style="stroke:${i ? '#d3d5d8' : '#ffa03c'}"><path d="M0-${i ? 159 : 162}V-143" stroke-width="2"/><circle cy="-143" r="1.200" stroke-width="2"/></g>`)}` +
     ring(86, 103, 'rgba(185,190,199,.28)') + line(86, '#8f939b', 0.8) + line(103, '#a7abb3', 0.8) + [35, 145, 215, 325].map((a) => { const [x, y] = pt(99, a * D); return `<circle cx="${x}" cy="${y}" r="15" fill="rgba(185,190,199,.22)" stroke="#8f939b" stroke-width=".7"/>${screw(x, y)}`; }).join(''),
   () =>

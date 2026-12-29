@@ -121,7 +121,7 @@ export async function mount({ R, scene, cam, title, held: hold }) {
   };
   function goal() {
     // which part of the picture to frame: [centre x, centre y, width, height], in its pixels
-    const [x, y, w, h] = dock ? [674, 437, 980, 530] : low ? (V.read ? [740, 457, 10, 352] : beside()) : V.read ? [672, 481, 890, 486] : [672, 378, 1160, 756],
+    const [x, y, w, h] = dock ? [674, 437, 980, 530] : low ? (V.read ? [740, 457, 10, 352] : beside()) : V.read ? [672, 481, 890, 486] : [672, 383, 1060, 700],
       a = W / H,
       d = Math.max(h, w / a) / 200 / Math.tan(10 * D),
       p = U(x, y),

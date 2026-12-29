@@ -3,7 +3,7 @@ const PAPER = 'https://arxiv.org/abs/2611.26843';
 
 export const ABOUT = {
   title: 'Making AI behaviour easier to read and steer',
-  text: 'I build and study interfaces that make AI behaviour more controllable, interpretable and aligned with what people intend. My work pairs large-scale analysis of human and AI conversation with interactive systems that expose its context.',
+  text: 'I build and study interfaces that make AI behaviour more controllable, interpretable and aligned with what people intend.',
   path: [
     ['Sept 2025 to now', 'NYU Tandon, COPHEE Lab', 'Graduate Researcher, advised by Prof. Vedant Das Swain'],
     ['2021 to 2025', 'GovTech Singapore', 'Senior UX Designer, led research for CC4'],
@@ -82,21 +82,21 @@ export const RECORDS = [
     when: 'Nov 2026',
     head: 'arXiv:2611.26843 · cs.HC (Nov 2026)',
     title: 'AROMA: Role Theory for AI Support',
-    stat: '99,872 segments // 7,515 conversations // 13 datasets',
-    points: ['8 role states (4 orientations × 2 support types)', 'Role switching: 62% human vs 36% AI', 'Markov steering: 70–85% lower divergence'],
+    points: ['8 roles across 2 support types', 'Role switches: 62% human, 36% AI', 'Steering cuts divergence by 70–85%'],
     fig: 'net',
-    scope: { a: 'CH1 HUMAN // 62%', b: 'CH2 AI // 36%', foot: 'SIGNAL // ROLE SWITCHES PER TURN', sw: [0.62, 0.36], amp: [1, 1] },
+    scope: { a: 'CH1 HUMAN // 62%', b: 'CH2 AI // 36%', foot: 'ROLE SWITCHES PER TURN', sw: [0.62, 0.36], amp: [1, 1] },
     audio: { h: 'How supporters move between roles', p: ['Press a role to see what a human supporter tends to do next.'], fig: 'net' },
-    data: { h: 'AI supporters stay in one role and rarely reflect back', charts: ['switch', 'odds'] },
+    data: {
+      h: 'AI supporters stay in one role and rarely reflect back',
+      charts: ['switch', 'odds'],
+      small: '99,872 segments, 7,515 conversations. Bars across dots: 95% interval.',
+    },
     synthesis: {
       h: 'Steering by role brings AI closer to people',
-      p: [
-        'Before each turn, the model is told which role to take, drawn from how human supporters move between roles.',
-        'Tested on simulated conversations. Its effect on real people is future work.',
-      ],
+      p: ['Before each turn, the model is told which role to take, drawn from how people move between roles.', 'Tested in simulation only.'],
       charts: ['steer'],
       links: [['Read the paper', PAPER]],
-      small: 'Issac Ting, Ethan Pan, Koustuv Saha, Hua Shen, Kevin Chow, Vedant Das Swain. CHI 2027.',
+      small: 'CHI 2027, with five co-authors',
     },
   },
   {
@@ -106,10 +106,9 @@ export const RECORDS = [
     when: '2021 to 2025',
     head: 'GovTech Singapore · 2021 to 2025',
     title: 'When coaches don’t trust the AI',
-    stat: '50,000+ job seekers // 219 participants // 5 surveys',
     points: ['Led research for the CC4 coaching platform', 'Found the interaction was at fault, not the model', 'Rebuilt it around the coach’s own judgement'],
     fig: 'cc4',
-    scope: { a: 'CH1 BEFORE // 56.8%', b: 'CH2 AFTER // 70.0%', foot: 'SIGNAL // FEATURE SATISFACTION', sw: [0.5, 0.5], amp: [0.568, 0.7] },
+    scope: { a: 'CH1 BEFORE // 56.8%', b: 'CH2 AFTER // 70.0%', foot: 'FEATURE SATISFACTION', sw: [0.5, 0.5], amp: [0.568, 0.7] },
     audio: {
       h: 'The model wasn’t the problem',
       p: [
@@ -122,10 +121,11 @@ export const RECORDS = [
       h: 'Satisfaction recovered once coaches could question the AI',
       charts: ['recover'],
       stats: [
-        ['27 → 10 min', 'research per client'],
+        ['27 → 10 min', 'research time'],
         ['94.4%', 'usability rating'],
         ['83.4%', 'effectiveness rating'],
       ],
+      small: '5 surveys with 219 participants. The platform serves 50,000+ job seekers.',
     },
     synthesis: {
       h: 'Give people the material, not the answer',
@@ -142,10 +142,9 @@ export const RECORDS = [
     when: 'Svelte, D3.js',
     head: 'Open source · Svelte and D3.js',
     title: 'Research Tool Library',
-    stat: 'Conversation analysis // annotation workflows',
     points: ['Components for studying human and AI conversation', 'Made to be combined into research dashboards'],
     fig: 'rtl',
-    scope: { a: 'CH1 TRANSCRIPT', b: 'CH2 CODES', foot: 'NO SIGNAL // TOOL', sw: [0.5, 0.5], amp: [0.12, 0.12] },
+    scope: { a: 'CH1 TRANSCRIPT', b: 'CH2 CODES', foot: 'NO SIGNAL: TOOL', sw: [0.5, 0.5], amp: [0.12, 0.12] },
     audio: {
       h: 'Tools for reading conversations closely',
       p: [
@@ -180,13 +179,12 @@ export const RECORDS = [
     id: 'crafts',
     name: 'Endangered Crafts & Skills',
     kind: 'Independent work',
-    when: 'Interactive index',
+    when: 'Index',
     head: 'Independent work · Interactive index',
     title: 'Endangered Crafts & Skills',
-    stat: 'Data aggregation // heritage preservation',
     points: ['One index of crafts and skills at risk of vanishing', 'Drawn from national and UNESCO registers'],
     fig: 'crafts',
-    scope: { a: 'CH1 CRAFTS', b: 'CH2 REGISTERS', foot: 'NO SIGNAL // INDEX', sw: [0.5, 0.5], amp: [0.12, 0.12] },
+    scope: { a: 'CH1 CRAFTS', b: 'CH2 REGISTERS', foot: 'NO SIGNAL: INDEX', sw: [0.5, 0.5], amp: [0.12, 0.12] },
     audio: {
       h: 'Threatened crafts, in one place',
       p: [

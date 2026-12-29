@@ -1002,7 +1002,221 @@ figure b {
   margin: 0 auto;
 }
 
-/* the names in the two-bar chart are long */
+/* ---------- text sizes: nothing on the display under 12, and the page zooms it by 1.1 to 1.4 ---------- */
+#scope {
+  font-size: 12px;
+}
+#foot {
+  font-size: 11.5px;
+  top: 119px;
+}
+#ch1 {
+  top: 19px;
+}
+#ch2 {
+  top: 66px;
+}
+#scope b {
+  left: 198px;
+  width: 62px;
+  font-size: 11px;
+  top: 141px;
+}
+#scope em {
+  font-size: 11px;
+  left: 5px;
+}
+#main {
+  font-size: 14px;
+  line-height: 1.42;
+}
+#main > header {
+  font-size: 20px;
+}
+.body {
+  padding-top: 12px;
+}
+#main h2 {
+  font-size: 20px;
+  margin-bottom: 7px;
+}
+.cover {
+  grid-template-columns: minmax(0, 1fr) 226px;
+  gap: 8px;
+}
+.cover .points {
+  font-size: 14.5px;
+  margin-top: 8px;
+}
+.cover .points li {
+  line-height: 22px;
+}
+.cover .points li::before {
+  top: 9px;
+}
+.cover h2 {
+  line-height: 1.14 !important;
+  margin-bottom: 6px !important;
+}
+.wide {
+  grid-template-columns: minmax(0, 1fr) 278px;
+  gap: 8px;
+}
+.even {
+  grid-template-columns: minmax(0, 1fr) 230px;
+  gap: 14px;
+}
+.net text {
+  font-size: 12px;
+}
+.cover .net text {
+  font-size: 13.5px;
+}
+.cap {
+  font-size: 12.5px;
+  margin-bottom: 6px;
+}
+.tabs button {
+  height: 28px;
+  padding: 0 8px;
+  font-size: 12.5px;
+}
+.run {
+  height: 28px;
+  font-size: 13px;
+}
+.links > * {
+  height: 30px;
+  font-size: 13.5px;
+}
+.now b {
+  font-size: 16px;
+}
+.small,
+.note {
+  font-size: 12px;
+  margin-top: 7px !important;
+}
+figcaption {
+  font-size: 13.5px;
+  margin-bottom: 7px;
+}
+figcaption small,
+.key,
+.legend {
+  font-size: 12px;
+}
+.bars li,
+.odds li,
+.pair li {
+  font-size: 13px;
+}
+.bars li {
+  grid-template-columns: 114px 1fr 36px;
+}
+.odds li {
+  grid-template-columns: 76px 1fr 42px;
+}
+.pair li {
+  grid-template-columns: 92px 1fr 46px;
+}
+.key {
+  margin: 0 50px 0 84px;
+}
+.stats dt {
+  font-size: 13.5px;
+}
+.stats dd {
+  font-size: 21px;
+}
+.stats .wrap {
+  height: auto;
+}
+.list button {
+  grid-template-columns: 1fr 166px 98px;
+  height: 33px;
+}
+.list b {
+  font-size: 16px;
+}
+.list span,
+.list em {
+  font-size: 13px;
+}
+.cols li {
+  font-size: 15px;
+}
+#tape text {
+  font-size: 12px;
+}
+.about dl div {
+  grid-template-columns: 122px 1fr;
+}
+.count {
+  font-size: 13.5px;
+}
+.count b {
+  font-size: 17px;
+}
+#back,
+#case,
+#tip {
+  font-size: 16px;
+}
+.dock #main {
+  font-size: 16px;
+}
+.dock #main > header {
+  font-size: 17px;
+}
+.dock figcaption,
+.dock .bars li,
+.dock .odds li,
+.dock .pair li,
+.dock .stats dt,
+.dock .tabs button,
+.dock .run,
+.dock .count,
+.dock .list span,
+.dock .list em {
+  font-size: 15px;
+}
+.dock .small,
+.dock .note,
+.dock .legend,
+.dock .key,
+.dock figcaption small,
+.dock .cap,
+.dock #tip {
+  font-size: 14px;
+}
+.dock .list b {
+  font-size: 17px;
+}
+.dock .net text {
+  font-size: 12.5px;
+}
+.dock #tape svg {
+  min-width: 560px;
+}
+.dock #tape text {
+  font-size: 13px;
+}
+.dock .about dl div {
+  grid-template-columns: 1fr;
+}
+.dock .bars li {
+  grid-template-columns: 128px 1fr 44px;
+}
+.dock .odds li {
+  grid-template-columns: 92px 1fr 50px;
+}
 .dock .pair li {
-  grid-template-columns: 108px 1fr 48px;
+  grid-template-columns: 112px 1fr 52px;
+}
+.dock .key {
+  margin: 0 58px 0 100px;
+}
+.dock #keys button {
+  font-size: 13px;
 }

@@ -362,7 +362,6 @@ export function build() {
     x.font = `500 11px ${SANS}`;
     x.fillStyle = '#6a6e74';
     x.letterSpacing = '.2px';
-    x.fillText('MOD-UNIT // HCI FIELD RECORDING // LOT 210201-02-05112', 672, 650.5);
   });
   // ---------- Index plate ----------
   const plate = group(shell),
@@ -702,9 +701,9 @@ export function build() {
       [x - 50, 592, x + 50, 612],
       0.404,
       (c) => {
-        c.font = `500 11.8px ${SANS}`;
+        c.font = `500 13.5px ${SANS}`;
         c.fillStyle = '#2b2d31';
-        c.fillText(name.toUpperCase(), x, 606.2);
+        c.fillText(name.toUpperCase(), x, 606.9);
       },
       8,
     );
