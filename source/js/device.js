@@ -6,6 +6,7 @@ import { pieces } from './burst.js';
 import { orbMaterial } from './dial.js';
 import { TAU, D, pol, mix, metal, group, mesh, many, round, turned, post, poly, circ, arcPts, bead, teeth, print, clamp } from './kit.js';
 
+import { drawLinework } from './linework.js';
 export const U = (x, y) => [(x - 672) / 100, (480 - y) / 100];
 const P = (l) => l.map(([x, y]) => U(x, y)), px = (n) => n / 100;
 
@@ -55,27 +56,13 @@ const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.w
 export const MONO = '"JetBrains Mono", ui-monospace, Menlo, monospace';
 const W0 = 304, H0 = 284, W1 = 1046, H1 = 672, K = 4;
 function screen(draw) { return canvas((W1 - W0) * K, (H1 - H0) * K, (x) => { x.scale(K, K); x.translate(-W0, -H0); x.lineCap = x.lineJoin = 'round'; draw(x); }); }
-const TRACES = [[[330, 414], [348, 396], [348, 372], [372, 352], [398, 352]], [[354, 560], [354, 392], [368, 376], [400, 376]], [[360, 560], [360, 398], [372, 382], [396, 382]], [[372, 372], [372, 330], [384, 334], [408, 334]], [[378, 366], [378, 346], [388, 340], [412, 340]],
-  [[508, 330], [542, 330]], [[512, 322], [512, 322]], [[985, 372], [966, 372]], [[985, 378], [972, 378]], [[985, 372], [1002, 372], [1014, 384], [1014, 402]], [[985, 378], [998, 378], [1008, 388], [1008, 402]], [[832, 582], [850, 600], [896, 600]], [[826, 590], [844, 608], [896, 608]], [[820, 640], [850, 612], [890, 612]], [[345, 560], [345, 590], [385, 590]], [[520, 640], [470, 590], [420, 590]], [[915, 330], [915, 300]], [[960, 300], [960, 402]]];
-const DOTS = [[354, 350], [408, 334], [412, 340], [508, 330], [542, 330], [542, 322], [364, 372], [385, 590], [420, 590], [520, 640], [832, 582], [820, 640]];
 const board = () => screen((x) => {
   const g = x.createLinearGradient(W0, 0, W1, 0); g.addColorStop(0, '#24262c'); g.addColorStop(.28, '#2c2e35'); g.addColorStop(.6, '#50535c'); g.addColorStop(1, '#62656e'); x.fillStyle = g; x.fillRect(W0, H0, W1 - W0, H1 - H0);
   x.fillStyle = '#0c0d10'; x.globalAlpha = .4; x.fillRect(W0, 620, W1 - W0, 60); x.globalAlpha = 1;
-  const line = (l, w, c, dy = 0) => { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); l.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](a, b + dy)); x.stroke(); };
-  for (const t of TRACES) { line(t, 2.6, 'rgba(0,0,0,.5)', .8); line(t, 1.5, '#71757f'); line(t, .5, '#a9adb6', -.3); }
-  for (const [a, b] of DOTS) { x.fillStyle = '#0b0c0f'; x.beginPath(); x.arc(a, b, 3.6, 0, TAU); x.fill(); x.strokeStyle = '#a3a7b0'; x.lineWidth = 1.2; x.stroke(); }
   x.fillStyle = 'rgba(190,195,205,.55)'; x.font = `5px ${MONO}`; ['IZ-26', 'R 04'].forEach((s, i) => x.fillText(s, 950, 368 + i * 9)); x.fillText('CORE BUS A', 325, 612); x.fillText('CORE BUS B', 325, 620);
   for (let i = 0; i < 15; i++) x.fillRect(1026, 500 + i * 6, i % 5 ? 3 : 6, .6);
 });
-const etched = () => screen((x) => {
-  x.strokeStyle = 'rgba(232,235,240,.62)'; x.lineWidth = .8; const c = [672, 480];
-  for (const r of [227, 294]) { x.beginPath(); x.arc(...c, r, 0, TAU); x.save(); x.stroke(); x.restore(); }
-  const seg = (a, b, d, e) => { x.beginPath(); x.moveTo(a, b); x.lineTo(d, e); x.stroke(); };
-  for (const s of [-1, 1]) { const f = (v) => 672 + s * v, bow = (r, w) => { const m = s > 0 ? 0 : Math.PI; x.beginPath(); x.arc(...c, r, m - w * D, m + w * D); x.stroke(); }; seg(f(200), 480, f(324), 480); bow(262, 9); bow(312, 7.4); for (const k of [-1, 1]) { seg(f(236), 480 + k * 42, f(304), 480 + k * 34); }
-    x.beginPath(); x.arc(f(227), 480, 3, 0, TAU); x.stroke(); x.beginPath(); x.arc(f(227), 480, 1, 0, TAU); x.fillStyle = '#fff'; x.fill();
-    for (const [a, r] of [[57, 294], [123, 294], [40, 227], [140, 227]]) { const p = pol(1, a * D), n = r === 294 ? 18 : 5; seg(f(p[0] * (r - n)), 480 - p[1] * (r - n), f(p[0] * (r + n)), 480 - p[1] * (r + n)); } }
-  seg(672, 640, 672, 672);
-});
+const etched = () => screen((x) => { x.translate(672, 480); drawLinework(x); });
 
 // ---------- the core, in five layers that slide apart ----------
 function knurl(r, l, bump) { const g = new THREE.CylinderGeometry(px(r), px(r), px(l), 72, 1), c = new THREE.CylinderGeometry(px(r - 2), px(r), px(1.6), 72).translate(0, px(l / 2 + .8), 0), d = c.clone().rotateX(Math.PI); return [g, c, d]; }

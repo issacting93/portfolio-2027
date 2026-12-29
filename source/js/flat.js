@@ -3,6 +3,7 @@
 // The idea and much of the drawing come from Zac's flat version of the live device page. x and y are the pixels of Zac's picture, from the
 // middle of the core. Each part is a flat sheet that stands at its own depth, so the device still turns a little and comes apart.
 import { TAU, D, clamp, mix, ease } from './kit.js';
+import { lineworkSVG } from './linework.js';
 
 const pt = (r, a) => [+(Math.sin(a) * r).toFixed(2), +(-Math.cos(a) * r).toFixed(2)],
   seq = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join(''),
@@ -83,8 +84,7 @@ const SHEET = {
   board: `<path d="${WINDOW}" fill="url(#f-board)" stroke="#22242a" stroke-width="14"/>`,
   // everything that lies on the board
   works:
-    '<g clip-path="url(#f-win)"><g fill="none" stroke="rgba(232,235,240,.34)" stroke-width=".8"><circle r="227"/><circle r="294"/><path d="M200 0H324M-200 0H-324M236-42L304-34M236 42L304 34M-236-42L-304-34M-236 42L-304 34"/><circle cx="227" r="3"/><circle cx="-227" r="3"/></g>' +
-    pic('<g fill="none" stroke="#7b7f89" stroke-width="1.300"><path d="M330 414L348 396V372L372 352H398M354 560V392L368 376H400M345 560V590H385M520 640L470 590H420M832 582L850 600H896M985 372H1002L1014 384V402"/></g>') +
+    '<g clip-path="url(#f-win)"><g opacity=".6">' + lineworkSVG() + '</g>' +
     '<circle r="172" fill="#0b0c0f"/>' +
     [-90, 90].map((m) => `<path d="${arc(182.5, m - 40, m + 40)}" fill="none" stroke="rgba(205,209,214,.62)" stroke-width="20"/>${[-31, 31].map((a) => screw(...pt(182.8, (m + a) * D), 6, 1)).join('')}${[-10, 0, 10].map((a) => `<rect x="-3.500" y="-193" width="7" height="20" transform="rotate(${m + a})" fill="${a ? '#d4d5d6' : '#dcdddf'}"/>`).join('')}`).join('') +
     [39, 141].map((a) => `<g transform="translate(${pt(180, a * D)}) rotate(${a})">${spool}</g>`).join('') +
