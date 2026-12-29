@@ -189,7 +189,7 @@ export const STUDIES = {
 
   STP: {
     facts: [['Time', '3 months'], ['Team', 'With a design director and a product director']],
-    figures: [['250K', 'sign-ups in three months'], ['97%', 'finished onboarding'], ['200', 'people surveyed']],
+    figures: [['97%', 'finished onboarding'], ['200', 'people surveyed']],
     sections: [
       {
         h: 'Walk, and get mobile data',
@@ -220,7 +220,7 @@ export const STUDIES = {
       },
       {
         h: 'Results',
-        p: ['250,000 people signed up in the first three months, and 97% of those who started onboarding finished it. I still use what I learned from the weight scale: an interaction has to earn its place.'],
+        p: ['97% of those who started onboarding finished it. I still use what I learned from the weight scale: an interaction has to earn its place.'],
       },
     ],
   },
@@ -297,11 +297,15 @@ export const STUDIES = {
         h: 'Clips and stacks',
         p: ['You can cut out a paragraph, add a note, and put it on a stack with others. When you send a clip to a friend, it leads them to the whole article.'],
       },
+      {
+        h: 'Where it got to',
+        p: ['The Reading Room stayed a concept, taken as far as a prototype.'],
+      },
     ],
   },
 
   REL: {
-    facts: [['Made of', '3D print, servo motors, OLED, camera']],
+    facts: [['Made of', '3D print, servo motors, OLED, camera'], ['Shown at', 'IDM Summer Showcase, 2026'], ['Shortlisted', 'Design X Edge']],
     sections: [
       {
         h: 'Old myths in new machines',
@@ -471,13 +475,4 @@ export const STUDIES = {
     ],
   },
 
-  HUD: {
-    sections: [
-      {
-        h: 'City and community, on one page',
-        p: ['In an emergency, city staff and residents often know different things. The playbook gives them a set of questions to work through together. The city speaks first, the community answers, and someone reads both back. Where the two accounts differ, they mark it, and that is where the plan changes.'],
-        pics: [['hud-mat', 'The digital version, filled in with a made-up example.', 'Two columns of answers, city and community, with a mark where they differ']],
-      },
-    ],
-  },
 };

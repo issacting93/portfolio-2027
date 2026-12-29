@@ -122,7 +122,7 @@ export const RECORDS = [
       h: 'Satisfaction recovered once coaches could question the AI',
       charts: ['recover'],
       stats: [
-        ['27 → 10 min', 'research time per client'],
+        ['27 → 10 min', 'research per client'],
         ['94.4%', 'usability rating'],
         ['83.4%', 'effectiveness rating'],
       ],
@@ -177,35 +177,6 @@ export const RECORDS = [
     },
   },
   {
-    id: 'spectrum',
-    name: 'Spectrum',
-    kind: 'Independent work',
-    when: 'Prototype',
-    head: 'Spectrum · Prototype',
-    title: 'Spectrum: Making requests without speech',
-    stat: 'Augmentative communication // adaptive interface',
-    points: ['For non-verbal people at service counters', 'Requests built from ready-made blocks'],
-    fig: 'spectrum',
-    scope: { a: 'CH1 CLIENT', b: 'CH2 COUNTER', foot: 'NO SIGNAL // PROTOTYPE', sw: [0.5, 0.5], amp: [0.12, 0.12] },
-    audio: {
-      h: 'Asking for something exact, without speech',
-      p: [
-        'At a government counter, a non-verbal person has to make an exact request to someone who may not know how to help.',
-        'Formative research with service staff and accessibility specialists shaped how Spectrum works.',
-      ],
-      fig: 'spectrum',
-    },
-    data: {
-      h: 'Two parts working together',
-      rows: [
-        ['Structured intent', 'People build a precise request from set blocks of meaning'],
-        ['Adaptive interface', 'The screen rearranges itself for the service and the conversation so far'],
-      ],
-      p: ['Methods: formative research, interaction design, adaptive UI.'],
-    },
-    synthesis: { h: 'A working prototype', p: ['It is open to try.'], links: [['Open the prototype', 'https://spectrum-puce-alpha.vercel.app/']] },
-  },
-  {
     id: 'crafts',
     name: 'Endangered Crafts & Skills',
     kind: 'Independent work',
@@ -242,6 +213,5 @@ export const RECORDS = [
 export const FIGS = {
   cc4: 'The Industry Occupation Insights dashboard',
   rtl: 'The AROMA annotation tool, built with the library',
-  spectrum: 'The Spectrum prototype with a list of ready-made requests',
   crafts: 'A dark map of crafts drawn as linked points',
 };

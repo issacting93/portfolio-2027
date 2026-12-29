@@ -131,7 +131,7 @@ async function run(job) {
           ok('escape steps back', !(await S()).read);
         }
         await hit('jog');
-        ok('dial', (await S()).rec === 4);
+        ok('dial, round to the first again', (await S()).rec === 0);
         await hit('button');
         s = await S();
         ok('red button', s.play === 'rec' || s.turns > 1, s);

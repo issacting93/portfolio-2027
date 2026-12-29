@@ -1001,3 +1001,8 @@ figure b {
   max-width: 340px;
   margin: 0 auto;
 }
+
+/* the names in the two-bar chart are long */
+.dock .pair li {
+  grid-template-columns: 108px 1fr 48px;
+}
