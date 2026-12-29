@@ -929,7 +929,7 @@ dd span {
 #sheet .fig b,
 #sheet .figures b {
   display: block;
-  font: 900 clamp(44px, 4.8vw, 64px) / 1 'Doto', var(--mono);
+  font: 900 clamp(34px, 3.5vw, 52px) / 1 'Doto', var(--mono);
   font-variation-settings: 'ROND' 100;
   letter-spacing: -0.05em;
   color: var(--ink);
@@ -969,9 +969,8 @@ dd span {
 /* a part with one picture sets the words beside it, the picture on alternate sides */
 #sheet .part {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  grid-template-rows: auto 1fr;
-  gap: 16px 56px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
   margin-top: 20px;
 }
 #sheet .part h2 {
@@ -980,37 +979,10 @@ dd span {
   text-wrap: balance;
 }
 #sheet .text {
-  grid-column: 1;
   font-size: 19px;
   line-height: 1.6;
   color: #34373c;
   max-width: 60ch;
-}
-#sheet .part:not(.one) h2 {
-  grid-row: span 2;
-}
-#sheet .part:not(.one) .text {
-  grid-column: 2;
-  grid-row: span 2;
-}
-#sheet .part:not(.one) {
-  grid-template-rows: auto;
-}
-#sheet .part.one .pics {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  margin: 0;
-  align-content: start;
-}
-#sheet .part.one.flip {
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-}
-#sheet .part.one.flip > h2,
-#sheet .part.one.flip > .text {
-  grid-column: 2;
-}
-#sheet .part.one.flip .pics {
-  grid-column: 1;
 }
 #sheet .text p + p,
 #sheet .text ul {
@@ -1278,19 +1250,36 @@ dd span {
     font-size: 34px;
   }
 }
-@media (max-width: 900px) {
-  #sheet .part,
-  #sheet .part.one.flip {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
-    gap: 14px;
+/* side by side, only where there is room for it */
+@media (min-width: 901px) {
+  #sheet .part {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 16px 56px;
   }
-  #sheet .part > *,
-  #sheet .part.one > *,
-  #sheet .part:not(.one) > *,
-  #sheet .part.one.flip > * {
+  #sheet .part:not(.one) .text {
+    grid-column: 2;
+  }
+  #sheet .part.one {
+    grid-template-rows: auto 1fr;
+  }
+  #sheet .part.one > .text {
     grid-column: 1;
-    grid-row: auto;
+  }
+  #sheet .part.one .pics {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin: 0;
+    align-content: start;
+  }
+  #sheet .part.one.flip {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+  #sheet .part.one.flip > h2,
+  #sheet .part.one.flip > .text {
+    grid-column: 2;
+  }
+  #sheet .part.one.flip .pics {
+    grid-column: 1;
   }
 }
 @media (max-width: 760px), (max-width: 1100px) and (orientation: portrait) {
