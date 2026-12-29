@@ -713,13 +713,13 @@ dd span {
 }
 
 /* ---------- a project ---------- */
-/* black ground, white text; the only colour is in the pictures */
+/* off-white ground, white blocks, black text; the only colour is in the pictures */
 #page {
-  --paper: #0b0c0e;
-  --ink: #f4f5f6;
-  --soft: #9da1a9;
-  --text: #cdd0d5;
-  color-scheme: dark;
+  --paper: #f5f5f3;
+  --white: #fff;
+  --ink: #0c0d0e;
+  --soft: #5b5e62;
+  --text: #1d1f21;
   position: fixed;
   inset: 0;
   z-index: 10;
@@ -740,8 +740,7 @@ dd span {
 #page {
   --sans: var(--mono); /* one typeface on these pages, monospaced */
   font-family: var(--mono);
-  --rule: #33363c;
-  --signal: #f4f5f6;
+  --rule: #d6d6d2;
   --accent: var(--ink);
   --cell: clamp(24px, 2.6vw, 40px);
   --side: 0px;
@@ -761,7 +760,7 @@ dd span {
   gap: 20px;
   height: 68px;
   padding: 0 var(--cell);
-  background: var(--paper);
+  background: var(--white);
   border-bottom: 1px solid var(--rule);
 }
 #page header .btn {
@@ -802,7 +801,7 @@ dd span {
   position: relative;
   height: min(56vh, 100vw);
   overflow: hidden;
-  background: var(--ground, radial-gradient(circle, #3c4047 1px, transparent 1.4px) center / 20px 20px);
+  background: var(--ground, radial-gradient(circle, #bcbdb9 1px, transparent 1.4px) center / 20px 20px);
   border-bottom: 1px solid var(--rule);
 }
 #sheet .shot :is(img, video) {
@@ -871,12 +870,13 @@ dd span {
   margin: 0;
   padding: 0;
   display: grid;
-  background: var(--signal);
-  color: #0b0c0e;
+  background: var(--white);
+  color: var(--ink);
+  border-block: 1px solid var(--rule);
 }
 #sheet .figures li {
   padding: 20px var(--cell) 22px;
-  border-top: 1px solid rgba(11, 12, 14, 0.24);
+  border-top: 1px solid var(--rule);
   font: 400 15px/1.45 var(--mono);
 }
 #sheet .figures b {
@@ -891,6 +891,8 @@ dd span {
   border-top: 1px solid var(--rule);
 }
 #sheet .figures + .part,
+#sheet .figures + .story,
+#sheet .figures li:first-child,
 #sheet .figures + .story section:first-child {
   border-top: 0;
 }
@@ -965,7 +967,7 @@ dd span {
   width: 100%;
   height: auto;
   background: #fbfbfb;
-  outline: 1px solid rgba(255, 255, 255, 0.12);
+  outline: 1px solid rgba(12, 13, 14, 0.12);
   outline-offset: -1px;
 }
 #sheet figcaption {
@@ -1070,7 +1072,7 @@ dd span {
     border-top: 0;
   }
   #sheet .figures li + li {
-    border-left: 1px solid rgba(11, 12, 14, 0.24);
+    border-left: 1px solid var(--rule);
   }
   #sheet .part {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
@@ -1118,6 +1120,7 @@ dd span {
   }
   #sheet .side {
     display: block;
+    background: var(--white);
     border-right: 1px solid var(--rule);
   }
   #sheet .side nav {
@@ -1153,7 +1156,7 @@ dd span {
   #sheet .side [aria-current] {
     color: var(--ink);
     font-weight: 500;
-    box-shadow: inset 3px 0 var(--signal);
+    box-shadow: inset 3px 0 var(--ink);
   }
 }
 @media (max-width: 760px) {
