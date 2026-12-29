@@ -164,7 +164,8 @@ export const KINDS = [
     accent: '#ffa188',
     records: [
       {
-        code: 'ARO', left: true,
+        code: 'ARO',
+        ground: '#fff',
         title: 'AROMA',
         org: 'NYU Tandon · COPHEE Lab',
         year: '2026',
@@ -179,7 +180,8 @@ export const KINDS = [
         link: 'Read the paper',
       },
       {
-        code: 'SYM', left: true,
+        code: 'SYM',
+        left: true,
         img: 'sym',
         title: 'Symbiotic',
         org: 'NYU Tandon · MSc thesis',
@@ -298,7 +300,8 @@ export const KINDS = [
         link: 'See the slides',
       },
       {
-        code: 'HDR', left: true,
+        code: 'HDR',
+        ground: '#fff',
         img: 'hdr',
         title: 'Happy Data Reader',
         org: 'Prototype',

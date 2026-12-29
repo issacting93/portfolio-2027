@@ -324,17 +324,20 @@ const shot = ([f, cap, alt]) => {
     size = `width="${w}" height="${h}"`;
   return `<figure class="${w / h < 1.05 ? 'tall' : ''}">${film ? `<video src="media/study/${f}.mp4" poster="media/study/${f}.jpg" ${size} muted loop playsinline preload="none" ${calm ? 'controls' : ''} aria-label="${esc(alt)}"></video>` : `<img src="media/study/${f}.webp" ${size} loading="lazy" alt="${esc(alt)}">`}<figcaption>${esc(cap)}</figcaption></figure>`;
 };
-const part = (s, n, all) => `<section class="part${s.pics?.length === 1 ? ` one${all.slice(0, n).filter((p) => p.pics?.length === 1).length % 2 ? ' flip' : ''}` : ''}"><h2>${esc(s.h)}</h2><div class="text">${s.p.map((t) => `<p>${say(t)}</p>`).join('')}${s.list ? `<ul>${s.list.map(([a, b]) => `<li><b>${esc(a)}</b> ${esc(b)}</li>`).join('')}</ul>` : ''}</div>${s.pics ? `<div class="pics${s.pics.length === 3 ? ' three' : ''}">${s.pics.map(shot).join('')}</div>` : ''}</section>`;
+const no = (n) => String(n).padStart(2, '0');
+const part = (s, n) => `<section class="part${s.pics?.length === 1 ? ' one' : ''}"><h2><i>${no(n + 1)}</i>${esc(s.h)}</h2><div class="text">${s.p.map((t) => `<p>${say(t)}</p>`).join('')}${s.list ? `<ul>${s.list.map(([a, b]) => `<li><b>${esc(a)}</b> ${esc(b)}</li>`).join('')}</ul>` : ''}</div>${s.pics ? `<div class="pics${s.pics.length === 3 ? ' three' : ''}">${s.pics.map(shot).join('')}</div>` : ''}</section>`;
 // films run only while they are in view
 const seen = new IntersectionObserver((all) => all.forEach(({ target: v, isIntersecting: on }) => (on ? v.play().catch(() => {}) : v.pause())), { root: $('#page'), threshold: 0.25 });
-// the header, after Nothing's product pages: one picture from edge to edge that breaks up into dots, then the name in dot matrix
-const DOTS = (() => {
-  const c = 12, n = 26; // cell and rows; the dots grow until they close up
-  const row = (y, x, k) => `<circle cx='${x}' cy='${y}' r='${(Math.pow(k, 1.25) * c * 0.74).toFixed(2)}'/>`;
-  const s = Array.from({ length: n }, (_, i) => { const k = (i + 0.5) / n, y = (i + 0.5) * c; return i % 2 ? row(y, 0, k) + row(y, c, k) : row(y, c / 2, k); }).join('');
-  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${c}' height='${n * c}' fill='#0b0c0e'>${s}</svg>`)}")`;
-})();
-$('#page').style.setProperty('--dots', DOTS);
+/** The side column marks the part being read, and a press goes to it. */
+const reading = () => {
+  const n = Math.max(0, $$('#sheet .part').findLastIndex((e) => e.getBoundingClientRect().top < innerHeight * 0.4));
+  $$('#sheet [data-part]').forEach((b, i) => (i === n ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
+};
+page.addEventListener('scroll', reading, { passive: true });
+page.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-part]');
+  if (b) $$('#sheet .part')[b.dataset.part].scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
+});
 function fillPage(r) {
   const all = SETS[A.page.set].records,
     i = all.indexOf(r),
@@ -345,20 +348,23 @@ function fillPage(r) {
     more = [...(r.url ? [[r.link || 'Read the case study', r.url]] : []), ...(r.more || [])];
   page.setAttribute('aria-label', r.title);
   document.title = `${r.title}, Issac Ting`;
-  $('#sheet').innerHTML = `<section class="lead">
-${r.img ? `<figure class="hero"${r.left ? ' data-left' : ''}${r.wide ? ' data-wide' : ''}${r.ground ? ` data-whole style="--ground:${r.ground}"` : ''}><div class="shot">${FILM[r.code] ? `<video src="${FILM[r.code]}" poster="media/${r.img}.webp" muted loop playsinline ${calm ? 'controls' : 'autoplay'} aria-label="${esc(r.title)}"></video>` : `<img src="media/${r.img}.webp" alt="${esc(r.title)}">`}</div></figure>` : ''}
-<div class="name"><h1 tabindex="-1"${r.title.length > 16 ? ' data-long' : ''}>${esc(r.title)}</h1>${r.face ? `<img class="face" src="media/face/${r.code.toLowerCase()}.webp" alt="" width="148" height="148">` : ''}
-${r.line ? `<p class="line">${esc(r.line)}</p>` : ''}</div>
+  const parts = study.sections || [],
+    line = r.line || (parts.length && `${r.problem} ${r.did}`),
+    figures = study.figures || (r.big ? [[r.big, r.bigL]] : []);
+  $('#sheet').innerHTML = `${parts.length ? `<div class="side"><nav aria-label="On this page"><p class="tag">On this page</p>${parts.map((s, n) => `<button type="button" data-part="${n}"><span>${no(n + 1)}</span>${esc(s.h)}</button>`).join('')}</nav></div>
+` : ''}<div class="main"><section class="lead">
+${r.img ? `<figure class="hero"${r.left ? ' data-left' : ''}${r.ground && !r.wide ? ' data-whole' : ''}${r.ground ? ` style="--ground:${r.ground}"` : ''}><div class="shot">${FILM[r.code] ? `<video src="${FILM[r.code]}" poster="media/${r.img}.webp" muted loop playsinline ${calm ? 'controls' : 'autoplay'} aria-label="${esc(r.title)}"></video>` : `<img src="media/${r.img}.webp" alt="${esc(r.title)}">`}<fui-tick-row count="81" major="10"></fui-tick-row></div></figure>` : ''}
+<div class="name"><p class="tag">${esc(KINDS.find((k) => k.records.includes(r)).name)}</p><h1 tabindex="-1"${r.title.length > 16 ? ' data-long' : ''}>${esc(r.title)}</h1>${line ? `<p class="line">${esc(line)}</p>` : ''}</div>
 <dl>${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
 </section>
-${study.figures ? `<fui-frame size="28"><ul class="figures">${study.figures.map(([n, l]) => `<li><b>${esc(n)}</b>${esc(l)}</li>`).join('')}</ul></fui-frame>` : r.big ? `<fui-frame size="28"><p class="fig"><b>${esc(r.big)}</b> ${esc(r.bigL)}</p></fui-frame>` : ''}
-${story.length ? `<div class="story">${story.map(([k, v]) => `<section><h2><fui-bracket><span>${k}</span></fui-bracket></h2><p>${esc(v)}</p></section>`).join('')}</div>` : ''}
-${(study.sections || []).map((s, n, all) => `<fui-tick-row count="81" major="10"></fui-tick-row>${part(s, n, all)}`).join('')}
-${more.length ? `<p class="links">${more.map(([k, u]) => `<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">${esc(k)}</a>`).join('')}</p>` : ''}
-<nav aria-label="More projects"><button type="button" data-turn="-1">${icon(LEFT)}<span>Previous<b>${esc(a.title)}</b></span></button><button type="button" data-turn="1"><span>Next<b>${esc(b.title)}</b></span>${icon(RIGHT)}</button></nav>`;
+${figures.length ? `<ul class="figures">${figures.map(([n, l]) => `<li><b>${esc(n)}</b>${esc(l)}</li>`).join('')}</ul>` : ''}
+${story.length ? `<div class="story">${story.map(([k, v]) => `<section><h2>${k}</h2><p>${esc(v)}</p></section>`).join('')}</div>` : ''}
+${parts.map(part).join('')}
+${more.length ? `<div class="links">${more.map(([k, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(k)}${icon(RIGHT)}</a>`).join('')}</div>` : ''}
+<nav aria-label="More projects"><button type="button" data-turn="-1">${icon(LEFT)}<span>Previous<b>${esc(a.title)}</b></span></button><button type="button" data-turn="1"><span>Next<b>${esc(b.title)}</b></span>${icon(RIGHT)}</button></nav></div>`;
   $('#where').textContent = `${SETS[A.page.set].name}, ${i + 1} of ${all.length}`;
   page.scrollTop = 0;
-  $('#sheet .shot')?.addEventListener('animationend', (e) => e.currentTarget.classList.add('set'), { once: true });
+  $('#sheet [data-part]')?.setAttribute('aria-current', 'true');
   seen.disconnect();
   if (!calm) $$('#sheet .part video').forEach((v) => seen.observe(v));
 }

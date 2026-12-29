@@ -416,7 +416,7 @@ export function build(words) {
   mesh(new THREE.CylinderGeometry(px(5.5), px(3.6), px(26), 24).translate(0, px(13), 0), steel, lever);
   mesh(new THREE.SphereGeometry(px(5.5), 24, 12), steel, lever, 0, px(26), 0);
   lever.rotation.z = -0.22;
-  // handle and the two microphones
+  // the two microphones, and a handle that arches over them: it must not run through them
   const V = (x, y, z) => new THREE.Vector3(...U(x, y), z);
   for (const [z, d, m] of [
     [0.2, 0, satin],
@@ -426,7 +426,7 @@ export function build(words) {
       a = 842 + d,
       b = 1094 - d,
       r = 26,
-      y = 199;
+      y = 167;
     c.add(new THREE.LineCurve3(V(a, 268, z), V(a, y + r, z)));
     c.add(new THREE.QuadraticBezierCurve3(V(a, y + r, z), V(a, y, z), V(a + r, y, z)));
     c.add(new THREE.LineCurve3(V(a + r, y, z), V(b - r, y, z)));
@@ -451,7 +451,7 @@ export function build(words) {
     });
     return g;
   });
-  knurl(shell, 10, 14, 5, 1077, 247, -0.12);
+  knurl(shell, 9, 14, 5, 1070, 247, -0.12);
   mesh(
     cut(box(866, 263, 1084, 283, 3), [], 0.3, 0.025),
     new THREE.MeshPhysicalMaterial({ color: '#d5d8dc', roughness: 0.5, metalness: 0.25 }),
