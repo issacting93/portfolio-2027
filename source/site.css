@@ -483,29 +483,9 @@ h1 {
 .mark .lo {
   opacity: 0.4;
 }
-#marks span {
-  position: absolute;
-  left: 0;
-  top: 0;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: #0b0d12;
-  color: #eef0f3;
-  transition:
-    background 0.25s,
-    color 0.25s;
-}
 #ix-main .mark {
   width: 28px;
   height: 28px;
-}
-#marks .mark {
-  width: 78%;
-}
-#marks [data-on] {
-  background: #f4f5f6;
-  color: #0b0d12;
 }
 #now h2 .mark {
   width: 1.5em;

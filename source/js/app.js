@@ -47,7 +47,7 @@ const MADE = ['Singtel', 'GovTech', 'COPHEE'], // whose projects stand under eac
   made = (who) => SETS.slice(1).flatMap((k, n) => k.records.map((r, i) => (r.org.includes(who) ? `<button type="button" data-work="${n + 1},${i}">${esc(r.title)}</button>` : ''))).join('');
 $('#about').innerHTML = `<h2>About me</h2><p class="lead">${esc(PERSON.line)}</p><p>${esc(PERSON.about)}</p><p class="links">${links}</p><p class="links cv"><a href="Issac-Ting-Resume.pdf" target="_blank" rel="noopener">View CV</a><a href="Issac-Ting-Resume.pdf" download>Download CV</a></p><ol>${steps.map(([t, w, r], i) => `<li><i>${esc(t)}</i><b>${esc(w)}</b><span>${esc(r)}</span><p>${made(MADE[i])}</p></li>`).join('')}</ol>`;
 $('#calls').innerHTML = HOLDS.map(() => '<path pathLength="1"/><circle r="3"/>').join('');
-$('#dial').insertAdjacentHTML('afterbegin', '<p class="tl"></p><p class="tr"></p><div id="marks" aria-hidden="true"></div>');
+$('#dial').insertAdjacentHTML('afterbegin', '<p class="tl"></p><p class="tr"></p>');
 const LINK = { home: '', index: 'archives' }; // what a view is called in the address, where it differs
 const boxes = { home: ['#title', '#notes'], works: ['#dial'], about: ['#about', '#calls'], index: ['#index'] };
 /** What moves when a view comes or goes, in the order in which it is read. */
@@ -250,7 +250,6 @@ function hold(n, sel = 0) {
   A.set = n;
   A.sel = sel;
   $('#orbs').innerHTML = list().map((r, i) => `<button type="button" data-orb="${i}" aria-label="${esc(r.title)}"></button>`).join('');
-  $('#marks').innerHTML = list().map((r) => `<span>${mark(r.code)}</span>`).join('');
   if (!solid) return;
   P.ang = sel * ((Math.PI * 2) / list().length);
   P.grow = 0;
@@ -648,15 +647,6 @@ function overlay() {
       const t = (i * Math.PI * 2) / n - P.ang,
         [x, y] = stage.pod(t);
       b.style.transform = `translate(${(x - box.offsetLeft).toFixed(1)}px,${(y - box.offsetTop).toFixed(1)}px) translate(-50%,-50%)`;
-    });
-    // the icons ride on the dark rim, each outside its lens; the picked one is filled in
-    const far = stage.pod(0, 1.78)[1],
-      size = Math.max(26, (stage.pod(Math.PI, 1.78)[1] - far) * 0.08);
-    $$('#marks span').forEach((e, i) => {
-      const [x, y] = stage.pod((i * Math.PI * 2) / n - P.ang, 1.78);
-      e.style.width = e.style.height = size.toFixed(1) + 'px';
-      e.style.transform = `translate(${(x - box.offsetLeft).toFixed(1)}px,${(y - box.offsetTop).toFixed(1)}px) translate(-50%,-50%)`;
-      e.toggleAttribute('data-on', i === A.sel);
     });
   }
   if (A.view === 'about') {

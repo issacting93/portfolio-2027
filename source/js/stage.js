@@ -186,10 +186,10 @@ export function eye() {
   return { x, y, r: spot(r, 0, z)[0] - x };
 }
 
-/** The middle of a small orb, in the window; `a` is its angle from the top, `r` how far out. */
-export function pod(a, r = 1.322) {
+/** The middle of a small orb, in the window; `a` is its angle from the top. */
+export function pod(a) {
   const { k, z } = dial();
-  return spot(Math.sin(a) * r * k, Math.cos(a) * r * k, z + 0.45 * k);
+  return spot(Math.sin(a) * 1.322 * k, Math.cos(a) * 1.322 * k, z + 0.45 * k);
 }
 
 // ---------- the orbs ----------
