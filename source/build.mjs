@@ -38,6 +38,7 @@ const html = `<!DOCTYPE html>
 </head>
 <body data-view="home">
 <main>
+<svg id="flat" aria-hidden="true"></svg>
 <canvas id="gl" aria-hidden="true"></canvas>
 <header id="title"><h1>Issac Ting</h1><p>Product designer</p></header>
 <svg id="notes" width="1344" height="756" viewBox="0 0 1344 756">

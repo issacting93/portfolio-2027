@@ -30,6 +30,6 @@ anime.js runs everything, and moves the 3D through `P`. `go()` is the one way be
 
 A frame is drawn only when a value has changed, so nothing runs at rest. Shadows are drawn again only when a shape moves, and still parts are merged by material. If a machine can't keep up, sharpness drops while things move and returns at rest.
 
-Without WebGL the device is left out; the archives and all projects still work.
+Without WebGL, or if it stops on the way, the device is drawn in SVG instead (`source/js/flat.js`) and everything works the same. Add `?flat` to the address to see it.
 
 three.js and anime.js are under the MIT licence.

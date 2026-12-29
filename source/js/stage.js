@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { build, U } from './device.js';
 import { backdrop, memory } from './dial.js';
+import { drawing } from './flat.js';
 import { D, TAU, mix, clamp, ease, pol } from './kit.js';
 
 export const P = {
@@ -17,12 +18,14 @@ export const P = {
   dy: 0,
 };
 export const view = { name: 'home', sel: 0 };
+const FRONT = 0.62; // the front of the acrylic
 const OUT = [0.12, 0.75, 1.4, 2.05, 2.7]; // how far each layer of the core slides
 /** The open dial: how large it is and how far it rises. It lies in the glass, or fills the window where that would be too small (`full`). */
 const dial = () => (full ? { k: 1, z: 0.95 } : { k: 0.76, z: 0.5 });
 export const isFull = () => full;
 export const LAYERS = [1.71, 1.33, 0.84, 0.5, 0.26];
 
+let flat = null; // the drawing that stands in for the 3D
 let R, cam, scene, dev, back, key, lamp, W, H, phone, full;
 let list = [], // the projects in the orbs
   big = null,
@@ -32,7 +35,18 @@ let list = [], // the projects in the orbs
   was = '';
 const v3 = new THREE.Vector3();
 
-/** Builds the device. Throws where there is no WebGL. */
+/** Draws the device in SVG from now on. Everything else on the page works as before. */
+export function sketch(host, records) {
+  flat = drawing(host);
+  scene = R = null;
+  size();
+  fill(records);
+  if (big) flat.show(big);
+  frame(true);
+}
+export const isFlat = () => !!flat;
+
+/** Builds the device in 3D. Throws where there is no WebGL. */
 export async function start(canvas) {
   R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   R.transmissionResolutionScale = 0.5; // what shows through the acrylic is blurred by it anyway
@@ -59,7 +73,7 @@ export async function warm(records) {
   await R.compileAsync(scene, cam);
   was = '';
 }
-export const upload = (r) => R.initTexture(memory(r, wake));
+export const upload = (r) => R?.initTexture(memory(r, wake));
 let wake = () => {};
 export const onNeed = (f) => (wake = () => ((was = ''), f()));
 
@@ -139,10 +153,11 @@ export function look(name) {
 }
 /** A place on the device, in the window. */
 export function spot(x, y, z) {
+  if (flat) return flat.spot(x, y, z);
   v3.set(x, y, z).project(cam);
   return [((v3.x + 1) / 2) * W, ((1 - v3.y) / 2) * H];
 }
-export const place = (x, y, z = dev.F) => spot(...U(x, y), z); // in the pixels of Zac's picture
+export const place = (x, y, z = FRONT) => spot(...U(x, y), z); // in the pixels of Zac's picture
 /** The glass, in the window, with the camera at its place in the index. */
 export function pane() {
   const g = goal('index'),
@@ -171,6 +186,8 @@ export function pod(a) {
 export const slice = () => TAU / list.length;
 export function fill(records) {
   list = records;
+  was = '';
+  if (flat) return flat.fill(records);
   dev.core.pods.forEach((p, i) => {
     const f = p.userData,
       m = records[i] && memory(records[i], wake);
@@ -183,11 +200,14 @@ export function fill(records) {
 }
 /** Puts a project in the large orb; `P.mix` 0..1 then turns the old one into it. */
 export function show(r) {
-  const u = dev.core.orb.material.uniforms,
-    m = memory(r, wake);
   if (big === r) return false;
-  u.a.value = big ? u.b.value : m;
-  u.b.value = m;
+  if (flat) flat.show(r);
+  else {
+    const u = dev.core.orb.material.uniforms,
+      m = memory(r, wake);
+    u.a.value = big ? u.b.value : m;
+    u.b.value = m;
+  }
   P.mix = big ? 0 : 1;
   big = r;
   return true;
@@ -206,6 +226,11 @@ export function frame(force) {
   const a = (pose.a + P.dx) * D,
     e = clamp(pose.e + P.dy, -6, 60) * D,
     c = Math.cos(e);
+  if (flat) {
+    flat.stand(pose, a, e, W, H);
+    flat.draw(P, { N: list.length, full, dial: dial(), OUT });
+    return true;
+  }
   cam.position.set(pose.x + Math.sin(a) * c * pose.d, pose.y + Math.sin(e) * pose.d, pose.z + Math.cos(a) * c * pose.d);
   cam.lookAt(pose.x, pose.y, pose.z);
   cam.updateMatrixWorld();
@@ -225,7 +250,6 @@ export function frame(force) {
   // the core opens into the dial: it rises off the board, its rings spread, the lenses fill with glass and the lamp swells into the orb
   core.root.position.z = dial().z * q;
   core.root.scale.setScalar(mix(1, dial().k, q));
-  for (const [c, warm, cold] of core.tones) c.lerpColors(warm, cold, q);
   core.faceMat.opacity = clamp(q * 1.6 - 0.5);
   core.facePlate.visible = core.faceMat.opacity > 0;
   core.facePlate.scale.setScalar(mix(0.86, 1, q));
@@ -291,6 +315,8 @@ export function size(k = sharp) {
   H = innerHeight;
   phone = W <= 760;
   full = phone || H <= 520;
+  was = '';
+  if (flat) return;
   R.setPixelRatio(Math.min(devicePixelRatio, 2) * sharp);
   R.setSize(W, H, false);
   cam.aspect = W / H;
@@ -322,6 +348,17 @@ function targets() {
   hit(new THREE.BoxGeometry(0.42, 1.05, 0.7), 'clip', ...U(1058, 367), 0.4, r); // the metal clip on the right side
 }
 export function under(e) {
+  if (flat) {
+    // the parts one can press, from the front to the back: [name, reach]
+    const w = view.name === 'works',
+      hits = [...list.map((_, i) => ['lens' + i, 0.26]), ...(w ? [['orb', 0.64]] : [['core', 0.95]]), ...(w && full ? [] : [['index', 0.6, 0.3], ['clip', 0.22, 0.52], ['knobA', 0.3, 0.32], ['knobB', 0.3, 0.32]])];
+    for (const [n, rx, ry = rx] of hits) {
+      const [x, y] = find(n),
+        k = (spot(1, 0, 0.5)[0] - spot(0, 0, 0.5)[0]) * (w && ry === rx ? dial().k * (n === 'orb' ? 1 : 1.2) : 1);
+      if (((e.clientX - x) / rx) ** 2 + ((e.clientY - y) / ry) ** 2 < k * k) return n;
+    }
+    return undefined;
+  }
   const b = R.domElement.getBoundingClientRect(),
     w = view.name === 'works';
   ray.setFromCamera(new THREE.Vector2(((e.clientX - b.left) / b.width) * 2 - 1, 1 - ((e.clientY - b.top) / b.height) * 2), cam);
@@ -329,11 +366,21 @@ export function under(e) {
 }
 /** For tests: the middle of a target, in the window. */
 export function find(name) {
+  if (flat) {
+    const w = view.name === 'works', { k, z } = dial();
+    if (name.startsWith('lens')) {
+      const a = +name[4] * slice() - P.ang;
+      return w ? pod(a) : spot(Math.sin(a) * 1.17, Math.cos(a) * 1.17, 0.4 + OUT[1] * P.open);
+    }
+    if (name === 'orb') return spot(0, 0, z + 0.92 * k);
+    if (name === 'core') return spot(0, 0, 0.5 + OUT[2] * P.open);
+    return spot(...U(...{ index: [367, 248], clip: [1058, 367], knobA: [286, 331], knobB: [286, 420] }[name]), 0.6);
+  }
   const o = hits.find((h) => h.userData.hit === name);
   o.updateWorldMatrix(true, false);
   o.getWorldPosition(v3);
   return spot(v3.x, v3.y, v3.z);
 }
 /** The points the inspect view's leader lines start from. */
-export const joints = () => LAYERS.map((r, i) => spot(...pol(r, (phone ? 28 : 40) * D), dev.core.L[i].position.z + 0.4));
-export const info = () => R.info.render;
+export const joints = () => LAYERS.map((r, i) => spot(...pol(r, (phone ? 28 : 40) * D), OUT[i] * P.open + 0.4));
+export const info = () => R?.info.render;

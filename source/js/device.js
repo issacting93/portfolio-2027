@@ -81,18 +81,13 @@ function knurl(r, l, bump) { const g = new THREE.CylinderGeometry(px(r), px(r), 
 const DIAMOND = canvas(256, 256, (x) => { x.fillStyle = '#777'; x.fillRect(0, 0, 256, 256); x.lineWidth = 9; for (let i = -8; i < 16; i++) { x.strokeStyle = '#000'; x.beginPath(); x.moveTo(i * 32, 0); x.lineTo(i * 32 + 256, 256); x.moveTo(i * 32 + 256, 0); x.lineTo(i * 32, 256); x.stroke(); } }); DIAMOND.colorSpace = THREE.NoColorSpace; DIAMOND.wrapS = DIAMOND.wrapT = THREE.RepeatWrapping;
 const grip = (u, v) => { const t = DIAMOND.clone(); t.repeat.set(u, v); return new THREE.MeshStandardMaterial({ color: '#8f9296', metalness: .9, roughness: .4, bumpMap: t, bumpScale: 9 }); };
 
-// the warm metals of the core have their own copies: they turn to silver as it opens into the dial, all but the mark at the top
-const OWN = {};
-function warmTones() {
-  const tones = [], copy = (m, to) => { const c = m.clone(); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; tones.push([c.color, m.color.clone(), new THREE.Color(to)]); return c; };
-  const mark = new THREE.MeshStandardMaterial({ color: brass.color.clone(), metalness: .3, roughness: .4, emissive: '#ff8a1e', emissiveIntensity: 0 }); tones.push([mark.color, brass.color.clone(), new THREE.Color('#ffa03c')]);
-  return { tones, mark, brass: copy(brass, '#d3d5d8'), copper: copy(copper, '#c4c6c9'), tab: copy(tab, '#dcdddf') };
-}
+// the core is silver in every view, but for the amber mark at the top
+const silver = (m, to) => { const c = m.clone(); c.color.set(to); c.onBeforeCompile = m.onBeforeCompile; c.customProgramCacheKey = m.customProgramCacheKey; return c; };
+const own = { mark: new THREE.MeshStandardMaterial({ color: '#ffa03c', metalness: .3, roughness: .4 }), bright: silver(brass, '#d3d5d8'), coil: silver(copper, '#c4c6c9'), pale: silver(tab, '#dcdddf') };
 function lensPod(R, map) {
-  const own = OWN;
   const g = new THREE.Group(), r = px(15.5);
   mesh(turned([[r * 1.02, 0], [r * 1.02, .2], [r * .8, .2], [r * .72, .1], [0, .1]].reverse(), 48), black, g);
-  mesh(bead(r * 1.02, .022, 64), own.brass, g, 0, 0, .2); mesh(bead(r * .78, .01, 48), slate, g, 0, 0, .15); 
+  mesh(bead(r * 1.02, .022, 64), own.bright, g, 0, 0, .2); mesh(bead(r * .78, .01, 48), slate, g, 0, 0, .15); 
   const face = new THREE.MeshBasicMaterial({ map, color: '#16171a', toneMapped: false }), pic = mesh(new THREE.CircleGeometry(r * .8, 48), face, g, 0, 0, .125); pic.castShadow = false;
   const eye = mesh(new THREE.RingGeometry(r * .2, r * .24, 32), new THREE.MeshBasicMaterial({ color: '#5a5d63', transparent: true }), g, 0, 0, .13), eye2 = mesh(new THREE.RingGeometry(r * .44, r * .46, 40), eye.material, g, 0, 0, .13); eye.castShadow = eye2.castShadow = false;
   const dome = mesh(new THREE.SphereGeometry(r * 1.6, 36, 12, 0, TAU, 0, Math.asin(.6)).rotateX(Math.PI / 2).translate(0, 0, -r * 1.05), new THREE.MeshPhysicalMaterial({ color: '#fff', transparent: true, opacity: .12, roughness: .04, clearcoat: 1, depthWrite: false }), g); dome.castShadow = false; dome.renderOrder = 40;
@@ -100,7 +95,6 @@ function lensPod(R, map) {
 }
 
 function core(root, maps) {
-  const own = Object.assign(OWN, warmTones()), tones = OWN.tones;
   const L = Array.from({ length: 5 }, () => group(root)), [dial, rotor, drum, coil, lamp] = L;
   // 1 dial ring: black, printed, with twelve pins
   const ink = print(1.75, (p) => {
@@ -111,12 +105,12 @@ function core(root, maps) {
   }, { ground: '#15171c', px: 2048 });
   mesh(annulus(136, 171, .2, .03), [new THREE.MeshPhysicalMaterial({ map: ink, roughness: .38, clearcoat: .5, clearcoatRoughness: .25 }), black], dial, 0, 0, .2);
   mesh(bead(1.71, .012), grey, dial, 0, 0, .37); mesh(bead(1.36, .014), steel, dial, 0, 0, .39);
-  many(new THREE.CylinderGeometry(.009, .009, .16, 10), own.brass, dial, round(12, 1.51, .41).slice(1)); many(new THREE.SphereGeometry(.018, 14, 10), own.brass, dial, round(12, 1.43, .41).slice(1));
+  many(new THREE.CylinderGeometry(.009, .009, .16, 10), own.bright, dial, round(12, 1.51, .41).slice(1)); many(new THREE.SphereGeometry(.018, 14, 10), own.bright, dial, round(12, 1.43, .41).slice(1));
   mesh(new THREE.CylinderGeometry(.011, .011, .19, 10), own.mark, dial, ...pol(1.525, 0), .41); mesh(new THREE.SphereGeometry(.02, 14, 10), own.mark, dial, ...pol(1.43, 0), .41);   // the one that marks the top
   // 2 rotor: clear ring, gear teeth, groove and six lenses
   mesh(annulus(107, 135, .07), clear, rotor, 0, 0, .22).renderOrder = 24;
   mesh(cut(teeth(1.315, 150, .05), [circ(1.24, 180)], .06, .006, 1), grey, rotor, 0, 0, .27); mesh(annulus(117, 125, .05, .01), satin, rotor, 0, 0, .27); mesh(annulus(109, 117, .06, .01), black, rotor, 0, 0, .24); mesh(bead(1.09, .016), steel, rotor, 0, 0, .3); mesh(bead(1.17, .008), steel, rotor, 0, 0, .32); mesh(bead(1.335, .012), steel, rotor, 0, 0, .32);
-  const spokes = group(rotor); many(new THREE.CylinderGeometry(.018, .013, .3, 12), own.brass, spokes, round(6, .9, .36)); many(new THREE.SphereGeometry(.036, 18, 12), slate, spokes, round(6, .76, .36)); many(new THREE.CylinderGeometry(.03, .03, .05, 16), steel, spokes, round(6, .84, .36));
+  const spokes = group(rotor); many(new THREE.CylinderGeometry(.018, .013, .3, 12), own.bright, spokes, round(6, .9, .36)); many(new THREE.SphereGeometry(.036, 18, 12), slate, spokes, round(6, .76, .36)); many(new THREE.CylinderGeometry(.03, .03, .05, 16), steel, spokes, round(6, .84, .36));
   many(new THREE.BoxGeometry(.022, .32, .03), grey, spokes, round(6, .93, .27, 30 * D));
   const pods = Array.from({ length: 9 }, (_, i) => { const g = lensPod(0, maps[i] ?? null); g.position.set(...pol(1.17, i * 60 * D), .33); rotor.add(g); return g; });
   // the brushed face of the open dial, which takes the place of the clear ring
@@ -139,17 +133,17 @@ function core(root, maps) {
   for (const [r0, r1, a, b, z, m] of [[69, 75, 20, 78, .33, grey], [69, 75, 110, 160, .33, slate], [69, 75, 205, 262, .33, grey], [69, 75, 285, 340, .33, slate], [61, 67, -30, 48, .35, slate], [61, 67, 60, 142, .35, grey], [61, 67, 158, 236, .35, slate], [61, 67, 250, 318, .35, satin], [55, 60, 8, 84, .37, grey], [55, 60, 98, 176, .37, slate], [55, 60, 190, 262, .37, satin], [55, 60, 276, 352, .37, slate]]) mesh(sector(r0, r1, a, b, .05, .008), m, turn, 0, 0, z);
   mesh(annulus(52, 56, .1, .01), black, turn, 0, 0, .34); many(new THREE.BoxGeometry(.006, .028, .006), satin, turn, round(60, .575, .425)); screws(turn, [48, 136, 227, 318].map((a, i) => [...pol(i % 2 ? .6 : .73, a * D), .4]), 4.4); many(turned([[.05, 0], [.05, .1], [.03, .12], [0, .12]].reverse(), 24), steel, turn, [[...pol(.74, 43 * D), .36], [...pol(.74, 223 * D), .36]]);
   for (const s of [-1, 1]) { mesh(cut(soft([[672 + s * 74 - 9, 467], [672 + s * 74 + 9, 467], [672 + s * 74 + 9, 493], [672 + s * 74 - 9, 493]], 2), [], .14, .012), rubber, drum, 0, 0, .32); screws(drum, S([[672 + s * 74, 473], [672 + s * 74, 487]], .455), 2.6); }
-  for (const y of [409, 551]) { at(drum, new THREE.BoxGeometry(.22, .05, .03), own.tab, 672, y, .4); many(new THREE.BoxGeometry(.012, .06, .02), own.brass, drum, Array.from({ length: 9 }, (_, i) => [(i - 4) * .024, U(0, y)[1], .41])); }
+  for (const y of [409, 551]) { at(drum, new THREE.BoxGeometry(.22, .05, .03), own.pale, 672, y, .4); many(new THREE.BoxGeometry(.012, .06, .02), own.bright, drum, Array.from({ length: 9 }, (_, i) => [(i - 4) * .024, U(0, y)[1], .41])); }
   mesh(cut(P([[672, 384], [677, 394], [667, 394]]), [], .05, .006), new THREE.MeshStandardMaterial({ color: '#c01119', roughness: .4, emissive: '#7a0008', emissiveIntensity: .5 }), drum, 0, 0, .42); at(drum, new THREE.CylinderGeometry(.008, .008, .12, 8), steel, 672, 400, .4);
-  // 4 own.copper winding
-  mesh(annulus(20, 52, .06, .01), black, coil, 0, 0, .3); const wind = group(coil); mesh(turned(Array.from({ length: 49 }, (_, i) => [px(mix(44.5, 49, i / 48)), .37 + .016 * Math.abs(Math.sin(i / 48 * Math.PI * 6))]).concat([[px(49), .33], [px(44.5), .33]]), 140), own.copper, wind); mesh(bead(.42, .012), own.tab, wind, 0, 0, .39);
-  many(cut([[-.055, -.06], [.055, -.06], [.05, .05], [-.05, .05]], [], .05, .008), own.tab, wind, round(4, .465, .4, 12 * D)); screws(wind, round(4, .465, .445, 12 * D), 2.6); many(new THREE.CylinderGeometry(.022, .022, .16, 14), own.brass, wind, round(4, .43, .44, 57 * D)); many(new THREE.CylinderGeometry(.028, .028, .06, 14), steel, wind, round(4, .5, .44, 57 * D));
+  // 4 the winding
+  mesh(annulus(20, 52, .06, .01), black, coil, 0, 0, .3); const wind = group(coil); mesh(turned(Array.from({ length: 49 }, (_, i) => [px(mix(44.5, 49, i / 48)), .37 + .016 * Math.abs(Math.sin(i / 48 * Math.PI * 6))]).concat([[px(49), .33], [px(44.5), .33]]), 140), own.coil, wind); mesh(bead(.42, .012), own.pale, wind, 0, 0, .39);
+  many(cut([[-.055, -.06], [.055, -.06], [.05, .05], [-.05, .05]], [], .05, .008), own.pale, wind, round(4, .465, .4, 12 * D)); screws(wind, round(4, .465, .445, 12 * D), 2.6); many(new THREE.CylinderGeometry(.022, .022, .16, 14), own.bright, wind, round(4, .43, .44, 57 * D)); many(new THREE.CylinderGeometry(.028, .028, .06, 14), steel, wind, round(4, .5, .44, 57 * D));
   // 5 lens and lamp
   mesh(annulus(26, 39, .1, .02), black, lamp, 0, 0, .4); mesh(bead(.39, .012), steel, lamp, 0, 0, .5); mesh(annulus(27, 34, .06, .01), gun, lamp, 0, 0, .4); const iris = group(lamp); for (let i = 0; i < 6; i++) mesh(sector(29, 37, i * 60 + 8, i * 60 + 44, .05, .01), i % 2 ? grey : gun, iris, 0, 0, .5);
-  mesh(turned([[.27, 0], [.27, .24], [.24, .27], [.2, .27], [.165, .2], [.15, .2], [.15, 0]].reverse(), 72), black, lamp, 0, 0, .38); mesh(bead(.26, .008), grey, lamp, 0, 0, .64); mesh(bead(.145, .016), own.brass, lamp, 0, 0, .6);
+  mesh(turned([[.27, 0], [.27, .24], [.24, .27], [.2, .27], [.165, .2], [.15, .2], [.15, 0]].reverse(), 72), black, lamp, 0, 0, .38); mesh(bead(.26, .008), grey, lamp, 0, 0, .64); mesh(bead(.145, .016), own.bright, lamp, 0, 0, .6);
   const bulb = mesh(new THREE.SphereGeometry(.135, 40, 20, 0, TAU, 0, Math.PI / 2).rotateX(Math.PI / 2).scale(1, 1, .5), new THREE.MeshBasicMaterial({ color: '#fffaf2', toneMapped: false }), lamp, 0, 0, .57); bulb.castShadow = false; const halo = glow('#fffaf4', .7, .3); halo.position.z = .7; lamp.add(halo);
   const orb = mesh(new THREE.SphereGeometry(1, 96, 64), orbMaterial(), root); orb.castShadow = orb.receiveShadow = false; orb.visible = false;
-  return { root, L, pods, facePlate, faceMat, tones, rotor, spokes, turn, wind, iris, halo, bulb, orb };
+  return { root, L, pods, facePlate, faceMat, rotor, spokes, turn, wind, iris, halo, bulb, orb };
 }
 const SOFT = canvas(128, 128, (x) => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, '#fff'); g.addColorStop(.25, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
 const glow = (color, size, opacity) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: SOFT, color, opacity, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); s.scale.setScalar(size); s.renderOrder = 30; return s; };
@@ -180,7 +174,7 @@ export function build(maps) {
   for (const y of [414, 550]) for (const [a, b] of [[326, 500], [845, 1024]]) mesh(slotArm(a, b, y), clear, root, 0, 0, .06).renderOrder = 2;
   const saddle = (s) => { const f = (v) => 672 + s * v, l = []; for (let a = 28; a <= 152; a += 4) { const p = pol(200, a * D); l.push([f(p[0]), 480 - p[1]]); } for (let a = 152; a >= 28; a -= 4) { const p = pol(150, a * D); l.push([f(p[0]), 480 - p[1]]); } return s > 0 ? P(l) : P(l.reverse()); };
   for (const s of [-1, 1]) mesh(cut(saddle(s), [], .05), faint, root, 0, 0, .03).renderOrder = 1;
-  for (const s of [-1, 1]) { const c = s * 90; mesh(sector(172.5, 193, c - 40, c + 40, .16, .025), frost, root, 0, 0, .16).renderOrder = 5; screws(root, [-31, 31].map((a) => [...pol(1.828, (c + a) * D), .32]), 6, 1); many(new THREE.CylinderGeometry(.03, .03, .02, 20).rotateX(Math.PI / 2), rubber, root, [-17, 17].map((a) => [...pol(1.83, (c + a) * D), .325])); for (const a of [-10, 0, 10]) mesh(new THREE.BoxGeometry(.07, .2, .03), a ? satin : tab, root, ...pol(1.83, (c + a) * D), .22, (c + a - 90) * D); }
+  for (const s of [-1, 1]) { const c = s * 90; mesh(sector(172.5, 193, c - 40, c + 40, .16, .025), frost, root, 0, 0, .16).renderOrder = 5; screws(root, [-31, 31].map((a) => [...pol(1.828, (c + a) * D), .32]), 6, 1); many(new THREE.CylinderGeometry(.03, .03, .02, 20).rotateX(Math.PI / 2), rubber, root, [-17, 17].map((a) => [...pol(1.83, (c + a) * D), .325])); for (const a of [-10, 0, 10]) mesh(new THREE.BoxGeometry(.07, .2, .03), a ? satin : own.pale, root, ...pol(1.83, (c + a) * D), .22, (c + a - 90) * D); }
   for (const [a, b, c, d] of [[604, 643, 742, 664], [636, 292, 717, 305], [540, 596, 580, 640], [560, 300, 600, 312]]) mesh(cut(box(a, b, c, d, 4), [], .08, .014), frost, root, 0, 0, .04).renderOrder = 2;
   screws(root, S([[616, 656], [700, 656], [718, 656], [711, 299]], .12), 4.6);
   screws(root, S([[340, 414], [340, 550], [482, 414], [482, 550], [864, 414], [864, 550], [1010, 414], [1010, 550]], .13), 6.4, 1); screws(root, S([[334, 650], [1019, 310], [1017, 650]], .02), 8, 1); screws(root, S([[620, 316], [711, 316]], .06), 5.5, 1);

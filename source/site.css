@@ -78,7 +78,7 @@ a {
   cursor: grab;
   opacity: 0;
 }
-.ready:not(.flat) #gl {
+.ready #gl {
   opacity: 1;
   transition: opacity 0.5s;
 }
@@ -434,12 +434,6 @@ body:not([data-full]) #rail button {
   height: 2px;
   background: var(--amber);
 }
-#tab0 {
-  margin-left: auto; /* only without WebGL, where the core can't open to About me */
-}
-body:not(.flat) #tab0 {
-  display: none;
-}
 #ix-main {
   overflow-y: auto;
   scrollbar-width: thin;
@@ -522,29 +516,11 @@ body:not(.flat) #tab0 {
   margin-top: 16px;
   color: var(--pale);
 }
-#index.about {
-  grid-template-columns: minmax(0, 1fr);
-}
-.about #peek {
-  display: none;
-}
-.about #ix-main {
-  padding-top: 26px;
-}
-.about h2 {
-  font: 500 34px/1.1 var(--sans);
-  letter-spacing: -0.02em;
-}
 .bio {
   max-width: 62ch;
   margin: 12px 0 22px;
   font-size: 17px;
   color: #d3d6dc;
-}
-.about dl {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 18px 46px;
 }
 dt {
   color: var(--haze);
@@ -832,18 +808,24 @@ dd span {
   color: var(--amber);
 }
 
-/* ---------- no WebGL: the archives without the device ---------- */
-.flat #gl,
-.flat #notes,
-.flat [data-go='works'],
-.flat [data-go='about'] {
-  display: none !important;
+/* ---------- no WebGL: the device drawn in SVG, under the canvas, which still takes the presses ---------- */
+#flat {
+  display: none;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(#ebecec, #f0f0f0 60%, #e9e9ea 80%, #f1f1f1);
+  font-family: var(--mono);
 }
-.flat #title {
-  top: 32vh;
+#flat .name {
+  font-family: var(--sans);
+  font-weight: 500;
 }
-.flat #index {
-  inset: 24px 24px 90px;
+.flat #flat {
+  display: block;
+}
+.ready.flat #gl {
+  opacity: 0; /* a canvas that lost its 3D paints itself white */
 }
 
 @media (max-width: 760px) {
@@ -918,8 +900,7 @@ dd span {
     width: auto;
     margin-left: 6px;
   }
-  #index,
-  .flat #index {
+  #index {
     inset: max(12px, env(safe-area-inset-top)) 12px calc(var(--foot) + 66px);
     grid-template-columns: minmax(0, 1fr);
     padding: 4px 8px 0;
@@ -940,9 +921,6 @@ dd span {
   }
   #ix-main {
     padding-inline: 2px;
-  }
-  .about #ix-main {
-    padding-inline: 12px;
   }
   #ix-main li button {
     grid-template-columns: minmax(0, 1fr) auto;

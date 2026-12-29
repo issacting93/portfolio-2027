@@ -25,10 +25,10 @@ engine.useDefaultMainLoop = false;
 
 const ALL = KINDS.flatMap((k) => k.records),
   // the six in the lenses of the closed core
-  SETS = [{ id: 'selected', name: 'Selected', records: ['PSC', 'CC4', 'EMB', 'ARO', 'BIK', 'FRG'].map((c) => ALL.find((r) => r.code === c)) }, ...KINDS],
+  SETS = [{ id: 'selected', name: 'Selected', records: ['PSC', 'CC4', 'EMB', 'HCV', 'BIK', 'FRG'].map((c) => ALL.find((r) => r.code === c)) }, ...KINDS],
   FILM = { EMB: 'media/emb.mp4', FRG: 'media/frg.mp4', REL: 'media/rel.mp4' };
 const A = { view: 'home', set: 0, sel: 0, tab: 1, row: 0, page: null };
-let solid = false; // the 3D is there
+let solid = false; // the device is there, in 3D or drawn
 const list = () => SETS[A.set].records,
   ms = (n) => (calm ? 1 : n);
 
@@ -70,8 +70,6 @@ const setHash = (h, push) => {
 let run = null;
 function go(to, now) {
   if (to === A.view) return;
-  if (!solid && to === 'about') tab(0);
-  if (!solid && to !== 'home') to = 'index';
   const was = A.view,
     big = to === 'works' || was === 'works',
     move = ms(big ? 1150 : 850);
@@ -176,7 +174,7 @@ function section(n) {
 
 // ---------- the archives ----------
 const ix = $('#index');
-ix.innerHTML = `<div class="tabs" role="tablist" aria-label="Sections">${KINDS.map((k, i) => `<button type="button" role="tab" id="tab${i + 1}" aria-controls="ix-main" data-tab="${i + 1}">${esc(k.name)}<i>${k.records.length}</i></button>`).join('')}<button type="button" role="tab" id="tab0" aria-controls="ix-main" data-tab="0">About</button></div>
+ix.innerHTML = `<div class="tabs" role="tablist" aria-label="Sections">${KINDS.map((k, i) => `<button type="button" role="tab" id="tab${i + 1}" aria-controls="ix-main" data-tab="${i + 1}">${esc(k.name)}<i>${k.records.length}</i></button>`).join('')}</div>
 <div id="ix-main" role="tabpanel" tabindex="-1"></div><aside id="peek" aria-live="polite"></aside>`;
 function tab(n) {
   A.tab = n;
@@ -187,15 +185,9 @@ function tab(n) {
     b.tabIndex = on ? 0 : -1;
   });
   const main = $('#ix-main');
-  ix.classList.toggle('about', !n);
   main.setAttribute('aria-labelledby', 'tab' + n);
-  if (n) {
-    main.innerHTML = `<ul>${SETS[n].records.map((r, i) => `<li><button type="button" data-row="${i}"><b>${esc(r.title)}</b><span>${esc(r.org)}</span><i>${esc(r.year)}</i></button></li>`).join('')}</ul>`;
-    peek(0);
-  } else {
-    main.innerHTML = `<h2>${esc(PERSON.name)}</h2><p class="bio">${esc(PERSON.about)}</p><dl>${PERSON.path.map(([t, w, r]) => `<div><dt>${esc(t)}</dt><dd>${esc(w)}<span>${esc(r)}</span></dd></div>`).join('')}</dl><p class="links">${links}</p>`;
-    $('#peek').innerHTML = '';
-  }
+  main.innerHTML = `<ul>${SETS[n].records.map((r, i) => `<li><button type="button" data-row="${i}"><b>${esc(r.title)}</b><span>${esc(r.org)}</span><i>${esc(r.year)}</i></button></li>`).join('')}</ul>`;
+  peek(0);
   main.scrollTop = 0;
 }
 /** A project's picture, or the contour map grown from its code. */
@@ -218,7 +210,7 @@ function peek(i) {
 /** Lays the list, or the words of the dial, in the glass of the device. */
 function fit() {
   const put = (s, p) => ['left', 'top', 'width', 'height'].forEach((k) => (s[k] = p ? p[k] + 'px' : ''));
-  body.toggleAttribute('data-full', !solid || stage.isFull());
+  body.toggleAttribute('data-full', stage.isFull());
   put(ix.style, solid && !phone() && stage.pane());
   put($('#dial').style, solid && !stage.isFull() && stage.pane());
 }
@@ -426,7 +418,7 @@ document.addEventListener('keydown', (e) => {
   if (A.view === 'works' && d) pick(A.sel + d);
   if (A.view !== 'index') return;
   if (d && e.target.role !== 'tabpanel') {
-    const o = [...KINDS.map((k, i) => i + 1), ...(solid ? [] : [0])];
+    const o = [...KINDS.map((k, i) => i + 1), ];
     tab(o[mod(o.indexOf(A.tab) + d, o.length)]);
     $(`#tab${A.tab}`).focus();
   }
@@ -595,16 +587,27 @@ for (const v in boxes) show(v, v === 'home');
 hold(0);
 bar();
 face();
+/** The device in SVG, where the 3D does not start or stops on the way. */
+function sketch() {
+  body.classList.add('flat');
+  stage.sketch($('#flat'), list());
+}
+cv.addEventListener('webglcontextlost', () => {
+  if (stage.isFlat()) return;
+  sketch();
+  if (solid) stage.frame(true), overlay();
+});
 const ready = (async () => {
   try {
     await Promise.race([Promise.all(['500 88px "Space Grotesk"', '500 12px "JetBrains Mono"'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
+    if (query.has('flat')) throw 'drawn in SVG, as asked';
     await stage.start(cv);
     await stage.warm(SETS[0].records);
-    solid = true;
   } catch (e) {
-    console.warn(e); // no WebGL: the archives and every project still work
-    body.classList.add('flat');
+    console.warn(e);
+    sketch(); // no WebGL
   }
+  solid = true;
   hold(0);
   P.grow = 1;
   route(true);

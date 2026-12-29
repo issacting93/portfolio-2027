@@ -57,7 +57,8 @@ async function run(job) {
     gone = `document.querySelector('#page').hidden&&!document.querySelector('main').inert`;
   await load();
   await is('opens on the device', V('home'));
-  if (job !== 'flat') {
+  if (job === 'flat') await is('drawn in SVG', "document.querySelectorAll('#flat .pods image').length===6");
+  {
     if (!touch) {
       await tap('#notes [data-go="works"]');
       await is('the label of the core opens the dial', V('works'));
@@ -109,9 +110,9 @@ async function run(job) {
   await p.evaluate('portfolio.step(1500)');
   await p.goBack();
   await is('the back button closes a project', V('index') + '&&' + gone);
-  await tap(job === 'flat' ? '#tab0' : '#bar [data-go="about"]');
-  await is('About me is there', `/Tandon/.test(document.querySelector('${job === 'flat' ? '#ix-main' : '#about'}').innerText)`);
-  if (job !== 'flat') await tap('#bar [data-go="index"]'), await is('and back', V('index'));
+  await tap('#bar [data-go="about"]');
+  await is('About me is there', `/Tandon/.test(document.querySelector('#about').innerText)`);
+  await tap('#bar [data-go="index"]'), await is('and back', V('index'));
   if (!touch) {
     await p.evaluate('portfolio.step(1500)');
     await p.click('#tab1');
@@ -120,7 +121,7 @@ async function run(job) {
     await p.keyboard.press('Enter');
     await is('keys alone reach a project', 'portfolio.A.page?.set===2');
   }
-  if (job !== 'flat') {
+  {
     await load('#about');
     await is('a link opens About me', V('about'));
     await tap('#about [data-work="1,0"]');
@@ -134,7 +135,7 @@ async function run(job) {
   await is('a link opens a project', open('PSC'));
   await tap('[data-close]');
   await is('and closes to the device', V('home') + '&&' + gone);
-  for (const v of job === 'flat' ? ['home', 'index'] : ['home', 'index', 'works', 'about']) {
+  for (const v of ['home', 'index', 'works', 'about']) {
     await p.evaluate(`portfolio.go('${v}');portfolio.step(2500)`);
     const r = await p.evaluate(`(()=>{const out=[];for(const e of document.querySelectorAll('button,a,[role=button],h1,h2,#about *')){if(!e.checkVisibility()||e.closest('#page,#orbs,.tabs,#rail,#ix-main,#about ol'))continue;const b=e.getBoundingClientRect();if(b.left<-1||b.right>innerWidth+1||b.top<-1||b.bottom>innerHeight+1)out.push(e.textContent.slice(0,20));}
       const small=[...document.querySelectorAll('body *')].filter(e=>e.checkVisibility()&&!e.closest('svg')&&[...e.childNodes].some(n=>n.nodeType===3&&n.data.trim())&&parseFloat(getComputedStyle(e).fontSize)<13).map(e=>e.textContent.slice(0,20));return {out,small,wide:document.documentElement.scrollWidth>innerWidth}})()`);
