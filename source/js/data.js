@@ -221,15 +221,6 @@ export const KINDS = [
         line: 'A playbook for facilitators running disaster-response huddles in New York City.',
       },
       {
-        code: 'BLM',
-        img: 'blm',
-        title: 'BLOOM',
-        org: 'NYU Tandon · COPHEE Lab',
-        year: '2026',
-        role: 'Researcher',
-        line: 'A panel that shows what a chatbot remembers about your conversation and lets you correct it. The study compares it with a plain chat and with a panel you can only read.',
-      },
-      {
         code: 'SPC',
         img: 'spc',
         title: 'Spectrum',
@@ -287,7 +278,7 @@ export const KINDS = [
         img: 'frg',
         big: '719',
         bigL: 'hand-drawn parts in the kit',
-        line: 'A procedural ecology of creatures, grown from a kit I drew by hand.',
+        line: 'A tool for making creatures. I draw the parts, rules put them together, and I choose at every step. Then they go into a tank and live by themselves.',
       },
       {
         code: 'ANG',
@@ -314,7 +305,7 @@ export const KINDS = [
         year: '2026',
         role: 'Maker',
         img: 'bik',
-        line: 'A cyberpunk garage game. Pick a frame, swap its parts, keep it under the weight limit, then race it.',
+        line: 'A game about building a motorbike. Pick a frame, swap its parts, keep it under the weight limit, then race it on three circuits.',
       },
       {
         code: 'BNC',

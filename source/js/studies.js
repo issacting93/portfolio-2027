@@ -1,6 +1,6 @@
 // The full case studies, by project code. Each has facts, figures and sections; a section is a heading, paragraphs,
 // an optional list of [name, text] and pictures [file in media/study, caption, description for screen readers].
-export const VIDEO = { 'ioi-build': [800, 458], 'emb-card': [420, 716], 'emb-splash': [640, 512], 'stp-redeem': [394, 700] };
+export const VIDEO = { 'ioi-build': [800, 458], 'emb-card': [420, 716], 'emb-splash': [640, 512], 'stp-redeem': [394, 700], 'frg-qilin': [640, 480], 'frg-wyrm': [640, 480], 'frg-mech': [640, 480] };
 
 export const STUDIES = {
   PSC: {
@@ -366,6 +366,146 @@ export const STUDIES = {
         h: 'On show',
         p: ['For the exhibition I painted the body gold. A screen behind the angel shows visitors what it sees: themselves.'],
         pics: [['rel-show', 'At the exhibition.', 'The Witness in front of a screen with the camera picture'], ['rel-done', 'The finished piece.', 'White and gold sculpture with a blue eye by a window']],
+      },
+    ],
+  },
+
+  FRG: {
+    facts: [['Made with', 'My drawings, Claude, Blender'], ['Talk', 'Co-Designing Procedural Tools']],
+    figures: [['719', 'hand-drawn parts in the kit'], ['44', 'species in the tank'], ['6', 'steps, from tank to release'], ['1', 'of them uses AI']],
+    sections: [
+      {
+        h: 'A prompt isn’t enough',
+        p: [
+          'In Blade Runner 2049, Ana Stelline designs memories with a small machine full of dials. She turns one, looks, and turns it again. When image generators came out I hoped they would feel like that. They didn’t. I typed a sentence, got one picture, and if a detail was wrong I had to roll again.',
+          'Designers need precision, and we need to make choices. Many of those choices can’t be put into words. So I stopped asking AI for the picture and asked it to help me build the machine: a set of parts and rules that makes creatures, where I can trace every result back to something I can change.',
+        ],
+      },
+      {
+        h: 'Who does what',
+        p: ['I draw the parts and judge the results. Claude writes the code with me. Inside the tool, most of the work is done by rules that always behave the same way. AI has one job in it: in the Compose step, Claude can put a creature together, and only from parts that I drew.'],
+        pics: [['frg-map', 'The six steps, and who acts in each: me, the AI, or the rules.', 'Table of the steps Tank, Sketch, Compose, Solid, Shade and Release, with rows for you, AI and rules. The AI row is filled only at Compose']],
+      },
+      {
+        h: 'It started with walking',
+        p: ['The first creatures walked. They share one piece of walking code: it picks where each foot should land, and the legs bend to reach it. No frame is animated by hand. The qilin and the long Centiwyrm looked alive, because the drawings already suggested how they would move. Later walkers, built from loose parts, moved correctly and looked terrible. That sent me back to drawing.'],
+        pics: [['frg-qilin', 'The qilin, from a model I made in Blender.', 'Green line creature like a deer walking over a grid'], ['frg-wyrm', 'The Centiwyrm. Its legs step in waves.', 'Long segmented green creature walking over a grid'], ['frg-mech', 'A walker with thigh, shin and foot from the kit.', 'Four-legged line machine walking over a grid']],
+      },
+      {
+        h: 'Tank and Sketch',
+        p: ['Everything begins in the tank, where 44 species hunt, school and spin cocoons by themselves. I can follow one and take it apart, or start a new one. For a new creature I pick up to six of my drawings. Their parts become its kit, and nothing from outside that kit can get in.'],
+        pics: [['frg-tank', 'The tank, with 211 creatures alive.', 'Dark 3D scene with small glowing creatures over a wireframe seabed and a list of species'], ['frg-sketch', 'Six drawings picked, 79 parts in the kit.', 'Grid of white line drawings of creatures, six of them marked, with a panel of parts']],
+      },
+      {
+        h: 'Compose',
+        p: [
+          'Shuffle, Remix or Claude puts a body together from the kit, mirrored along the spine. The one in these pictures came from Shuffle: 18 parts from three species. I called it the Lantern veil ray.',
+          'Then it’s my turn. When I select a part, six other options open around it. They are picked to be far apart, so each is a real choice and not the same wing six times. The idea comes from a 1997 paper called Design Galleries. After three swaps, the ray was made from six species.',
+        ],
+        pics: [['frg-compose', 'The ray as Shuffle made it.', 'Symmetrical line drawing of a winged creature with a long tail on a grid'], ['frg-bloom', 'One wing selected, after three swaps.', 'The same creature with one wing highlighted and sliders for its place, size and turn']],
+      },
+      {
+        h: 'Solid and Shade',
+        p: ['A rule turns each outline into a solid and keeps the drawn line as its edge. Bodies swell into a belly, fins rise to a ridge, and armour stays flat. I can overrule it for any part, or leave a wing as a line. Then I choose the material, the veins and the colours. I kept telling Claude that the first solids looked like plastic, and it took several rounds to get past that.'],
+        pics: [['frg-thick', 'Body made solid, wings left as lines.', 'Grey 3D creature whose wings are thin outlines'], ['frg-copper', 'Dark glass with fungus.', 'The creature in dark brown glass with copper-coloured veins'], ['frg-shell', 'Shell with rust.', 'The creature in glossy copper with rust stains']],
+      },
+      {
+        h: 'Release',
+        p: ['I give the creature a name and a temperament, choose how many to make, and let them go. A minute later, one of my rays had caught a Fin Puffer. Nobody animated that. The hunting comes from the rules of the tank.'],
+        pics: [['frg-release', 'Ready to go: six light-seekers.', 'The finished creature seen from above, with settings for motion, name and temperament'], ['frg-prey', 'The ray holding a Fin Puffer.', 'Close view in the tank of the ray, joined by a dashed line to a round pink creature marked caught']],
+      },
+      {
+        h: 'The same idea for buildings and screens',
+        p: [
+          'Spire Forge uses the same drawn parts for lighthouses, hives and shrines, with rules for where each piece may go.',
+          'Layout Lab points the method at app screens. Generated interfaces usually make up their own components, so you lose control. Here the kit is the app’s real tiles, and rules decide what comes first. On a training day after a good night, the workout leads. Select a tile, and six versions of the screen open beside it.',
+        ],
+        pics: [['frg-spire', 'Spire Forge.', 'Tool with sliders beside a green line drawing of a tall ornate lighthouse'], ['frg-lab', 'Layout Lab, with six versions of one screen.', 'A phone screen of a health app next to six smaller variations labelled position, size, density, emphasis, spacing and swap']],
+      },
+    ],
+  },
+
+  BIK: {
+    facts: [['Time', 'One weekend'], ['Made with', 'Claude, three.js'], ['Runs on', 'Browser, phone and desktop']],
+    figures: [['3', 'frames to build on'], ['13', 'slots for parts on every bike'], ['58', 'engines, lamps and other bolt-on parts'], ['3', 'circuits to race on']],
+    sections: [
+      {
+        h: 'A game about swapping parts',
+        p: [
+          'I had designed three motorbikes and wanted to do more with them than look at them. Bike garage is built around one action: you take a part off, put another one on, and feel the difference on the road. You choose a frame, change its parts, keep it under the weight limit and race it.',
+          'I set the direction, drew the first display for the race, picked the references and judged every round. Claude wrote the code and modelled the parts from my briefs.',
+        ],
+      },
+      {
+        h: 'How a bike is put together',
+        p: ['Every bike has thirteen slots, and every part fits every frame. If you change the frame, the parts you’ve swapped move along with you. Each frame has a character.'],
+        list: [
+          ['White arch', 'has a long wheelbase. It carries 160 kg of parts and turns the slowest.'],
+          ['Gold graphite', 'is short and light. It turns fast, but carries only 124 kg.'],
+          ['Dune split', 'sits between them, with a strong engine and a limit of 140 kg.'],
+        ],
+        pics: [['bik-stripped', 'White arch, stripped to its frame.', 'Bare motorbike frame with empty slots marked by plus signs'], ['bik-apart', 'Gold graphite, taken apart.', 'Motorbike with its parts pulled away from each other and labelled']],
+      },
+      {
+        h: 'One limit instead of money',
+        p: [
+          'There is no shop and nothing to unlock. The only thing that holds you back is weight, so a big engine means giving something else up. Weight, width and armour are measured from the 3D parts. Power and the traits of wheels and springs are set by hand.',
+          'Together they give five scores: top speed, launch, grip, handling and shell. Before you fit a part, you see what it would change. If the bike gets too heavy, the game says by how many kilograms.',
+        ],
+        pics: [['bik-over', 'Too heavy for its frame. The bar turns gold.', 'Teal motorbike in the garage with a warning about its weight and a panel of paint colours'], ['bik-swaps', 'Six builds with different parts.', 'Six side views of motorbikes with different engines and exhausts']],
+      },
+      {
+        h: 'Fifty-eight parts, one family',
+        p: [
+          'The parts had to look like they came from one workshop. My brief was about contrast: open trusses against closed blocks, faceted housings against round coils, wide calm faces with sharp edges. The metal stays raw, whatever colour you paint the bike. Orange and copper mean heat or movement and are used for nothing else.',
+          'How real engines, dampers and brakes work was looked up first. The shapes, codes and markings are our own.',
+        ],
+        pics: [['bik-parts', 'Some of the bolt-on parts, photographed in one studio.', 'Grid of small 3D engines, exhausts, springs, hubs and lamps in white, grey and orange']],
+      },
+      {
+        h: 'An interface that works like the bike',
+        p: ['The slots are hexagons, laid out where they sit on the bike. The part you have on is in the middle, with its closest relatives around it. Cells never move, so your hand learns where things are. Crimson always means selected, and gold means changed or too much.'],
+        list: [
+          ['From my Forge', 'came the honeycomb: tap a neighbour and the two trade places.'],
+          ['From my Spine Lock animation', 'came the crimson, the lines that draw themselves to a part, and the lock that closes when it lands.'],
+          ['From Cyberpunk 2077 and Armored Core 6', 'came the idea of one hard limit for the whole build. Their look stayed out.'],
+        ],
+        pics: [['bik-kit', 'The game has a page where you can try each piece of its interface.', 'Page titled The interface, taken apart like the bike, with a map of hexagons']],
+      },
+      {
+        h: 'Lit like a film',
+        p: ['I wanted it to feel like a scene from a film: a big dark studio, cold light from the ceiling, a coral glow far behind and a wet floor. The picture has shallow focus and a little grain. The first interface sat in frames of embossed metal. I had them replaced with light on clear glass, because the bike should be the only heavy thing on the screen.'],
+        pics: [['bik-run', 'One of five delivery runs, at night in the rain.', 'Motorbike riding towards the camera through a dark wet city']],
+      },
+      {
+        h: 'Reading a circuit',
+        p: ['There are three circuits: a wet city at night, a bridge over the sea at first light and a dry basin at dusk. Before a race, the game rides one lap in numbers with the bike you built and draws it on the map. Blue is flat out, violet is cornering and red is braking. Change a part, and the colours on the map change too. The small map in the race uses the same three colours.'],
+        pics: [['bik-circuit', 'Amber dust, with the lap laid out flat below it.', 'Dark map with one glowing route in blue, violet and red, numbered corners and a speed profile'], ['bik-maps', 'The three circuits on a phone, and the map in the race.', 'Four phone screens, three circuit maps and a race']],
+      },
+      {
+        h: 'The display, twice',
+        p: [
+          'The first race used the display I had drawn and animated: glowing blue panels with a map on the left and a dial on the right. It looked good in a still. On my phone it covered the road.',
+          'So we kept the idea and drew it again as thin lines on nothing but air. On a phone held upright, everything you read is in the sky and everything you touch is in the bottom corners. The middle stays free for the road. After playing it I also asked for a camera behind the bike, which is now the first view.',
+        ],
+        pics: [['bik-first', 'The first version, from the saddle.', 'Race through a night city with large glowing blue panels in the corners'], ['bik-race', 'The second version, from behind.', 'Two riders on a wet city track with a thin line display'], ['bik-hud', 'On a phone.', 'Two phone screens of a race, one on a bridge and one in a desert']],
+      },
+      {
+        h: 'It crashed on my phone',
+        p: [
+          'The garage worked on a computer and closed itself on my iPhone. Every hexagon used the same large sheet of part pictures, and Safari’s engine copied the whole sheet for each cell. One small picture per part brought a walk through the garage from 6.3 GB of memory down to about 1.2 GB in our test.',
+          'The same phone showed that my first select screen didn’t work, because its tilted panel covered the bike. The new one gives the bike the room and puts its figures in a single row.',
+        ],
+        list: [
+          ['A swap', 'used to redraw the whole bike and took up to 2.4 seconds. Now only the new part is drawn, in 0.4 seconds at most.'],
+          ['The menu', 'can be used after 1.6 seconds instead of 8.4, on a simulated phone connection.'],
+          ['A slow phone', 'gets fewer pixels first and a simpler picture after that, so the race keeps moving.'],
+        ],
+        pics: [['bik-flow', 'From the menu to a bike, a circuit and the garage.', 'Four phone screens: menu, bike, circuit and garage']],
+      },
+      {
+        h: 'What I’d work on next',
+        p: ['Parts should matter more in the race. In our simulated races, grip wins almost everywhere, while handling and shell hardly pay off. I’d like some parts to do something of their own on the road, and each circuit to ask for a different bike.'],
       },
     ],
   },

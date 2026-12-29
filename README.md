@@ -1,6 +1,6 @@
 # izacting.com
 
-The portfolio of Issac (Zac) Ting: one clear acrylic device in live 3D, and 28 projects in it.
+The portfolio of Issac (Zac) Ting: one clear acrylic device in live 3D, and 27 projects in it.
 
 | View | Link | What it is |
 | --- | --- | --- |

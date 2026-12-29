@@ -26,7 +26,7 @@ engine.useDefaultMainLoop = false;
 const ALL = KINDS.flatMap((k) => k.records),
   // the six in the lenses of the closed core
   SETS = [{ id: 'selected', name: 'Selected', records: ['PSC', 'CC4', 'EMB', 'HCV', 'BIK', 'FRG'].map((c) => ALL.find((r) => r.code === c)) }, ...KINDS],
-  FILM = { EMB: 'media/emb.mp4', FRG: 'media/frg.mp4', REL: 'media/rel.mp4' };
+  FILM = { EMB: 'media/emb.mp4', REL: 'media/rel.mp4' };
 const A = { view: 'home', set: 0, sel: 0, tab: 1, row: 0, page: null };
 let solid = false; // the device is there, in 3D or drawn
 const list = () => SETS[A.set].records,
