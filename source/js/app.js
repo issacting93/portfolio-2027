@@ -48,7 +48,7 @@ const boxes = { home: ['#title', '#notes'], works: ['#dial'], about: ['#about', 
 /** What moves when a view comes or goes, in the order in which it is read. */
 const words = (v) =>
   ({
-    home: () => [...$$('#title > *'), ...$$('#notes .link')],
+    home: () => [...$$('#title > :not(.meta)'), ...$$('#notes .link')],
     works: () => [...$$('#dial > p'), ...$$('#now > *'), ...$$('#rail button')],
     about: () => [...$$('#about > :not(ol)'), ...$$('#about li')],
     index: () => [...$$('#index .tabs button'), ...$$('#ix-main > *'), $('#peek')],
@@ -116,6 +116,101 @@ function go(to, now) {
   t.call(() => body.classList.remove('moving'), late + ms(300));
   if (now) t.complete();
 }
+
+// ---------- the other device: the research recorder ----------
+const ROLE = ['Product designer', 'HCI researcher'],
+  GO = ['Research', 'Product'],
+  flip = $('#swap');
+let lab = null,
+  coming = null,
+  busy = false,
+  ends = null; // the name over the first device and over the second: [scale, top]
+/** Loads the recorder the first time it is wanted, or before that while nothing moves. */
+const fetchLab = () =>
+  (coming ??= import('./research/app.js').then(async (m) => {
+    const other = await m.mount({ ...stage.lend(), title: name, held });
+    if (!stage.isFlat()) await stage.welcome(other);
+    return (lab = other);
+  }));
+function name(s, top) {
+  $('#title').style.setProperty('--s', s.toFixed(4));
+  $('#title').style.top = top.toFixed(1) + 'px';
+}
+function between() {
+  const m = Math.min(1, Math.max(0, P.swap * 1.6 - 0.3)),
+    k = m * m * (3 - 2 * m);
+  $('#title').style.setProperty('--m', k.toFixed(4));
+  if (ends?.[1]) name(...ends[0].map((a, i) => a + (ends[1][i] - a) * k));
+}
+/** Runs through the letters of one line into those of the other. */
+function letters(e, a, b, t) {
+  const n = Math.max(a.length, b.length),
+    set = 'ABCDEFGHIKLMNOPRSTUVXYZ/';
+  e.textContent = Array.from({ length: n }, (_, i) => (t * (n + 5) > i + 5 ? b[i] || '' : t * (n + 5) > i ? set[(i * 7 + Math.floor(t * 40)) % set.length] : a[i] || '')).join('');
+}
+const facing = (on) => {
+  if (on) body.dataset.device = 'research';
+  else delete body.dataset.device;
+  $('#role').textContent = ROLE[+on];
+  flip.querySelector('span').textContent = GO[+on];
+  flip.setAttribute('aria-label', on ? 'Switch to the product design device' : 'Switch to the research device');
+};
+/** Takes the device on the page apart and puts the other one together from its pieces. */
+async function rebuild(now) {
+  if (busy || !solid) return;
+  busy = true;
+  flip.setAttribute('aria-busy', true);
+  const to = lab?.on ? 0 : 1;
+  try {
+    await fetchLab();
+  } catch (e) {
+    console.warn(e);
+    coming = null;
+    busy = false;
+    return flip.removeAttribute('aria-busy');
+  }
+  if (to) {
+    go('home', true);
+    home?.cancel();
+    P.dx = P.dy = P.open = P.dial = 0;
+    const [i, j] = [stage.place(172, 480), stage.place(1172, 480)];
+    ends = phone() ? null : [[Math.min(1.35, (j[0] - i[0]) / 1000), parseFloat($('#title').style.top)]];
+  }
+  const flat = stage.isFlat(),
+    there = flat ? null : stage.part();
+  if (ends && !there) ends = null;
+  else if (ends) ends[1] = there;
+  if (!to) lab.leave();
+  $('#title').style.opacity = 1;
+  const done = () => {
+    P.swap = to;
+    facing(!!to);
+    if (to) {
+      stage.frame(true);
+      between();
+      lab.enter();
+    } else {
+      stage.size();
+      if (!flat) stage.mood(0);
+      between();
+    }
+    $('main').querySelectorAll('#notes').forEach((e) => (e.style.display = to ? 'none' : ''));
+    $('#bar').inert = !!to;
+    if (!to) animate([...$$('#notes .link'), '#bar'], { opacity: [0, 1], duration: ms(420), delay: stagger(calm ? 0 : 30), ease: 'out(3)' });
+    setHash(to ? 'recorder' : '');
+    busy = false;
+    flip.removeAttribute('aria-busy');
+    $('#say').textContent = ROLE[to];
+  };
+  if (now || calm) return done();
+  const t = createTimeline({ onComplete: done });
+  if (to) t.add([...$$('#notes .link'), '#bar'], { opacity: 0, duration: 220, ease: 'out(2)' }, 0);
+  if (flat) return void (to ? t.add('#flat', { opacity: 0, duration: 300, ease: 'linear' }, 0) : t.call(() => animate('#flat', { opacity: [0, 1], duration: 400, ease: 'linear' }), 1)); // nothing to take apart
+  t.add(P, { swap: to, duration: 2500, ease: 'linear' }, to ? 60 : 0);
+  const w = { t: 0 };
+  t.add(w, { t: 1, duration: 900, ease: 'linear', onUpdate: () => letters($('#role'), ROLE[1 - to], ROLE[to], w.t) }, 850);
+}
+flip.addEventListener('click', () => rebuild());
 
 // ---------- the memory dial ----------
 function rail() {
@@ -367,6 +462,12 @@ addEventListener('popstate', () => {
 // ---------- links: #works, #archives, #about, or a project's code ----------
 function route(now) {
   const h = location.hash.slice(1);
+  if ((h === 'recorder') !== !!lab?.on && !busy) {
+    if (h === 'recorder') return rebuild(now);
+    rebuild(true).then(() => route(now));
+    return;
+  }
+  if (h === 'recorder') return;
   if (h === 'archives' || h in boxes) return go(h === 'archives' ? 'index' : h, now);
   for (let s = 1; s < SETS.length; s++) {
     if (SETS[s].id === h) {
@@ -406,7 +507,7 @@ for (const n of ['pointerover', 'focusin'])
     animate('#peek > *', { opacity: [0.2, 1], duration: ms(240), ease: 'out(2)' });
   });
 document.addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || lab?.on || busy) return;
   const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key],
     v = { ArrowDown: 1, ArrowUp: -1 }[e.key];
   if (e.key === 'Escape') return A.page ? close() : go('home');
@@ -503,6 +604,7 @@ const lines = $$('#calls path'),
   dots = $$('#calls circle'),
   names = $$('#about li');
 function overlay() {
+  if (P.swap) return between();
   if (A.view === 'home') {
     const [o, i, j] = [stage.place(172, 480), stage.place(1172, 480), stage.place(172, 180)],
       a = (i[0] - o[0]) / 1000,
@@ -565,8 +667,8 @@ function loop(t) {
   last = tick = t;
   engine.update(t);
   if (!solid || (A.page && turn?.completed)) return;
-  if (stage.frame()) {
-    overlay();
+  if (lab?.on ? lab.frame(Math.min(0.05, took / 1000)) : stage.frame()) {
+    if (!lab?.on) overlay();
     rest = 0;
     if (stage.quality() !== best) stage.size(best);
     // drop some sharpness while moving if the machine can't keep up; at rest the picture is drawn once more in full
@@ -577,7 +679,10 @@ function loop(t) {
     }
   } else if (++rest === 12 && stage.quality() !== 1) {
     stage.size(1);
-    stage.frame();
+    if (lab?.on) {
+      lab.frame(0);
+      lab.V.dirty = 0; // that was the last picture: another would start at the lower sharpness again
+    } else stage.frame();
     rest = 13;
   }
 }
@@ -595,6 +700,9 @@ function sketch() {
 cv.addEventListener('webglcontextlost', () => {
   if (stage.isFlat()) return;
   sketch();
+  if (busy) P.swap = +(document.body.dataset.device === 'research');
+  ends = null;
+  lab?.plain();
   if (solid) stage.frame(true), overlay();
 });
 const ready = (async () => {
@@ -619,7 +727,7 @@ const ready = (async () => {
     P.dx = 26;
     P.ang = -Math.PI;
     animate(P, { dx: 0, ang: 0, duration: 1500, ease: 'out(4)' });
-    animate('#title > *, #notes .link', { opacity: [0, 1], duration: 600, delay: stagger(70, { start: 350 }), ease: 'out(2)' });
+    animate('#title > :not(.meta), #notes .link', { opacity: [0, 1], duration: 600, delay: stagger(70, { start: 350 }), ease: 'out(2)' });
   }
   // the other pictures go to the graphics card one by one, while nothing moves
   const queue = [...ALL];
@@ -630,6 +738,9 @@ const ready = (async () => {
     setTimeout(next, 60);
   };
   if (!held) setTimeout(next, 1500);
+  // then the other device, so that the switch answers at once
+  const ahead = () => (queue.length || document.hidden || rest < 12 || busy ? setTimeout(ahead, 500) : fetchLab().catch(() => (coming = null)));
+  if (!held) setTimeout(ahead, 2500);
 })();
 if (!held) requestAnimationFrame((t) => ((last = t), loop(t)));
 window.portfolio = {
@@ -640,12 +751,21 @@ window.portfolio = {
   pick,
   open,
   close,
-  find: stage.find,
+  find: (n) => (lab?.on ? lab.find(n) : stage.find(n)),
+  swap: rebuild,
+  stage,
+  get lab() {
+    return lab;
+  },
+  get busy() {
+    return busy;
+  },
   info: stage.info,
   // runs the clock forward and draws the last frame
   step(n, d = 16) {
     for (let i = 0; i < n; i += d) engine.update((tick += d));
-    if (solid && !A.page) stage.frame(true), overlay();
+    if (lab?.on) lab.run(n);
+    else if (solid && !A.page) stage.frame(true), overlay();
     else if (solid) stage.frame();
   },
 };

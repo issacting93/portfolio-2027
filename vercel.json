@@ -13,7 +13,7 @@
     { "source": "/case-studies/reading-room", "destination": "/#rrm", "permanent": false },
     { "source": "/cyber-reliquary", "destination": "/#rel", "permanent": false },
     { "source": "/case-studies/:path*", "destination": "/#archives", "permanent": false },
-    { "source": "/research", "destination": "/#aro", "permanent": false },
+    { "source": "/research", "destination": "/#recorder", "permanent": false },
     { "source": "/experiments", "destination": "/#archives", "permanent": false },
     { "source": "/reading/:path*", "destination": "/", "permanent": false }
   ]

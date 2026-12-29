@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node source/build.mjs && node bundle.mjs",
-    "test": "node tests/press.cjs"
+    "test": "node tests/press.cjs && node tests/switch.cjs"
   },
   "devDependencies": {
     "esbuild": "^0.25.0"

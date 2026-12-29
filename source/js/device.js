@@ -2,6 +2,7 @@
 // U() turns them into scene units, 100 px = 1 unit, with the core at the origin. z is depth, towards the viewer.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { pieces } from './burst.js';
 import { orbMaterial } from './dial.js';
 import { TAU, D, pol, mix, metal, group, mesh, many, round, turned, post, poly, circ, arcPts, bead, teeth, print, clamp } from './kit.js';
 
@@ -204,9 +205,11 @@ export function build(maps) {
   // amber lamp
   const amber = mesh(new THREE.SphereGeometry(.055, 24, 16), new THREE.MeshBasicMaterial({ color: '#ffd9a4', toneMapped: false }), root, ...U(330, 310), .1); mesh(bead(.085, .014, 40), tab, root, ...U(330, 310), .06); const ember = glow('#ff9a3c', .6, .75); ember.position.set(...U(330, 310), .25); root.add(ember);
   const body = group(null); body.add(...root.children); root.add(body); const c = core(group(root), maps);
+  // numbered for the change into the other device, before anything is joined
+  const flying = pieces(root, { whole: [index, plunger, pin, stem, home, sm, la, ...knobs, ...c.pods, c.L[4]], skip: c.pods.slice(6), xs: [-2.2, -.6, 1.3, 2.7], ys: [-1.4, .5] });
   // everything that never moves by itself is joined, so that a frame is a few dozen drawings and not five hundred
   body.traverse((o) => o.isGroup && join(o)); index.traverse((o) => o.isGroup && join(o)); c.root.traverse((o) => o.isGroup && !o.userData.face && join(o));
-  return { root, body, core: c, index, home, knobs, plunger, lever, ember, amber, F, glass: seat };
+  return { root, flying, body, core: c, index, home, knobs, plunger, lever, ember, amber, F, glass: seat };
 }
 function turnedY(p) { return turned([...p.map(([r, y]) => [r, y]), [0, p[p.length - 1][1]], [0, p[0][1]]], 40).rotateX(-Math.PI / 2); }
 
@@ -219,7 +222,7 @@ function join(g) {
   }
   for (const l of sets.values()) {
     if (l.length < 2) continue;
-    const geo = mergeGeometries(l.map((m) => { m.updateMatrix(); let q = m.geometry.clone().applyMatrix4(m.matrix); if (q.index) q = q.toNonIndexed(); for (const a in q.attributes) if (!/^(position|normal|uv)$/.test(a)) q.deleteAttribute(a); return q; }));
+    const geo = mergeGeometries(l.map((m) => { m.updateMatrix(); let q = m.geometry.clone().applyMatrix4(m.matrix); if (q.index) q = q.toNonIndexed(); for (const a in q.attributes) if (!/^(position|normal|uv|aI)$/.test(a)) q.deleteAttribute(a); return q; }));
     if (!geo) continue;
     const one = new THREE.Mesh(geo, l[0].material);
     one.renderOrder = l[0].renderOrder; one.castShadow = l[0].castShadow; one.receiveShadow = l[0].receiveShadow;

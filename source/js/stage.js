@@ -2,6 +2,7 @@
 // and calls `frame()`; a frame is drawn only when one of those numbers has changed, so a page at rest costs nothing.
 import * as THREE from 'three';
 import { build, U } from './device.js';
+import { fly, measure, pair } from './burst.js';
 import { backdrop, memory } from './dial.js';
 import { drawing } from './flat.js';
 import { D, TAU, mix, clamp, ease, pol } from './kit.js';
@@ -14,6 +15,7 @@ export const P = {
   grow: 1, // the orbs of a section, out of their rings
   mix: 1, // the large orb, from the last project to this one
   press: 0, // the Index plate
+  swap: 0, // 0 this device, 1 the research recorder; between them everything is in pieces
   dx: 0, // looking round the device by hand
   dy: 0,
 };
@@ -26,7 +28,7 @@ export const isFull = () => full;
 export const LAYERS = [1.71, 1.33, 0.84, 0.5, 0.26];
 
 let flat = null; // the drawing that stands in for the 3D
-let R, cam, scene, dev, back, key, lamp, W, H, phone, full;
+let R, cam, scene, dev, back, key, lamp, ember, floor, walls, lab, there, W, H, phone, full;
 let list = [], // the projects in the orbs
   big = null,
   from = null,
@@ -88,7 +90,7 @@ function studio() {
   // white walls, and dark flags that draw the edges of the acrylic
   s.add(new THREE.Mesh(new THREE.SphereGeometry(30, 32, 16), new THREE.MeshBasicMaterial({ color: '#b9bcc0', side: THREE.BackSide })));
   for (const p of [['#ffffff', 4.2, 16, 9, 0, 14, 5], ['#ffffff', 2.6, 5, 16, -15, 4, 8], ['#ffffff', 1.6, 3, 16, 16, 3, 6], ['#17181b', 1, 4, 22, -9, 0, 14], ['#17181b', 1, 3, 22, 10, 0, 14], ['#2a2c30', 1, 20, 5, 0, -5, 15], ['#6f7277', 1, 16, 7, 0, 3, 17], ['#ffffff', 2.4, 7, 2, -7, 7, 14], ['#ffffff', 1.1, 40, 30, 0, 4, -18], ['#ffffff', 1.6, 30, 30, 0, -14, 0]]) panel(...p);
-  scene.environment = new THREE.PMREMGenerator(R).fromScene(s, 0.015, 0.1, 100).texture;
+  scene.environment = walls = new THREE.PMREMGenerator(R).fromScene(s, 0.015, 0.1, 100).texture;
   scene.environmentIntensity = 0.85;
   const paint = (w, h, f) => {
     const c = Object.assign(document.createElement('canvas'), { width: w, height: h });
@@ -113,7 +115,7 @@ function studio() {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(13.4, 6.7).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: shadow, transparent: true, depthWrite: false, toneMapped: false }));
   m.position.set(0.08, U(0, 716)[1], 0.2);
   m.renderOrder = -5;
-  scene.add(m);
+  scene.add((floor = m));
   key = new THREE.DirectionalLight('#ffffff', 2.1);
   key.position.set(-5, 9, 9);
   key.castShadow = true;
@@ -121,9 +123,9 @@ function studio() {
   key.shadow.radius = 5;
   key.shadow.bias = -0.0006;
   key.shadow.normalBias = 0.012;
-  Object.assign(key.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 2, far: 26 });
+  Object.assign(key.shadow.camera, { left: -6, right: 6, top: 5, bottom: -5, near: 2, far: 26 });
   lamp = new THREE.PointLight('#fff6ec', 0.22, 2.2, 1.6);
-  const ember = new THREE.PointLight('#ff9438', 0.16, 1.4, 1.8);
+  ember = new THREE.PointLight('#ff9438', 0.16, 1.4, 1.8);
   ember.position.set(...U(330, 310), 0.35);
   scene.add(key, lamp, ember);
 }
@@ -226,6 +228,7 @@ export function frame(force) {
   const a = (pose.a + P.dx) * D,
     e = clamp(pose.e + P.dy, -6, 60) * D,
     c = Math.cos(e);
+  if (P.swap > 0 && !flat) return change();
   if (flat) {
     flat.stand(pose, a, e, W, H);
     flat.draw(P, { N: list.length, full, dial: dial(), OUT });
@@ -309,6 +312,71 @@ export function frame(force) {
   R.render(scene, cam);
   return true;
 }
+
+// ---------- from this device to the research recorder ----------
+/** What the recorder borrows. */
+export const lend = () => ({ R, scene, cam, sun: key });
+/** Takes the finished recorder in, and pairs its pieces with the pieces of this device. */
+export async function welcome(other) {
+  lab = other;
+  scene.add(lab.dev.root);
+  pair(dev.flying, lab.flying);
+  await R.compileAsync(scene, cam);
+  lab.dev.root.visible = false;
+}
+/** Call it before `P.swap` leaves 0 or 1. */
+export function part() {
+  there = lab.home();
+  const c = Math.cos(there.e * D);
+  cam.position.set(there.x, there.y + Math.sin(there.e * D) * there.d, there.z + c * there.d);
+  cam.lookAt(there.x, there.y, there.z);
+  lab.view(cam);
+  cam.updateMatrixWorld();
+  measure(dev.flying);
+  measure(lab.flying);
+  was = '';
+  return lab.title(); // how large the name is there, and where it stands
+}
+/** A frame between the two: the camera swings round while the pieces of one become the pieces of the other. */
+function change() {
+  const t = P.swap,
+    k = ease(clamp((t - 0.1) / 0.8)),
+    g = { ...goal('home'), h: H, top: 0 },
+    p = {};
+  for (const q in g) p[q] = mix(g[q], there[q], k);
+  const s = Math.sin(t * Math.PI),
+    a = (p.a - 24 * s) * D,
+    e = (p.e + 9 * s) * D,
+    d = p.d * (1 + 0.16 * s),
+    c = Math.cos(e);
+  cam.position.set(p.x + Math.sin(a) * c * d, p.y + Math.sin(e) * d, p.z + Math.cos(a) * c * d);
+  cam.lookAt(p.x, p.y, p.z);
+  lab.view(cam, p.h, p.top);
+  cam.updateMatrixWorld();
+  mood(t);
+  R.render(scene, cam);
+  return true;
+}
+/** Everything that belongs to one of the two: which pieces show, light, reflections and the shadows on the ground. */
+export function mood(t) {
+  fly(dev.flying, lab.flying, t);
+  scene.environment = t < 0.5 ? walls : lab.air;
+  lamp.intensity = 0.22 * clamp(1 - t * 8);
+  ember.intensity = 0.16 * clamp(1 - t * 8);
+  const out = clamp(1 - t * 5),
+    into = clamp(t * 5 - 4);
+  floor.material.opacity = out;
+  floor.visible = out > 0;
+  lab.floor.material.opacity = into;
+  lab.floor.visible = into > 0;
+  // the pieces throw no shadows in flight; those of a whole device fade out and in
+  const half = t < 0.5;
+  if (half !== mood.half) {
+    mood.half = half;
+    R.shadowMap.needsUpdate = true;
+  }
+  key.shadow.intensity = half ? out : into;
+}
 export function size(k = sharp) {
   sharp = k;
   W = innerWidth;
@@ -320,8 +388,10 @@ export function size(k = sharp) {
   R.setPixelRatio(Math.min(devicePixelRatio, 2) * sharp);
   R.setSize(W, H, false);
   cam.aspect = W / H;
+  cam.clearViewOffset();
   cam.updateProjectionMatrix();
   was = '';
+  if (P.swap === 1) lab.size();
 }
 export const quality = () => sharp;
 
