@@ -42,8 +42,8 @@ const seen = new Map(),
   NONE = canvas(4, 4, (x) => x.fillRect(0, 0, 4, 4)); // no icon
 export function memory(r, ready, lens) {
   if (lens && !r.face) return NONE;
-  const img = lens && r.face ? `face/${r.code.toLowerCase()}` : r.img,
-    id = img === r.img ? r.code : `${r.code} face`;
+  const img = lens && r.face ? `face/${r.code.toLowerCase()}${lens === 'cut' ? '-line' : ''}` : r.img,
+    id = img === r.img ? r.code : img;
   if (seen.has(id)) return seen.get(id);
   const S = 512,
     t = canvas(S, S, (x) => {

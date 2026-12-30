@@ -57,32 +57,40 @@ void main() {
   float px = fwidth(P.x) + fwidth(P.y), fine = mix(noise(P * 95.), .5, smoothstep(.004, .02, px)), cloud = noise(P * 5.) * .6 + noise(P * 13.) * .4,
     strokes = noise(vec3(P.y * 90., atan(P.x, P.z) * 2.5, 3.));
   float grain = .5 * fine + .5 * mix(strokes, .5, smoothstep(.006, .03, px));
-  float e = .011, h = smoothstep(.30, .66, cut(P, 0.)), halo = cut(P, 5.2);
-  vec2 slope = vec2(cut(P + vec3(e, 0., 0.), 0.) - cut(P - vec3(e, 0., 0.), 0.), cut(P + vec3(0., e, 0.), 0.) - cut(P - vec3(0., e, 0.), 0.)) * vec2(1., 1.);
+  float e = max(.0055, px * .45), lod = max(0., log2(px * .5 / (2. * SIZE) * 512.)), h = smoothstep(.25, .7, cut(P, lod)), halo = cut(P, 5.2);
+  vec2 slope = vec2(cut(P + vec3(e, 0., 0.), lod) - cut(P - vec3(e, 0., 0.), lod), cut(P + vec3(0., e, 0.), lod) - cut(P - vec3(0., e, 0.), lod));
   float marks = sign8(P), wall = clamp(length(slope) * 1.1, 0., 1.);
   vec3 F = normalize(N + spin * vec3(slope, 0.) * .7 + (grain - .5) * .16 + (cloud - .5) * .10); // the normal of the rough surface
   float up = max(dot(F, L), 0.), below = max(dot(F, normalize(vec3(.62, -.74, .25))), 0.);
   // dark glass, with depth: contour lines on a smaller ball inside
   vec3 g = mix(vec3(.030, .034, .042), vec3(.075, .083, .098), cloud);
-  vec3 t = refract(d, N, 1. / 1.42); float k = dot(N, t), q = k * k - (1. - .46);
+  vec3 t = refract(d, normalize(N + spin * vec3(slope, 0.) * .55), 1. / 1.42); float k = dot(N, t), q = k * k - (1. - .46);
   if (q > 0.) { vec3 H = transpose(spin) * (N + t * (-k - sqrt(q))); float f = noise(H * 1.9 + 4.) * 7. + noise(H * 4.3) * 1.2, w = fwidth(f) + .04;
-    float iso = smoothstep(w + .07, w * .4, abs(fract(f) - .5)); g += vec3(.42, .50, .62) * iso * .13 * smoothstep(0., .25, q) * (1. - .6 * h); }
+    float iso = smoothstep(w + .07, w * .4, abs(fract(f) - .5)); g += vec3(.42, .50, .62) * iso * .085 * smoothstep(0., .25, q) * (1. + 1.6 * h); }
+  g = mix(g, g * .72 + vec3(.012, .017, .024), h); // the cut is polished: no frost in it, so it is the clearest part of the ball
   // frost: what the lamp leaves on the rough surface
-  g += vec3(.80, .86, .94) * (pow(up, 1.5) * (.25 + .34 * (grain - .35)) + .045 * grain) * (.7 + .6 * cloud);
-  g += vec3(.60, .70, .85) * pow(below, 2.4) * .34 * smoothstep(.75, .15, c);
-  // the etching: deeper frost, a dark wall towards the lamp and a bright one away from it
-  float side = dot(normalize((spin * vec3(slope, 0.)).xy + 1e-5), normalize(L.xy));
-  vec3 frost = vec3(.80, .86, .93) * (.40 + .46 * up) * (.74 + .52 * grain);
-  g += vec3(.55, .68, .88) * halo * .22;
-  g = mix(g, frost, h * .92);
-  g *= 1. - .60 * wall * smoothstep(-.1, 1., side) * (1. - h * .5);
-  g += vec3(.95, .97, 1.) * wall * smoothstep(0., 1., -side) * .26;
+  float rough = 1. - .94 * h;
+  g += vec3(.80, .86, .94) * (pow(up, 1.5) * (.25 + .34 * (grain - .35)) + .045 * grain) * (.7 + .6 * cloud) * rough;
+  g += vec3(.60, .70, .85) * pow(below, 2.4) * .34 * smoothstep(.75, .15, c) * rough;
+  // the etching: a clear groove. Only its walls show: the one under the lamp in shadow, the one across from it alight, and a little of the light spills past it
+  float side = dot(normalize((spin * vec3(slope, 0.)).xy + 1e-5), normalize(L.xy)), lip = smoothstep(.16, .74, wall);
+  g *= 1. - .72 * lip * smoothstep(-.15, .7, side);
+  g += vec3(.80, .90, 1.) * lip * (.24 + .95 * pow(smoothstep(-.35, .9, -side), 1.3)) * (.66 + .3 * up);
+  // and they mirror the lamps of the studio, so that glints run along them as the ball turns
+  vec3 W = normalize(N + spin * vec3(slope, 0.) * 1.5), M = reflect(d, W);
+  float glint = lampAt(M, normalize(vec3(-.55, .72, .42)), vec2(.42, .20), .10) + lampAt(M, normalize(vec3(.80, .35, .48)), vec2(.10, .55), .08) * .8 + lampAt(M, normalize(vec3(.35, -.80, .48)), vec2(.45, .10), .08) * .5;
+  g += vec3(.95, .98, 1.) * glint * lip * .8;
+  g += vec3(.60, .72, .90) * halo * (1. - h) * .30;
   g = mix(g, vec3(.70, .76, .84) * (.30 + .5 * up), marks * .55 * smoothstep(.1, .4, c));
   g += vec3(1., .66, .26) * going * .30 * (.4 + h); // a warm edge while one etching gives way to the next
   // lamps of the studio, spread by the frost; a clear skin over it throws a thin one back
   vec3 R = reflect(d, F), S = reflect(d, N); float edge = pow(1. - c, 3.4);
   g += pow(max(dot(R, L), 0.), 16.) * .20 * vec3(.95, .98, 1.);
-  g += (lampAt(S, normalize(vec3(-.62, .78, .55)), vec2(.30, .13), .05) * .16 + lampAt(S, normalize(vec3(.95, .1, .35)), vec2(.05, .7), .05) * .12) * (.6 + .8 * grain);
+  g += (lampAt(S, normalize(vec3(-.62, .78, .55)), vec2(.30, .13), .05) * .16 + lampAt(S, normalize(vec3(.95, .1, .35)), vec2(.05, .7), .05) * .12) * (.6 + .8 * grain) * (1. - .5 * h);
+  // a polished skin: a small window with its cross bar, high on the left, and a thin line of light low on the right
+  vec3 K = normalize(vec3(-.70, .70, .10)); vec2 kq = vec2(dot(S, normalize(cross(vec3(0., 1., .001), K))), 0.) / max(dot(S, K), .001);
+  g += vec3(.92, .96, 1.) * lampAt(S, K, vec2(.21, .12), .014) * smoothstep(.012, .026, abs(kq.x)) * (.30 + .22 * S.y);
+  g += vec3(.75, .84, 1.) * smoothstep(.022, .004, abs(length(N.xy) - .90)) * smoothstep(.80, .99, dot(normalize(N.xy + 1e-5), normalize(vec2(.72, -.69)))) * .42;
   g = mix(g, mix(vec3(.12, .13, .15), vec3(.62, .68, .76), smoothstep(-.4, .9, N.y)), edge * .75);
   g += vec3(1., .74, .40) * poke * (.10 + .30 * h + .5 * smoothstep(.07, 0., abs(length(N.xy) - poke)) * (1. - poke));
   // cleared: the project's picture stands in the ball

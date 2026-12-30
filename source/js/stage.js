@@ -225,7 +225,7 @@ export function show(r) {
   else {
     const u = dev.core.orb.material.userData.u,
       m = memory(r, wake),
-      e = memory(r, wake, true);
+      e = memory(r, wake, 'cut');
     u.a.value = big ? u.b.value : m;
     u.b.value = m;
     u.ea.value = big ? u.eb.value : e;
