@@ -519,7 +519,7 @@ export function build(words) {
   );
   sheen.castShadow = sheen.receiveShadow = false;
   sheen.renderOrder = 21;
-  // the orb that changes the project: the amber ball of the other device, without an etching, in a steel seat
+  // the orb that changes the project: the amber ball of the other device, with engraved lines in place of an icon, in a steel seat
   const bed = group(glass, ...U(391, 510), GLASS);
   mesh(cut(circ(px(69), 120), [], 0.06, 0.02), rubber, bed);
   mesh(cut(circ(px(66.5), 120), [circ(px(60), 120)], 0.12, 0.025, 4), satin, bed, 0, 0, 0.05);
@@ -528,7 +528,7 @@ export function build(words) {
   const jog = group(bed, 0, 0, 0.12),
     orb = mesh(new THREE.SphereGeometry(px(56), 96, 64), orbMaterial(ETCH), jog);
   orb.castShadow = orb.receiveShadow = false;
-  orb.material.userData.u.idle.value = 1;
+  orb.material.userData.u.idle.value = orb.material.userData.u.scale.value = 1;
   // ---------- the board, seen through smoked plastic ----------
   const W = [247, 284, 1092, 630];
   mesh(

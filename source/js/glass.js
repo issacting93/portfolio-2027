@@ -37,7 +37,7 @@ void main() {
 
 const ORB = `${COMMON}
 uniform sampler2D ea, eb, a, b, signs;
-uniform float m, memo, poke, idle;
+uniform float m, memo, poke, idle, scale;
 uniform mat3 spin;
 float hash(vec3 p) { p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float noise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
@@ -46,7 +46,15 @@ const float SIZE = .66;
 float bare; // where there is no etching, with nothing chosen
 float wear; // where the old etching has already given way to the new one
 vec2 icon(vec3 P) { return .5 + vec2(P.x * sign(P.z), P.y) / (2. * SIZE); } // on the back too, the right way round
-float cut(vec3 P, float blur) { vec2 u = icon(P); return mix(line(ea, u, blur), line(eb, u, blur), wear) * smoothstep(.02, .2, abs(P.z)) * (1. - bare); }
+// engraved marks that show how far the ball has turned: a graduated belt, as on an instrument, with a long mark for each step
+float coarse; // how wide a pixel is on the ball: where it is drawn small, the finest marks are left out
+float groove(float x, float w, float s) { return smoothstep(w + s, w - s * .5, abs(x)); }
+float mark(float a, float n, float r, float y, float w, float tall, float s) { return groove((fract(a * n + .5) - .5) / n * 6.28318 * r, w, s) * smoothstep(tall + s, tall - s, y); }
+float lines(vec3 P, float s) {
+  float a = atan(P.x, P.z) / 6.28318, r = length(P.xz), y = abs(P.y);
+  return max(mark(a, 8., r, y, .010, .46, s), max(mark(a, 24., r, y, .0065, .20, s) * smoothstep(.07, .045, coarse), mark(a, 72., r, y, .0045, .085, s) * smoothstep(.034, .022, coarse)));
+}
+float cut(vec3 P, float blur) { float ruled = scale > 0. ? scale * lines(P, blur > 4. ? .05 : max(.0055, exp2(blur) * .0014)) * (blur > 4. ? .6 : 1.) : 0.; vec2 u = icon(P); return max(ruled, mix(line(ea, u, blur), line(eb, u, blur), wear) * smoothstep(.02, .2, abs(P.z)) * (1. - bare)); }
 float sign8(vec3 P) { return textureLod(signs, vec2(atan(P.x, P.z) / 6.28318 + .5, 1. - acos(clamp(P.y, -1., 1.)) / 3.14159), 0.).r; }
 vec3 seen(vec2 u) { u = clamp(u, .004, .996); return pow(mix(texture2D(a, u).rgb, texture2D(b, u).rgb, m), vec3(.4545)); }
 void main() {
@@ -56,17 +64,19 @@ void main() {
   bare = smoothstep(-.12, .12, idle * 1.3 - .15 - noise(P * 7. + 3.) * .7 - .3 * (.5 + .5 * P.y));
   float going = 4. * max(wear * (1. - wear), bare * (1. - bare));
   // the ground surface: fine grain, a coarser cloud, and strokes that run round the ball
-  float px = fwidth(P.x) + fwidth(P.y), fine = mix(noise(P * 95.), .5, smoothstep(.004, .02, px)), cloud = noise(P * 5.) * .6 + noise(P * 13.) * .4,
+  float px = fwidth(P.x) + fwidth(P.y); coarse = length(fwidth(N.xy)) / max(.3, N.z);
+  float fine = mix(noise(P * 95.), .5, smoothstep(.004, .02, px)), cloud = noise(P * 5.) * .6 + noise(P * 13.) * .4,
     strokes = noise(vec3(P.y * 90., atan(P.x, P.z) * 2.5, 3.));
   float grain = .5 * fine + .5 * mix(strokes, .5, smoothstep(.006, .03, px));
   float e = max(.0055, px * .45), lod = max(0., log2(px * .5 / (2. * SIZE) * 512.)), h = smoothstep(.25, .7, cut(P, lod)), halo = cut(P, 5.2);
-  vec2 slope = vec2(cut(P + vec3(e, 0., 0.), lod) - cut(P - vec3(e, 0., 0.), lod), cut(P + vec3(0., e, 0.), lod) - cut(P - vec3(0., e, 0.), lod));
+  vec3 slope = vec3(cut(P + vec3(e, 0., 0.), lod) - cut(P - vec3(e, 0., 0.), lod), cut(P + vec3(0., e, 0.), lod) - cut(P - vec3(0., e, 0.), lod), 0.);
+  if (scale > 0.) slope.z = cut(P + vec3(0., 0., e), lod) - cut(P - vec3(0., 0., e), lod); // the lines run round the sides too
   float marks = sign8(P), wall = clamp(length(slope) * 1.1, 0., 1.);
-  vec3 F = normalize(N + spin * vec3(slope, 0.) * .7 + (grain - .5) * .16 + (cloud - .5) * .10); // the normal of the rough surface
+  vec3 F = normalize(N + spin * slope * .7 + (grain - .5) * .16 + (cloud - .5) * .10); // the normal of the rough surface
   float up = max(dot(F, L), 0.), below = max(dot(F, normalize(vec3(.62, -.74, .25))), 0.);
   // dark glass, with depth: contour lines on a smaller ball inside
   vec3 g = mix(vec3(.030, .034, .042), vec3(.075, .083, .098), cloud);
-  vec3 t = refract(d, normalize(N + spin * vec3(slope, 0.) * .55), 1. / 1.42); float k = dot(N, t), q = k * k - (1. - .46);
+  vec3 t = refract(d, normalize(N + spin * slope * .55), 1. / 1.42); float k = dot(N, t), q = k * k - (1. - .46);
   if (q > 0.) { vec3 H = transpose(spin) * (N + t * (-k - sqrt(q))); float f = noise(H * 1.9 + 4.) * 7. + noise(H * 4.3) * 1.2, w = fwidth(f) + .04;
     float iso = smoothstep(w + .07, w * .4, abs(fract(f) - .5)); g += vec3(.42, .50, .62) * iso * .085 * smoothstep(0., .25, q) * (1. + 1.6 * h); }
   g = mix(g, g * .72 + vec3(.012, .017, .024), h); // the cut is polished: no frost in it, so it is the clearest part of the ball
@@ -85,11 +95,11 @@ void main() {
   g += vec3(.80, .86, .94) * (pow(up, 1.5) * (.25 + .34 * (grain - .35)) + .045 * grain) * (.7 + .6 * cloud) * rough * vec3(.40, .27, .17);
   g += vec3(.60, .70, .85) * pow(below, 2.4) * .34 * smoothstep(.75, .15, c) * rough;
   // the etching: a clear groove. Only its walls show: the one under the lamp in shadow, the one across from it alight, and a little of the light spills past it
-  float side = dot(normalize((spin * vec3(slope, 0.)).xy + 1e-5), normalize(L.xy)), lip = smoothstep(.16, .74, wall);
+  float side = dot(normalize((spin * slope).xy + 1e-5), normalize(L.xy)), lip = smoothstep(.16, .74, wall);
   g *= 1. - .72 * lip * smoothstep(-.15, .7, side);
   g += vec3(1., .95, .86) * lip * (.24 + .95 * pow(smoothstep(-.35, .9, -side), 1.3)) * (.66 + .3 * up);
   // and they mirror the lamps of the studio, so that glints run along them as the ball turns
-  vec3 W = normalize(N + spin * vec3(slope, 0.) * 1.5), M = reflect(d, W);
+  vec3 W = normalize(N + spin * slope * 1.5), M = reflect(d, W);
   float glint = lampAt(M, normalize(vec3(-.55, .72, .42)), vec2(.42, .20), .10) + lampAt(M, normalize(vec3(.80, .35, .48)), vec2(.10, .55), .08) * .8 + lampAt(M, normalize(vec3(.35, -.80, .48)), vec2(.45, .10), .08) * .5;
   g += vec3(.95, .98, 1.) * glint * lip * .8;
   g += vec3(1., .62, .24) * halo * (1. - h) * .18;
@@ -133,6 +143,6 @@ const glass = (name, fragment, uniforms) => {
 };
 /** `on` 0..1: chosen. `near`: under the pointer or close to the top. */
 export const iconMaterial = () => glass('icon', ICON, { relief: { value: null }, on: { value: 0 }, near: { value: 0 }, lit: { value: 1 } });
-/** `ea`, `eb` the icons, `a`, `b` the pictures, `m` from one to the other; `memo` 0..1 clears the ball; `idle` 0..1 nothing chosen, no icon; `spin` how it is turned. */
+/** `ea`, `eb` the icons, `a`, `b` the pictures, `m` from one to the other; `memo` 0..1 clears the ball; `idle` 0..1 nothing chosen, no icon; `scale` 1 engraves lines that show it turning; `spin` how it is turned. */
 export const orbMaterial = (signs) =>
-  glass('ball', ORB, Object.fromEntries(Object.entries({ ea: null, eb: null, a: null, b: null, m: 0, memo: 0, idle: 0, poke: 0, signs, spin: new THREE.Matrix3() }).map(([k, value]) => [k, { value }])));
+  glass('ball', ORB, Object.fromEntries(Object.entries({ ea: null, eb: null, a: null, b: null, m: 0, memo: 0, idle: 0, poke: 0, scale: 0, signs, spin: new THREE.Matrix3() }).map(([k, value]) => [k, { value }])));
