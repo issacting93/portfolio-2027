@@ -20,7 +20,7 @@ export const RECORDS = [
     head: 'arXiv paper · Nov 2026',
     title: 'AROMA: Role Theory for AI Support',
     text: 'A study of the roles people and AI take in support conversations. Steering AI by role brought it closer to how people do it, in simulation.',
-    thumb: ['media/aro.webp', 'A flow diagram of support roles and strategies from AROMA'],
+    thumb: ['media/aro.webp', 'Two diagrams of how human and AI supporters move between roles'],
     links: [['Read more', PAPER, 'Read the AROMA paper on arXiv']],
   },
   {

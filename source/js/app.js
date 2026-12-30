@@ -4,6 +4,7 @@ import { animate, createTimeline, engine, spring, stagger } from 'animejs';
 import { KINDS, PERSON } from './data.js';
 import { mark, key as cap } from './marks.js';
 import { screen, screenCss, SCREENS } from './screens/index.js';
+import { aroma, aromaCss } from './screens/aro.js';
 import { SIZE } from './sizes.js';
 import { STUDIES, VIDEO } from './studies.js';
 // the small marks on the case pages come from the FUI library
@@ -317,7 +318,7 @@ const page = $('#page');
 let turn = null,
   opener = null;
 const say = (s) => esc(s).replace(/\[\[(\w+)\|(.+?)\]\]/g, '<button type="button" class="to" data-to="$1">$2</button>'); // [[CC4|text]] leads to another project
-document.head.append(Object.assign(document.createElement('style'), { textContent: screenCss }));
+document.head.append(Object.assign(document.createElement('style'), { textContent: screenCss + aromaCss }));
 const shot = ([f, cap, alt]) => {
   if (SCREENS[f]) return `<figure class="${SCREENS[f].w / SCREENS[f].h < 1.05 ? 'tall' : ''}">${screen(f, esc(alt))}<figcaption>${esc(cap)}</figcaption></figure>`;
   const film = VIDEO[f],
@@ -354,7 +355,7 @@ function fillPage(r) {
     figures = study.figures || (r.big ? [[r.big, r.bigL]] : []);
   $('#sheet').innerHTML = `${parts.length ? `<div class="side"><nav aria-label="On this page"><p class="tag">On this page</p>${parts.map((s, n) => `<button type="button" data-part="${n}"><span>${no(n + 1)}</span>${esc(s.h)}</button>`).join('')}</nav></div>
 ` : ''}<div class="main"><section class="lead">
-${r.img ? `<figure class="hero"${r.left ? ' data-left' : ''}${r.ground && !r.wide ? ' data-whole' : ''}${r.ground ? ` style="--ground:${r.ground}"` : ''}><div class="shot">${FILM[r.code] ? `<video src="${FILM[r.code]}" poster="media/${r.img}.webp" muted loop playsinline ${calm ? 'controls' : 'autoplay'} aria-label="${esc(r.title)}"></video>` : `<img src="media/${r.img}.webp" alt="${esc(r.title)}">`}<fui-tick-row count="81" major="10"></fui-tick-row></div></figure>` : ''}
+${r.img ? `<figure class="hero"${r.left ? ' data-left' : ''}${r.ground && !r.wide ? ' data-whole' : ''}${r.ground ? ` style="--ground:${r.ground}"` : ''}><div class="shot">${r.code === 'ARO' ? aroma : FILM[r.code] ? `<video src="${FILM[r.code]}" poster="media/${r.img}.webp" muted loop playsinline ${calm ? 'controls' : 'autoplay'} aria-label="${esc(r.title)}"></video>` : `<img src="media/${r.img}.webp" alt="${esc(r.title)}">`}<fui-tick-row count="81" major="10"></fui-tick-row></div></figure>` : ''}
 <div class="name"><p class="tag">${esc(KINDS.find((k) => k.records.includes(r)).name)}</p><h1 tabindex="-1"${r.title.length > 16 ? ' data-long' : ''}>${esc(r.title)}</h1>${mark(r.code)}${line ? `<p class="line">${esc(line)}</p>` : ''}</div>
 <dl>${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
 </section>
