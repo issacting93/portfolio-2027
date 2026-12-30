@@ -193,7 +193,7 @@ export function build(maps) {
   const body = group(null); body.add(...root.children); root.add(body); const c = core(group(root), maps);
   coils.forEach((g) => c.L[0].add(g));
   // numbered for the change into the other device, before anything is joined
-  const flying = pieces(root, { whole: [index, plunger, pin, stem, home, sm, la, ...knobs, ...c.pods, c.L[4]], skip: c.pods.slice(6) });
+  const flying = pieces(root, { whole: [index, plunger, pin, stem, home, sm, la, ...knobs, ...c.pods], skip: c.pods.slice(6), rings: [c.root], xs: [-2.2, -.6, 1.3, 2.7], ys: [-1.4, .5] });
   // everything that never moves by itself is joined, so that a frame is a few dozen drawings and not five hundred
   body.traverse((o) => o.isGroup && join(o)); index.traverse((o) => o.isGroup && join(o)); c.root.traverse((o) => o.isGroup && !o.userData.face && join(o));
   return { root, flying, body, core: c, index, home, knobs, plunger, lever, ember, amber, F, glass: seat };

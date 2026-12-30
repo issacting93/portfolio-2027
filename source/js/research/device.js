@@ -686,6 +686,10 @@ export function build(words) {
   // each microphone and knob, and the row of keys, stays whole when the device comes apart
   const flying = pieces(root, {
     whole: [plate, lever, jog, coil, top, ...gains, ...mics, bank],
+    rings: [bed],
+    wide: 2.6,
+    xs: [-2.4, -0.6, 1.2, 2.8],
+    ys: [-1.2, 0.4],
   });
   return { root, flying, shell, glass, keys, board, jog, orb, plate, lever, gains, mics, banks };
 }
