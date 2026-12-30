@@ -173,7 +173,7 @@ const facing = (on) => {
   $('#role').textContent = ROLE[+on];
   picked(+on);
 };
-/** Takes the device on the page apart and puts the other one together from its pieces. */
+/** The device on the page goes into the amber ball, from its edge inwards, and the other one comes out of it. */
 async function rebuild(now) {
   if (busy || !solid) return;
   busy = true;
@@ -226,8 +226,17 @@ async function rebuild(now) {
   if (now || calm) return done();
   const t = createTimeline({ onComplete: done });
   if (to) t.add([...$$('#notes .link'), '#bar'], { opacity: 0, duration: 220, ease: 'out(2)' }, 0);
-  if (flat) return void (to ? t.add('#flat', { opacity: 0, duration: 300, ease: 'linear' }, 0) : t.call(() => animate('#flat', { opacity: [0, 1], duration: 400, ease: 'linear' }), 1)); // nothing to take apart
-  t.add(P, { swap: to, duration: 2500, ease: 'linear' }, to ? 60 : 0);
+  if (flat) {
+    // no 3D: a circle closes on the ball in the drawing, or opens from it
+    const [x, y] = stage.place(672, 480),
+      far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)),
+      e = $('#flat'),
+      hole = { r: to ? far : 0 },
+      cut = () => (e.style.clipPath = `circle(${hole.r}px at ${x}px ${y}px)`);
+    if (!to) (e.style.opacity = 1), cut();
+    return void t.add(hole, { r: to ? 0 : far, duration: 620, ease: to ? 'in(2)' : 'out(2)', onUpdate: cut, onComplete: () => ((e.style.clipPath = ''), (e.style.opacity = +!to)) }, 0);
+  }
+  t.add(P, { swap: to, duration: 2400, ease: 'linear' }, to ? 60 : 0);
   const w = { t: 0 };
   t.add(w, { t: 1, duration: 900, ease: 'linear', onUpdate: () => letters($('#role'), ROLE[1 - to], ROLE[to], w.t) }, 850);
 }

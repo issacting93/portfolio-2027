@@ -2,8 +2,9 @@
 // and calls `frame()`; a frame is drawn only when one of those numbers has changed, so a page at rest costs nothing.
 import * as THREE from 'three';
 import { BALL, build, U } from './device.js';
-import { fly, measure, pair } from './burst.js';
-import { backdrop, memory } from './dial.js';
+import { fly, measure, ready } from './burst.js';
+import { ETCH, backdrop, memory } from './dial.js';
+import { orbMaterial } from './glass.js';
 import { drawing } from './flat.js';
 import { D, TAU, mix, clamp, ease, pol } from './kit.js';
 
@@ -15,7 +16,7 @@ export const P = {
   grow: 1, // the orbs of a section, out of their rings
   mix: 1, // the large orb, from the last project to this one
   press: 0, // the Index plate
-  swap: 0, // 0 this device, 1 the research recorder; between them everything is in pieces
+  swap: 0, // 0 this device, 1 the research recorder; between them only the amber ball is whole
   dx: 0, // looking round the device by hand
   dy: 0,
   yaw: 0, // the ball in the middle, turned by hand
@@ -330,44 +331,88 @@ export function frame(force) {
 // ---------- from this device to the research recorder ----------
 /** What the recorder borrows. */
 export const lend = () => ({ R, scene, cam, sun: key });
-/** Takes the finished recorder in, and pairs its pieces with the pieces of this device. */
+/** Takes the finished recorder in, and makes the ball that stands between the two devices. */
 export async function welcome(other) {
   lab = other;
   lab.dev.root.visible = false; // compiling takes a while, and the page may be drawn in the middle of it
   scene.add(lab.dev.root);
-  pair(dev.flying, lab.flying);
+  ready(dev.flying, lab.flying);
+  orb = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), orbMaterial(ETCH));
+  orb.material.userData.u.idle.value = 1;
+  shine = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+    uniforms: { k: { value: 0 }, r: { value: 0 } },
+    transparent: true,
+    depthWrite: false,
+    vertexShader: 'varying vec2 q; void main() { q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `varying vec2 q; uniform float k, r; void main() { float d = length(q) * 10., e = max(0., 1. - d / 2.6); // a glow behind the ball, and the ring where no plate carries it
+      float ring = smoothstep(.022, .0, abs(d - r)) * smoothstep(6., 2., r) * smoothstep(.3, .7, r); gl_FragColor = vec4(1., .62, .24, clamp(e * e * e * .6 * k + ring * .8, 0., 1.)); }`,
+  }));
+  shine.renderOrder = -1;
+  orb.visible = shine.visible = false;
+  scene.add(orb, shine);
+  orb.visible = true;
   await R.compileAsync(scene, cam);
+  orb.visible = false;
 }
+let orb, shine, ends; // the ball on its way, its glow, and its two places: middle, radius, turn
+const seat = (o, r) => ({ p: o.getWorldPosition(new THREE.Vector3()), r: r * o.getWorldScale(v3).x, q: o.getWorldQuaternion(new THREE.Quaternion()) });
 /** Call it before `P.swap` leaves 0 or 1. */
 export function part() {
+  if (!P.swap) frame(true); // the ball where it is with nothing chosen
   there = lab.home();
   const c = Math.cos(there.e * D);
   cam.position.set(there.x, there.y + Math.sin(there.e * D) * there.d, there.z + c * there.d);
   cam.lookAt(there.x, there.y, there.z);
   lab.view(cam);
   cam.updateMatrixWorld();
-  measure(dev.flying);
-  measure(lab.flying);
+  dev.root.updateMatrixWorld(true);
+  lab.dev.root.updateMatrixWorld(true);
+  ends = [seat(dev.core.orb, 1), seat(lab.dev.orb, lab.dev.orb.geometry.parameters.radius)];
+  measure(dev.flying, ends[0].p);
+  measure(lab.flying, ends[1].p);
   was = '';
-  return lab.title(); // how large the name is there, and where it stands
+  const title = lab.title();
+  if (!P.swap) lens(); // the first frames still show this device
+  return title; // how large the name is there, and where it stands
 }
-/** A frame between the two: the camera swings round while the pieces of one become the pieces of the other. */
+/** The ball between the two: it takes one device in, glides to its place on the other and lets that one out. */
+function carry(t) {
+  const [a, b] = ends,
+    k = ease(clamp((t - 0.36) / 0.28)),
+    full = Math.sin(Math.PI * clamp((t - 0.12) / 0.76)) ** 2, // how much of a device is in it
+    u = orb.material.userData.u;
+  orb.position.lerpVectors(a.p, b.p, k);
+  orb.position.z += 0.5 * full;
+  orb.scale.setScalar(mix(a.r, b.r, k) * (1 + 0.22 * full));
+  orb.quaternion.setFromAxisAngle(UP, TAU * ease(t)).multiply(turn.slerpQuaternions(a.q, b.q, k)); // once round
+  orb.updateMatrix();
+  u.spin.value.setFromMatrix4(turned.extractRotation(orb.matrix));
+  u.scale.value = k;
+  shine.position.copy(orb.position).z = -0.4;
+  shine.scale.setScalar(10);
+  shine.material.uniforms.k.value = full;
+  shine.material.uniforms.r.value = Math.max(0, (t < 0.5 ? dev : lab).flying.flight.uR.value);
+}
+const UP = new THREE.Vector3(0, 1, 0),
+  turn = new THREE.Quaternion();
+/** A frame between the two: the camera swings round a little while the ball takes in one device and lets out the other. */
 function change() {
   const t = P.swap,
-    k = ease(clamp((t - 0.1) / 0.8)),
+    k = ease(clamp((t - 0.2) / 0.6)),
     g = { ...goal('home'), h: H, top: 0 },
     p = {};
   for (const q in g) p[q] = mix(g[q], there[q], k);
   const s = Math.sin(t * Math.PI),
-    a = (p.a - 24 * s) * D,
-    e = (p.e + 9 * s) * D,
-    d = p.d * (1 + 0.16 * s),
+    a = (p.a - 11 * s) * D,
+    e = (p.e + 5 * s) * D,
+    d = p.d * (1 + 0.06 * s),
     c = Math.cos(e);
   cam.position.set(p.x + Math.sin(a) * c * d, p.y + Math.sin(e) * d, p.z + Math.cos(a) * c * d);
   cam.lookAt(p.x, p.y, p.z);
   lab.view(cam, p.h, p.top);
   cam.updateMatrixWorld();
   mood(t);
+  if (t < 1) carry(t);
   if (t === 1) R.shadowMap.needsUpdate = true; // the last picture of the shadows was taken with pieces in the air
   R.render(scene, cam);
   return true;
@@ -375,6 +420,9 @@ function change() {
 /** Everything that belongs to one of the two: which pieces show, light, reflections and the shadows on the ground. */
 export function mood(t) {
   fly(dev.flying, lab.flying, t);
+  const away = t > 0 && t < 1;
+  orb.visible = shine.visible = away;
+  dev.core.orb.visible = lab.dev.orb.visible = !away;
   scene.environment = t < 0.5 ? walls : lab.air;
   lamp.intensity = 0.12 * clamp(1 - t * 8);
   ember.intensity = 0.16 * clamp(1 - t * 8);
@@ -393,6 +441,12 @@ export function mood(t) {
   }
   key.shadow.intensity = half ? out : into;
 }
+/** The camera sees the whole window; the recorder may use a part of it. */
+function lens() {
+  cam.aspect = W / H;
+  cam.clearViewOffset();
+  cam.updateProjectionMatrix();
+}
 export function size(k = sharp) {
   sharp = k;
   W = innerWidth;
@@ -403,9 +457,7 @@ export function size(k = sharp) {
   if (flat) return;
   R.setPixelRatio(Math.min(devicePixelRatio, 2) * sharp);
   R.setSize(W, H, false);
-  cam.aspect = W / H;
-  cam.clearViewOffset();
-  cam.updateProjectionMatrix();
+  lens();
   was = '';
   if (P.swap === 1) lab.size();
 }
