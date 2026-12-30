@@ -1,69 +1,118 @@
-// The six glass orbs of the dial, each with its project's icon engraved in the front. After the orb of Zac's "Memory Archive: red relic":
-// light bends on its way in, a little more for blue than for red, and the glass throws the studio's lamps back.
-// The icon has no colour: it is a cut in the glass, as a laser leaves it. Its depth comes from a height map (media/face/, drawn by faces.mjs).
+// The two kinds of glass in the dial.
+//   iconMaterial  a small dark lens with a project's icon in glowing lines. The chosen one is amber and brighter.
+//   orbMaterial   the ball in the middle: dark frosted glass with the chosen project's icon etched in it. It can be turned by hand, its
+//                 etching wears off and grows back as another icon, and it clears to show the project's picture before a project opens.
+// The lines of an icon come from a height map (media/face/, drawn by faces.mjs). Bending of the light after the orb of Zac's "Memory
+// Archive: red relic", whose band of small signs is on this ball too.
 import * as THREE from 'three';
 
 const VERTEX = `vP = normalize(normal);
 vD = mat3(inverse(modelMatrix)) * ((modelMatrix * vec4(position, 1.)).xyz - cameraPosition);`;
-const FRAGMENT = `varying vec3 vP, vD;
-uniform sampler2D relief;
-uniform float foc, lit;
-const float DEEP = .085, SIZE = .80; // how deep the engraving goes, and how wide it is
+const COMMON = `varying vec3 vP, vD;
 const vec3 L = vec3(-.46, .64, .615);
-const vec2 FAR = vec2(.58, -.81); // the side away from the lamp
-float high(vec2 p) { vec2 u = .5 + p / (2. * SIZE); return smoothstep(.10, .90, texture2D(relief, u).r) * step(abs(u.x - .5), .5) * step(abs(u.y - .5), .5); }
+float line(sampler2D t, vec2 u, float blur) { return textureLod(t, u, blur).r * step(abs(u.x - .5), .5) * step(abs(u.y - .5), .5); }
 float lampAt(vec3 d, vec3 c, vec2 s, float soft) { // a square lamp in direction c
   vec3 x = normalize(cross(vec3(0., 1., .001), c)), y = cross(c, x); float t = dot(d, c); vec2 q = abs(vec2(dot(d, x), dot(d, y)) / max(t, .001)) - s;
   return step(0., t) * smoothstep(soft, -soft, max(q.x, q.y));
-}
-vec3 studio(vec3 d) {
-  float k = mix(.05, .42, smoothstep(-.5, 1., d.y));
-  k += 1.5 * lampAt(d, normalize(vec3(-.62, .78, .55)), vec2(.30, .17), .07) + .55 * lampAt(d, normalize(vec3(.95, .1, .35)), vec2(.10, .8), .05) + .35 * lampAt(d, normalize(vec3(.1, -.9, .5)), vec2(.7, .10), .08);
-  return k * vec3(.98, .99, 1.02);
-}
-/** What shows through the glass at p, on the bottom of its cup: turned metal, lit from the far side. \`soft\` blurs it. */
-float cup(vec2 p, float soft) {
-  float r = length(p), k = mix(.30, .085, smoothstep(.0, .8, r)), w = .012 + soft;
-  k += .16 * smoothstep(w, 0., abs(r - .60)) * (1. - soft * 6.) - .10 * smoothstep(w * 2., 0., abs(r - .50)) * (1. - soft * 6.);
-  k += .62 * smoothstep(.12, .95, dot(p, FAR)) * smoothstep(1.05, .7, r);
-  return k;
-}
+}`;
+
+const ICON = `${COMMON}
+uniform sampler2D relief;
+uniform float on, near, lit;
 void main() {
-  vec3 P = normalize(vP), d = normalize(vD), q = P;
-  float c0 = clamp(-dot(d, P), 0., 1.), ds = DEEP / 10. / max(c0, .25);
-  // into the cut: the ray goes on through the air until it meets the glass at the bottom or the side
-  for (int i = 0; i < 12; i++) { if (length(q) <= 1. - DEEP * high(q.xy) + .0005) break; q += d * ds; }
-  float h = high(q.xy), e = .010, hx = high(q.xy + vec2(e, 0.)) - high(q.xy - vec2(e, 0.)), hy = high(q.xy + vec2(0., e)) - high(q.xy - vec2(0., e));
-  vec3 N = normalize(normalize(q) + vec3(hx, hy, 0.) * DEEP / (2. * e) * 1.15); // the walls lean inwards
-  float c = clamp(-dot(d, N), 0., 1.), wall = clamp(length(vec2(hx, hy)) * 1.4, 0., 1.), frost = h * (1. - wall);
-  // through the glass to the cup, blue bent more than red
-  vec3 g, eta = vec3(1.40, 1.44, 1.48); float soft = frost * .13;
-  for (int i = 0; i < 3; i++) { vec3 t = refract(d, N, 1. / eta[i]); vec2 at = q.xy + t.xy * (q.z + .55) / max(-t.z, .2); g[i] = cup(at, soft); }
-  g *= vec3(.93, .98, 1.08) * mix(.30, 1., smoothstep(.02, .55, c0));
-  g += vec3(.80, .86, .95) * smoothstep(.45, 1., dot(P.xy, FAR)) * smoothstep(.70, .32, c0) * smoothstep(.04, .24, c0) * .95; // a bright crescent where the light leaves
-  // the laser leaves the bottom of the cut a little rough: no colour of its own, it only scatters the lamp
-  float up = max(dot(N, L), 0.);
-  g = mix(g, g * .80 + vec3(.95, .98, 1.02) * (.06 + .20 * up * (1. + .5 * foc)), frost);
-  // walls away from the lamp fall dark, those that face it catch it
-  float side = dot(vec2(hx, hy), normalize(L.xy)) / max(length(vec2(hx, hy)), .001);
-  g *= 1. - .62 * wall * smoothstep(.2, -.9, side);
-  g += vec3(.98, .99, 1.02) * wall * smoothstep(.1, 1., side) * (.80 + .3 * foc);
-  vec3 R = reflect(d, N);
-  float F = .05 + .95 * pow(1. - c, 3.2);
-  g = g * (1. - F * .8) + studio(R) * (F * 1.9 * (1. - .5 * wall) + .17) * (1. - .75 * frost);
-  g += pow(max(dot(R, L), 0.), 240.) * .9 * (1. - frost) + pow(max(dot(R, L), 0.), 14.) * .10 * frost;
+  vec3 P = normalize(vP), d = normalize(vD);
+  float c = clamp(-dot(d, P), 0., 1.), r = length(P.xy);
+  vec2 u = .5 + P.xy / 1.56, w = vec2(fwidth(u.x) + fwidth(u.y)) * .5;
+  float lod = max(0., log2(w.x * 512.)), ink = smoothstep(.34, .62, line(relief, u, lod)),
+    close = line(relief, u, max(lod, 4.4)), wide = line(relief, u, max(lod, 6.1));
+  // black glass behind the lines, a little lighter at its rim
+  vec3 g = mix(vec3(.030, .032, .038), vec3(.085, .09, .10), smoothstep(.55, .98, r));
+  g += vec3(.75, .8, .88) * lampAt(reflect(d, P), normalize(vec3(-.62, .78, .55)), vec2(.34, .14), .10) * .16;
+  g += vec3(.8, .85, .92) * pow(1. - c, 4.) * .35;
+  vec3 pale = vec3(.84, .91, 1.) * (.82 + .18 * near), warm = vec3(1., .64, .20), core = mix(pale, vec3(1., .80, .46), on), aura = mix(vec3(.62, .76, .95), warm, on);
+  g += aura * (close * mix(.52, .95, on) + wide * mix(.36, .85, on)) * (1. - ink);
+  g = mix(g, core * mix(1., 1.12, on), ink);
   gl_FragColor = vec4(g * lit, 1.);
 }`;
 
-export function glassMaterial() {
-  const uniforms = { relief: { value: null }, foc: { value: 0 }, lit: { value: 1 } },
-    m = new THREE.MeshBasicMaterial({ toneMapped: false }); // not a ShaderMaterial, so that the orbs fly with the rest (burst.js)
+const ORB = `${COMMON}
+uniform sampler2D ea, eb, a, b, signs;
+uniform float m, memo, poke;
+uniform mat3 spin;
+float hash(vec3 p) { p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float noise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
+  return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y), mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z); }
+const float SIZE = .66;
+float wear; // where the old etching has already given way to the new one
+vec2 icon(vec3 P) { return .5 + vec2(P.x * sign(P.z), P.y) / (2. * SIZE); } // on the back too, the right way round
+float cut(vec3 P, float blur) { vec2 u = icon(P); return mix(line(ea, u, blur), line(eb, u, blur), wear) * smoothstep(.02, .2, abs(P.z)); }
+float sign8(vec3 P) { return textureLod(signs, vec2(atan(P.x, P.z) / 6.28318 + .5, 1. - acos(clamp(P.y, -1., 1.)) / 3.14159), 0.).r; }
+vec3 seen(vec2 u) { u = clamp(u, .004, .996); return pow(mix(texture2D(a, u).rgb, texture2D(b, u).rgb, m), vec3(.4545)); }
+void main() {
+  vec3 P = normalize(vP), d = normalize(spin * normalize(vD)), N = spin * P; // P turns with the ball, N and d stand still
+  float c = clamp(-dot(d, N), 0., 1.);
+  wear = smoothstep(-.12, .12, m * 1.3 - .15 - noise(P * 7.) * .7 - .3 * (.5 - .5 * P.y));
+  float going = 4. * wear * (1. - wear);
+  // the ground surface: fine grain, a coarser cloud, and strokes that run round the ball
+  float px = fwidth(P.x) + fwidth(P.y), fine = mix(noise(P * 95.), .5, smoothstep(.004, .02, px)), cloud = noise(P * 5.) * .6 + noise(P * 13.) * .4,
+    strokes = noise(vec3(P.y * 90., atan(P.x, P.z) * 2.5, 3.));
+  float grain = .5 * fine + .5 * mix(strokes, .5, smoothstep(.006, .03, px));
+  float e = .011, h = smoothstep(.30, .66, cut(P, 0.)), halo = cut(P, 5.2);
+  vec2 slope = vec2(cut(P + vec3(e, 0., 0.), 0.) - cut(P - vec3(e, 0., 0.), 0.), cut(P + vec3(0., e, 0.), 0.) - cut(P - vec3(0., e, 0.), 0.)) * vec2(1., 1.);
+  float marks = sign8(P), wall = clamp(length(slope) * 1.1, 0., 1.);
+  vec3 F = normalize(N + spin * vec3(slope, 0.) * .7 + (grain - .5) * .16 + (cloud - .5) * .10); // the normal of the rough surface
+  float up = max(dot(F, L), 0.), below = max(dot(F, normalize(vec3(.62, -.74, .25))), 0.);
+  // dark glass, with depth: contour lines on a smaller ball inside
+  vec3 g = mix(vec3(.030, .034, .042), vec3(.075, .083, .098), cloud);
+  vec3 t = refract(d, N, 1. / 1.42); float k = dot(N, t), q = k * k - (1. - .46);
+  if (q > 0.) { vec3 H = transpose(spin) * (N + t * (-k - sqrt(q))); float f = noise(H * 1.9 + 4.) * 7. + noise(H * 4.3) * 1.2, w = fwidth(f) + .04;
+    float iso = smoothstep(w + .07, w * .4, abs(fract(f) - .5)); g += vec3(.42, .50, .62) * iso * .13 * smoothstep(0., .25, q) * (1. - .6 * h); }
+  // frost: what the lamp leaves on the rough surface
+  g += vec3(.80, .86, .94) * (pow(up, 1.5) * (.25 + .34 * (grain - .35)) + .045 * grain) * (.7 + .6 * cloud);
+  g += vec3(.60, .70, .85) * pow(below, 2.4) * .34 * smoothstep(.75, .15, c);
+  // the etching: deeper frost, a dark wall towards the lamp and a bright one away from it
+  float side = dot(normalize((spin * vec3(slope, 0.)).xy + 1e-5), normalize(L.xy));
+  vec3 frost = vec3(.80, .86, .93) * (.40 + .46 * up) * (.74 + .52 * grain);
+  g += vec3(.55, .68, .88) * halo * .22;
+  g = mix(g, frost, h * .92);
+  g *= 1. - .60 * wall * smoothstep(-.1, 1., side) * (1. - h * .5);
+  g += vec3(.95, .97, 1.) * wall * smoothstep(0., 1., -side) * .26;
+  g = mix(g, vec3(.70, .76, .84) * (.30 + .5 * up), marks * .55 * smoothstep(.1, .4, c));
+  g += vec3(1., .66, .26) * going * .30 * (.4 + h); // a warm edge while one etching gives way to the next
+  // lamps of the studio, spread by the frost; a clear skin over it throws a thin one back
+  vec3 R = reflect(d, F), S = reflect(d, N); float edge = pow(1. - c, 3.4);
+  g += pow(max(dot(R, L), 0.), 16.) * .20 * vec3(.95, .98, 1.);
+  g += (lampAt(S, normalize(vec3(-.62, .78, .55)), vec2(.30, .13), .05) * .16 + lampAt(S, normalize(vec3(.95, .1, .35)), vec2(.05, .7), .05) * .12) * (.6 + .8 * grain);
+  g = mix(g, mix(vec3(.12, .13, .15), vec3(.62, .68, .76), smoothstep(-.4, .9, N.y)), edge * .75);
+  g += vec3(1., .74, .40) * poke * (.10 + .30 * h + .5 * smoothstep(.07, 0., abs(length(N.xy) - poke)) * (1. - poke));
+  // cleared: the project's picture stands in the ball
+  float open = smoothstep(-.18, .10, memo * 1.45 - length(N.xy) - .22 * noise(P * 9.) - .06);
+  if (open > 0.) {
+    vec2 u = .5 + N.xy * .47 * mix(.72, 1., c);
+    vec3 s = vec3(seen(u + N.xy * edge * -.10).r, seen(u).g, seen(u + N.xy * edge * .10).b);
+    s = mix(vec3(dot(s, vec3(.3, .59, .11))), s, .35 + .65 * memo) * (.35 + .65 * smoothstep(.0, .55, c)) * mix(.62, .94, memo);
+    s += pow(max(dot(S, L), 0.), 180.) * .7 + lampAt(S, normalize(vec3(-.62, .78, .55)), vec2(.30, .13), .02) * .16;
+    s = mix(s, vec3(.80, .86, .94), edge * .7);
+    g = mix(g, s, open);
+    g += vec3(1., .74, .40) * 4. * open * (1. - open) * .30;
+  }
+  gl_FragColor = vec4(g, 1.);
+}`;
+
+// not ShaderMaterials, so that they fly with the rest of the device (burst.js)
+const glass = (name, fragment, uniforms) => {
+  const m = new THREE.MeshBasicMaterial({ toneMapped: false });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms);
     s.vertexShader = 'varying vec3 vP, vD;\n' + s.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n' + VERTEX);
-    s.fragmentShader = FRAGMENT;
+    s.fragmentShader = fragment;
   };
-  m.customProgramCacheKey = () => 'orb';
+  m.customProgramCacheKey = () => name;
   m.userData.u = uniforms;
   return m;
-}
+};
+/** `on` 0..1: chosen. `near`: under the pointer or close to the top. */
+export const iconMaterial = () => glass('icon', ICON, { relief: { value: null }, on: { value: 0 }, near: { value: 0 }, lit: { value: 1 } });
+/** `ea`, `eb` the icons, `a`, `b` the pictures, `m` from one to the other; `memo` 0..1 clears the ball; `spin` how it is turned. */
+export const orbMaterial = (signs) =>
+  glass('ball', ORB, Object.fromEntries(Object.entries({ ea: null, eb: null, a: null, b: null, m: 0, memo: 0, poke: 0, signs, spin: new THREE.Matrix3() }).map(([k, value]) => [k, { value }])));

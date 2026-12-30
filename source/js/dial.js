@@ -37,9 +37,11 @@ export function contours(g, x, y, r, code, t, c) {
   }
 }
 
-// ---------- what an orb shows: the project's picture, or a contour map with its code; a small orb takes the relief of its icon ----------
-const seen = new Map();
+// ---------- what an orb shows: the project's picture, or a contour map with its code; `lens`: the lines of its icon instead ----------
+const seen = new Map(),
+  NONE = canvas(4, 4, (x) => x.fillRect(0, 0, 4, 4)); // no icon
 export function memory(r, ready, lens) {
+  if (lens && !r.face) return NONE;
   const img = lens && r.face ? `face/${r.code.toLowerCase()}` : r.img,
     id = img === r.img ? r.code : `${r.code} face`;
   if (seen.has(id)) return seen.get(id);
@@ -48,7 +50,7 @@ export function memory(r, ready, lens) {
       const g = x.createRadialGradient(S / 2, S * 0.45, 20, S / 2, S / 2, S * 0.7);
       g.addColorStop(0, '#4a4f59');
       g.addColorStop(1, '#121317');
-      x.fillStyle = g;
+      x.fillStyle = lens ? '#000' : g;
       x.fillRect(0, 0, S, S);
       if (img) return;
       contours(x, S / 2, S / 2, S * 0.46, r.code, 0, { fg: 'rgba(255,205,140,.95)', dim: 'rgba(226,230,238,.4)' });
@@ -61,7 +63,7 @@ export function memory(r, ready, lens) {
       x.fillStyle = '#fff4e2';
       x.fillText(r.code, S / 2, S / 2 + 6);
     });
-  if (img !== r.img) t.colorSpace = THREE.NoColorSpace; // heights, not a picture
+  if (lens) t.colorSpace = THREE.NoColorSpace; // heights, not a picture
   seen.set(id, t);
   if (img) {
     const i = new Image();
@@ -77,7 +79,7 @@ export function memory(r, ready, lens) {
   return t;
 }
 // glyphs cut into the glass, round the orb above and below its middle
-const ETCH = canvas(1024, 512, (x) => {
+export const ETCH = canvas(1024, 512, (x) => {
   x.fillStyle = '#000';
   x.fillRect(0, 0, 1024, 512);
   x.fillStyle = x.strokeStyle = '#fff';
@@ -109,37 +111,6 @@ const ETCH = canvas(1024, 512, (x) => {
 });
 ETCH.wrapS = THREE.RepeatWrapping;
 ETCH.colorSpace = THREE.NoColorSpace;
-export const orbMaterial = () =>
-  new THREE.ShaderMaterial({
-    uniforms: {
-      a: { value: null },
-      b: { value: null },
-      m: { value: 0 },
-      etch: { value: ETCH },
-      foc: { value: 0 },
-      yaw: { value: 0 },
-      pitch: { value: 0 },
-      zoom: { value: 1 },
-      cut: { value: 1 },
-      near: { value: 0 },
-    },
-    vertexShader:
-      'varying vec3 vN,vV,vO;void main(){vO=normal;vN=normalize(normalMatrix*normal);vec4 p=modelViewMatrix*vec4(position,1.);vV=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',
-    fragmentShader: `varying vec3 vN,vV,vO;uniform sampler2D a,b,etch;uniform float m,foc,yaw,pitch,zoom,cut,near;
-vec3 mem(vec2 u){u=clamp(u,.004,.996);return mix(texture2D(a,u).rgb,texture2D(b,u).rgb,m);}
-void main(){vec3 N=normalize(vN);float fr=clamp(dot(N,normalize(vV)),0.,1.);
- float c=cos(pitch),s=sin(pitch);vec3 q=vec3(N.x,c*N.y-s*N.z,s*N.y+c*N.z);
- vec2 e=vec2(atan(q.x,q.z)/6.2832+.5+yaw,1.-acos(clamp(q.y,-1.,1.))/3.1416);float face=smoothstep(.05,.45,fr)*cut;
- float k=texture2D(etch,e).r,ex=texture2D(etch,e+vec2(.004,0.)).r-texture2D(etch,e-vec2(.004,0.)).r,ey=texture2D(etch,e+vec2(0.,.004)).r-texture2D(etch,e-vec2(0.,.004)).r;
- vec3 B=normalize(N+vec3(ex,-ey,0.)*.9*face),I=vec3(0.,0.,-1.);float w=mix(.5,.16,near);vec2 u=.5+N.xy*.5*zoom+vec2(-sin(yaw*6.2832)*.06,sin(pitch)*.12);
- vec3 g=vec3(mem(u+refract(I,B,1./1.40).xy*w).r,mem(u+refract(I,B,1./1.45).xy*w).g,mem(u+refract(I,B,1./1.51).xy*w).b);
- g=pow(g,vec3(.4545))*1.02;float l=dot(g,vec3(.3,.59,.11));g=mix(vec3(l)*vec3(.94,.97,1.03)*.85,g,.5+.5*foc);g*=mix(.72,.94,foc);g*=smoothstep(-.1,.5,fr)*.45+.6;
- g*=1.-.26*smoothstep(.55,1.,l);g=mix(g,vec3(1.,.93,.82),k*.3*face);
- vec3 L=normalize(vec3(-.45,.62,.64));float sp=pow(max(dot(reflect(-L,B),vec3(0.,0.,1.)),0.),70.);g+=sp*.85;
- float win=smoothstep(.02,.0,abs(length(N.xy-vec2(-.30,.42))-.30)-.035)*smoothstep(-.1,-.4,N.x);g+=win*.13;
- float F=pow(1.-fr,3.6);g=mix(g,mix(vec3(.72,.76,.82),vec3(1.,.72,.38),foc*.75),F*.85);
- gl_FragColor=vec4(g,1.);}`,
-  });
 // ---------- behind the dial ----------
 const plane = (s, map, o) => {
   const m = new THREE.Mesh(

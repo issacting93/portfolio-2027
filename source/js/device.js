@@ -3,8 +3,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { pieces } from './burst.js';
-import { orbMaterial } from './dial.js';
-import { glassMaterial } from './glass.js';
+import { ETCH } from './dial.js';
+import { iconMaterial, orbMaterial } from './glass.js';
 import { TAU, D, pol, mix, metal, group, mesh, many, round, turned, post, poly, circ, arcPts, bead, teeth, print, clamp } from './kit.js';
 
 import { drawLinework } from './linework.js';
@@ -77,9 +77,11 @@ function lensPod(R, map) {
   const g = new THREE.Group(), r = px(15.5);
   mesh(turned([[r * 1.02, 0], [r * 1.02, .2], [r * .8, .2], [r * .72, .1], [0, .1]].reverse(), 48), black, g);
   mesh(bead(r * 1.02, .022, 64), own.bright, g, 0, 0, .2); mesh(bead(r * .78, .01, 48), slate, g, 0, 0, .15); 
-  const glass = glassMaterial(), orb = mesh(new THREE.SphereGeometry(r * .96, 64, 48), glass, g, 0, 0, .215); orb.castShadow = orb.receiveShadow = false; g.userData = glass.userData.u; g.userData.relief.value = map; return g;
+  const glass = iconMaterial(), orb = mesh(new THREE.SphereGeometry(r * .96, 48, 32), glass, g, 0, 0, .19); orb.scale.z = .4; orb.castShadow = orb.receiveShadow = false; g.userData = glass.userData.u; g.userData.relief.value = map; return g;
 }
 
+/** The radius of the ball in the middle. */
+export const BALL = .5;
 function core(root, maps) {
   const L = Array.from({ length: 5 }, () => group(root)), [dial, rotor, drum, coil, lamp] = L;
   // 1 dial ring: black, printed, with twelve pins
@@ -124,12 +126,10 @@ function core(root, maps) {
   // 4 the winding
   mesh(annulus(20, 52, .06, .01), black, coil, 0, 0, .3); const wind = group(coil); mesh(turned(Array.from({ length: 49 }, (_, i) => [px(mix(44.5, 49, i / 48)), .37 + .016 * Math.abs(Math.sin(i / 48 * Math.PI * 6))]).concat([[px(49), .33], [px(44.5), .33]]), 140), own.coil, wind); mesh(bead(.42, .012), own.pale, wind, 0, 0, .39);
   many(cut([[-.055, -.06], [.055, -.06], [.05, .05], [-.05, .05]], [], .05, .008), own.pale, wind, round(4, .465, .4, 12 * D)); screws(wind, round(4, .465, .445, 12 * D), 2.6); many(new THREE.CylinderGeometry(.022, .022, .16, 14), own.bright, wind, round(4, .43, .44, 57 * D)); many(new THREE.CylinderGeometry(.028, .028, .06, 14), steel, wind, round(4, .5, .44, 57 * D));
-  // 5 lens and lamp
-  mesh(annulus(26, 39, .1, .02), black, lamp, 0, 0, .4); mesh(bead(.39, .012), steel, lamp, 0, 0, .5); mesh(annulus(27, 34, .06, .01), gun, lamp, 0, 0, .4); const iris = group(lamp); for (let i = 0; i < 6; i++) mesh(sector(29, 37, i * 60 + 8, i * 60 + 44, .05, .01), i % 2 ? grey : gun, iris, 0, 0, .5);
-  mesh(turned([[.27, 0], [.27, .24], [.24, .27], [.2, .27], [.165, .2], [.15, .2], [.15, 0]].reverse(), 72), black, lamp, 0, 0, .38); mesh(bead(.26, .008), grey, lamp, 0, 0, .64); mesh(bead(.145, .016), own.bright, lamp, 0, 0, .6);
-  const bulb = mesh(new THREE.SphereGeometry(.135, 40, 20, 0, TAU, 0, Math.PI / 2).rotateX(Math.PI / 2).scale(1, 1, .5), new THREE.MeshBasicMaterial({ color: '#fffaf2', toneMapped: false }), lamp, 0, 0, .57); bulb.castShadow = false; const halo = glow('#fffaf4', .7, .3); halo.position.z = .7; lamp.add(halo);
-  const orb = mesh(new THREE.SphereGeometry(1, 96, 64), orbMaterial(), root); orb.castShadow = orb.receiveShadow = false; orb.visible = false;
-  return { root, L, pods, facePlate, faceMat, rotor, spokes, turn, wind, iris, halo, bulb, orb };
+  // 5 the ball of frosted glass in its seat. It can be turned by hand
+  mesh(annulus(30, 53, .1, .02), black, lamp, 0, 0, .3); mesh(bead(.515, .013), steel, lamp, 0, 0, .41); mesh(bead(.535, .006), slate, lamp, 0, 0, .4);
+  const orb = mesh(new THREE.SphereGeometry(1, 96, 64), orbMaterial(ETCH), lamp, 0, 0, .4); orb.scale.setScalar(BALL); orb.castShadow = orb.receiveShadow = false;
+  return { root, L, pods, facePlate, faceMat, rotor, spokes, turn, wind, orb };
 }
 const SOFT = canvas(128, 128, (x) => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, '#fff'); g.addColorStop(.25, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
 const glow = (color, size, opacity) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: SOFT, color, opacity, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); s.scale.setScalar(size); s.renderOrder = 30; return s; };

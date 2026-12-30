@@ -57,7 +57,7 @@ async function run(job) {
     gone = `document.querySelector('#page').hidden&&!document.querySelector('main').inert`;
   await load();
   await is('opens on the device', V('home'));
-  if (job === 'flat') await is('drawn in SVG', "document.querySelectorAll('#flat .pods image').length===6");
+  if (job === 'flat') await is('drawn in SVG', "document.querySelectorAll('#flat .pods .on image').length===6");
   {
     if (!touch) {
       await tap('#notes [data-go="works"]');
@@ -87,7 +87,7 @@ async function run(job) {
     await is('an orb comes to the top', 'portfolio.A.sel===2');
     const code = await p.evaluate("document.querySelector('#now h2').textContent");
     await at('orb');
-    await is('the large orb opens its project as a full page', open(await p.evaluate('portfolio.A.page?.r.code')));
+    await is('the large orb opens its project as a full page', open('EMB'));
     ok('it is the same project', (await p.evaluate("document.querySelector('#sheet h1').textContent")) === code);
     await tap('[data-close]');
     await is('closing returns to the device', V('home') + '&&' + gone);

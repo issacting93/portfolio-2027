@@ -759,6 +759,39 @@ dd span {
   pointer-events: none;
   will-change: opacity;
 }
+/* the project's picture on its way from the dial into the case study (scanner() in js/app.js) */
+#cover > .scan {
+  position: absolute;
+  overflow: hidden;
+}
+.scan > div {
+  position: absolute;
+  inset: 0;
+}
+.scan > div::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(rgb(255 255 255 / 0.42) 0 1px, transparent 1px 4px);
+}
+.scan img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.scan img + img {
+  filter: grayscale(1) contrast(1.15);
+}
+.scan i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -90px;
+  height: 90px;
+  background: linear-gradient(transparent, rgb(255 255 255 / 0.55));
+  border-bottom: 2px solid #1d1f21;
+}
 /* ---------- a case study: one ruled sheet, a side column and cells with hairlines between them ---------- */
 #page {
   --sans: var(--mono); /* one typeface on these pages, monospaced */

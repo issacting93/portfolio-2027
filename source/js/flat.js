@@ -53,8 +53,6 @@ const stops = (l) => l.map(([o, c, a = 1]) => `<stop offset="${o}" stop-color="$
 <linearGradient id="f-shell" x2=".25" y2="1">${stops([[0, '#fbfcfc'], [0.5, '#dfe4e7'], [1, '#f2f4f5']])}</linearGradient>
 <linearGradient id="f-face" x2="1" y2="1">${stops([[0, '#eceded'], [0.22, '#b3b5b8'], [0.42, '#d3d4d6'], [0.6, '#96989c'], [0.82, '#c4c6c8'], [1, '#e2e3e4']])}</linearGradient>
 <radialGradient id="f-ink">${stops([[0.78, '#0a0c11'], [1, '#141821']])}</radialGradient>
-<radialGradient id="f-bulb">${stops([[0, '#fff'], [0.62, '#fffaf0'], [1, '#ffdca4']])}</radialGradient>
-<radialGradient id="f-glow">${stops([[0, '#fff6e4', 0.5], [1, '#fff6e4', 0]])}</radialGradient>
 <radialGradient id="f-amber">${stops([[0, '#ffe0b0'], [0.25, '#ff9a3c'], [1, '#ff9a3c', 0]])}</radialGradient>
 <radialGradient id="f-floor">${stops([[0, '#3c4048', 0.42], [0.6, '#3c4048', 0.2], [1, '#3c4048', 0]])}</radialGradient>
 <radialGradient id="f-night" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="430">${stops([[0, '#262a34'], [1, '#12141a']])}</radialGradient>
@@ -129,9 +127,7 @@ const LAYER = [
   () =>
     ring(20, 52, '#0a0b0d') +
     `<g class="wind">${ring(44, 49.5, 'none', 'style="stroke:#c4c6c9"')}${ticks(46.75, 150, 5.5, 'rgba(20,14,12,.45)', 0.35)}<circle r="42.500" fill="none" style="stroke:#dcdddf" stroke-width="2"/>${seq(4, (i) => `<g transform="rotate(${i * 90 + 12})"><path d="M-5.500-52H5.500L5-41H-5Z" style="fill:#dcdddf" stroke="#2f2a22" stroke-width=".5"/>${screw(0, -46.5, 2.5)}</g><path d="M0-53V-36" transform="rotate(${i * 90 + 57})" style="stroke:#d3d5d8" stroke-width="4"/>`)}</g>`,
-  () =>
-    ring(26, 39, '#0c0d0f') + line(39, '#c9cbce', 1.4) + `<g class="iris">${seq(6, (i) => sector(29, 37, i * 60 + 8, i * 60 + 44, i % 2 ? '#8b8e94' : '#3f424a'))}</g>` +
-    '<circle r="27" fill="#101114"/>' + line(26, '#8b8e94', 1) + line(19, '#2f3238', 5) + '<g class="bulb"><circle r="34" fill="url(#f-glow)"/><circle r="13.500" fill="url(#f-bulb)"/></g>' + '<circle r="14.500" fill="none" style="stroke:#d3d5d8" stroke-width="2.600"/>',
+  () => ring(40, 53, '#0c0d0f') + line(52, '#c9cbce', 1.4), // the seat of the ball
 ];
 
 // ---------- the drawing on the page ----------
@@ -139,15 +135,16 @@ const LAYER = [
 const DEPTH = [['floor', 0], ['back', -0.34], ['rim', -0.1], ['rim', 0.14], ['rim', 0.38], ['board', 0], ['works', 0.05], ['rods', 0.22], ['night', 0.56], ['front', 0.62], ['plate', 0.7]],
   STAND = [0.37, 0.33, 0.36, 0.4, 0.6]; // the layers of the core, over its root
 const picture = (r, src = r.img) => (src ? `<image href="media/${src}.webp" x="-1" y="-1" width="2" height="2" preserveAspectRatio="xMidYMid slice" clip-path="url(#f-one)"/>` : `<circle r="1" fill="#22252b"/><text font-size=".58" y=".2" text-anchor="middle" class="name" fill="#fff4e2">${esc(r.code)}</text>`),
-  gloss = '<circle r="1.010" fill="url(#f-ball)"/><circle cx="-.34" cy="-.4" r=".3" fill="url(#f-spark)"/>';
+  gloss = '<circle r="1.010" fill="url(#f-ball)"/><circle cx="-.34" cy="-.4" r=".3" fill="url(#f-spark)"/>',
+  face = (r, kind) => picture(r, r.face ? `face/${r.code.toLowerCase()}-${kind}` : undefined);
 
 export function drawing(host) {
   host.innerHTML = `${DEFS}<g class="body">${DEPTH.map(([k]) => `<g data-k="${k}">${SHEET[k]}</g>`).join('')}</g><rect class="dark" width="100%" height="100%" fill="url(#f-full)"/><defs><radialGradient id="f-full" gradientUnits="userSpaceOnUse">${stops([[0, '#3a3d45'], [1, '#111215']])}</radialGradient></defs>
-<g class="halo"><g></g></g>${LAYER.map((f, i) => `<g class="layer">${f()}</g>${i === 1 ? '<g class="pods"></g>' : ''}`).join('')}<g class="orb"><g></g><g></g>${gloss}</g>`;
+<g class="halo"><g></g></g>${LAYER.map((f, i) => `<g class="layer">${f()}</g>${i === 1 ? '<g class="pods"></g>' : ''}`).join('')}<g class="orb"><circle r="1.03" fill="#0b0c0e" stroke="#c9cbce" stroke-width=".03"/><g></g><g></g><g class="memo"><g></g>${gloss}</g></g>`;
   const $ = (q) => host.querySelector(q),
     sheets = [...host.querySelectorAll('.body > g')],
     layers = [...host.querySelectorAll('.layer')],
-    [body, dark, halo, orb, pods, turn, wind, iris, bulb, face, still, spokes, full, tip] = ['.body', '.dark', '.halo', '.orb', '.pods', '.turn', '.wind', '.iris', '.bulb', '.face', '.still', '.spokes', '#f-full', '.tip'].map($),
+    [body, dark, halo, orb, pods, turn, wind, brushed, still, memo, spokes, full, tip] = ['.body', '.dark', '.halo', '.orb', '.pods', '.turn', '.wind', '.face', '.still', '.memo', '.spokes', '#f-full', '.tip'].map($),
     night = sheets[DEPTH.findIndex(([k]) => k === 'night')],
     // the lenses must lie over every layer, but turn with the second one
     show = (e, o) => {
@@ -178,20 +175,25 @@ export function drawing(host) {
     e.setAttribute('transform', `matrix(${n(c * eye.r[0])} ${n(-c * eye.u[0])} 0 ${n(c * eye.u[1])} ${n(x)} ${n(y)})`);
   }
   const spin = (e, a) => e.setAttribute('transform', `rotate(${((a * 180) / Math.PI).toFixed(2)})`);
-  let cur = null;
+  let cur = null,
+    was = null,
+    all = [];
   return {
     stand,
     spot,
     fill(list) {
-      pods.innerHTML = list.map((r) => `<g><circle r="1.160" fill="#08090b"/>${picture(r, r.face ? `face/${r.code.toLowerCase()}-orb` : r.img)}<circle class="dim" r="1.010" fill="#0b0c0e"/><circle r="1.080" fill="none" style="stroke:#d3d5d8" stroke-width=".17"/><circle r="1.170" fill="none" stroke="#1a1c20" stroke-width=".05"/></g>`).join('');
+      all = list;
+      pods.innerHTML = list.map((r) => `<g><circle r="1.160" fill="#08090b"/>${face(r, 'off')}<g class="on">${face(r, 'on')}</g><circle class="dim" r="1.010" fill="#0b0c0e"/><circle r="1.080" fill="none" style="stroke:#d3d5d8" stroke-width=".17"/><circle r="1.170" fill="none" stroke="#1a1c20" stroke-width=".05"/></g>`).join('');
     },
     show(r) {
-      const [a, b] = orb.children;
-      a.innerHTML = cur ? b.innerHTML : picture(r);
-      b.innerHTML = picture(r);
+      const [, a, b] = orb.children;
+      a.innerHTML = cur ? b.innerHTML : face(r, 'ball');
+      b.innerHTML = face(r, 'ball');
+      memo.firstChild.innerHTML = picture(r);
+      was = cur;
       cur = r;
     },
-    draw(P, { N, full: over, dial, OUT }) {
+    draw(P, { N, full: over, dial, OUT, ball }) {
       const q = ease(clamp((P.dial - 0.12) / 0.8)),
         root = dial.z * q,
         size = mix(1, dial.k, q);
@@ -215,14 +217,13 @@ export function drawing(host) {
       spin(still, P.ang);
       spin(turn, P.ang * 1.6);
       spin(wind, -P.ang * 0.5);
-      spin(iris, P.ang * 2.4);
-      show(face, clamp(q * 1.6 - 0.5));
+      show(brushed, clamp(q * 1.6 - 0.5));
       show(spokes, q < 0.5 ? 1 : 0);
       show(tip, 1 - q);
-      show(bulb, 1 - q);
       // the lenses
       put(pods, root + 0.5 * size + OUT[1] * P.open, grow[1]);
-      const lit = mix(0.72 + 0.2 * clamp(P.open), 1, q),
+      const lit = mix(0.9, 1, q),
+        lights = ease(clamp(P.mix * 1.8)),
         turned = -P.ang / (TAU / N);
       [...pods.children].forEach((e, i) => {
         const off = Math.abs(((((i + turned + N / 2) % N) + N) % N) - N / 2),
@@ -231,13 +232,14 @@ export function drawing(host) {
           [x, y] = pt(117, (i * TAU) / N - P.ang);
         e.style.display = s > 0.05 ? '' : 'none';
         e.setAttribute('transform', `translate(${x} ${y}) scale(${s.toFixed(3)})`);
-        e.querySelector('.dim').style.opacity = 1 - lit;
+        e.querySelector('.dim').style.opacity = 1 - lit * (1 - 0.6 * P.memo);
+        e.querySelector('.on').style.opacity = all[i] === cur ? lights : all[i] === was ? 1 - lights : 0;
         });
-      // the large orb
+      // the ball in the middle
       const m = ease(P.mix);
-      show(orb, cur ? clamp(q * 4) : 0);
-      put(orb, root + mix(0.55, 0.92, q) * size + OUT[4] * P.open, 100 * size * mix(0.135, 0.64, q) * (1 - 0.1 * Math.sin(m * Math.PI)));
-      orb.children[1].style.opacity = m;
+      put(orb, ball.z, 100 * ball.r);
+      orb.children[2].style.opacity = m;
+      show(memo, ease(clamp(P.memo * 1.6)));
     },
   };
 }

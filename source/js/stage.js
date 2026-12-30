@@ -1,7 +1,7 @@
 // The device in 3D: its studio, its camera and its mechanism. It holds no clock of its own. app.js moves the numbers in `P` with anime.js
 // and calls `frame()`; a frame is drawn only when one of those numbers has changed, so a page at rest costs nothing.
 import * as THREE from 'three';
-import { build, U } from './device.js';
+import { BALL, build, U } from './device.js';
 import { fly, measure, pair } from './burst.js';
 import { backdrop, memory } from './dial.js';
 import { drawing } from './flat.js';
@@ -18,6 +18,12 @@ export const P = {
   swap: 0, // 0 this device, 1 the research recorder; between them everything is in pieces
   dx: 0, // looking round the device by hand
   dy: 0,
+  yaw: 0, // the ball in the middle, turned by hand
+  pitch: 0,
+  lx: 0, // and leaning towards the pointer
+  ly: 0,
+  poke: 0, // pressed in
+  memo: 0, // clear and grown, with the project's picture in it
 };
 export const view = { name: 'home', sel: 0 };
 const FRONT = 0.62; // the front of the acrylic
@@ -35,6 +41,7 @@ let flat = null; // the drawing that stands in for the 3D
 let R, cam, scene, dev, back, key, lamp, ember, floor, walls, lab, there, W, H, phone, full;
 let list = [], // the projects in the orbs
   big = null,
+  old = null, // the project before it
   from = null,
   pose = null,
   sharp = 1, // lowered on a machine that cannot keep up
@@ -65,7 +72,7 @@ export async function start(canvas) {
   studio();
   dev = build([]);
   scene.add(dev.root);
-  back = backdrop(dev.root, dev.glass, dev.core.orb.material.uniforms);
+  back = backdrop(dev.root, dev.glass, dev.core.orb.material.userData.u);
   R.localClippingEnabled = true;
   targets();
   size();
@@ -74,7 +81,6 @@ export async function start(canvas) {
 export async function warm(records) {
   fill(records);
   back.set(1, 0, true);
-  dev.core.orb.visible = true;
   dev.core.pods.forEach((p) => (p.visible = true));
   await R.compileAsync(scene, cam);
   was = '';
@@ -128,7 +134,7 @@ function studio() {
   key.shadow.bias = -0.0006;
   key.shadow.normalBias = 0.012;
   Object.assign(key.shadow.camera, { left: -6, right: 6, top: 5, bottom: -5, near: 2, far: 26 });
-  lamp = new THREE.PointLight('#fff6ec', 0.22, 2.2, 1.6);
+  lamp = new THREE.PointLight('#fff6ec', 0.12, 2.2, 1.6);
   ember = new THREE.PointLight('#ff9438', 0.16, 1.4, 1.8);
   ember.position.set(...U(330, 310), 0.35);
   scene.add(key, lamp, ember);
@@ -176,14 +182,23 @@ export function pane() {
     [x1, y1] = U(1038, 664);
   return { left: W / 2 + (x0 - g.x) * u, top: H / 2 - (y0 - g.y) * u, width: (x1 - x0) * u, height: (y0 - y1) * u };
 }
-/** The large orb, or the lens of the closed core: a circle in the window. */
+/** The ball in the middle: its size and how far its centre stands off the board. */
+function ball() {
+  const q = ease(clamp((P.dial - 0.12) / 0.8)),
+    k = mix(1, dial().k, q) * (1 + 0.13 * q),
+    grown = ease(clamp(P.memo));
+  return { r: BALL * k * mix(1, 1.72, grown) * (1 - 0.045 * P.poke), z: dial().z * q + (0.4 - 0.05 * P.poke) * k + OUT[4] * P.open + 0.55 * grown };
+}
+/** The same, as a circle in the window. */
 export function eye() {
-  const works = P.dial > 0.5,
-    { k } = dial(),
-    z = works ? 0.92 * k + dial().z + 0.1 : 1,
-    [x, y] = spot(0, 0, z),
-    r = works ? 0.31 * k : 0.27;
+  const { r, z } = ball(),
+    [x, y] = spot(0, 0, z);
   return { x, y, r: spot(r, 0, z)[0] - x };
+}
+/** How far a place in the window is from the middle of the ball; 1 is its rim. */
+export function reach(px, py) {
+  const { x, y, r } = eye();
+  return [(px - x) / r, (py - y) / r];
 }
 
 /** The middle of a small orb, in the window; `a` is its angle from the top. */
@@ -208,18 +223,24 @@ export function show(r) {
   if (big === r) return false;
   if (flat) flat.show(r);
   else {
-    const u = dev.core.orb.material.uniforms,
-      m = memory(r, wake);
+    const u = dev.core.orb.material.userData.u,
+      m = memory(r, wake),
+      e = memory(r, wake, true);
     u.a.value = big ? u.b.value : m;
     u.b.value = m;
+    u.ea.value = big ? u.eb.value : e;
+    u.eb.value = e;
   }
   P.mix = big ? 0 : 1;
+  old = big;
   big = r;
   return true;
 }
 
 // ---------- a frame ----------
 let shade = '';
+const turned = new THREE.Matrix4(),
+  records = (i, r) => +(list[i] === r);
 export function frame(force) {
   const now = [...Object.values(P), view.name, view.sel, list.length, W, H, sharp].join();
   if (now === was && !force) return false;
@@ -234,7 +255,7 @@ export function frame(force) {
   if (P.swap > 0 && !flat) return change();
   if (flat) {
     flat.stand(pose, a, e, W, H);
-    flat.draw(P, { N: list.length, full, dial: dial(), OUT });
+    flat.draw(P, { N: list.length, full, dial: dial(), OUT, ball: ball() });
     return true;
   }
   cam.position.set(pose.x + Math.sin(a) * c * pose.d, pose.y + Math.sin(e) * pose.d, pose.z + Math.cos(a) * c * pose.d);
@@ -248,8 +269,7 @@ export function frame(force) {
   core.rotor.rotation.z = P.ang;
   core.turn.rotation.z = -P.ang * 1.6;
   core.wind.rotation.z = P.ang * 0.5;
-  core.iris.rotation.z = -P.ang * 2.4;
-  lamp.position.set(0, 0, OUT[4] * P.open + 0.95);
+  lamp.position.set(0, 0, OUT[4] * P.open + 1.15);
   knobs[0].rotation.x = -P.ang * 2;
   knobs[1].rotation.x = -P.ang * 2;
   index.position.z = -0.14 * P.press;
@@ -260,30 +280,37 @@ export function frame(force) {
   core.facePlate.visible = false;
   core.L.forEach((l) => l.scale.setScalar(1 + 0.13 * q));
   core.spokes.visible = q < 0.5 || N === 6; // there are six of them
-  const lit = mix(0.72 + 0.2 * clamp(P.open), 1, q), // the icons read on Home too
+  const lit = mix(0.9, 1, q),
     step = slice(),
-    turned = -P.ang / step;
+    placed = -P.ang / step,
+    lights = ease(clamp(P.mix * 1.8));
   core.pods.forEach((p, i) => {
     p.visible = i < N;
     if (!p.visible) return;
     const f = p.userData,
       a = i * step,
-      off = Math.abs(((((i + turned + N / 2) % N) + N) % N) - N / 2), // places away from the top
+      off = Math.abs(((((i + placed + N / 2) % N) + N) % N) - N / 2), // places away from the top
       foc = clamp(1 - off) * q,
       g0 = ease(clamp(P.grow * 1.6 - (Math.min(i, N - i) / N) * 1.2));
     p.position.set(Math.sin(a) * 1.17, Math.cos(a) * 1.17, 0.33);
     p.rotation.z = -P.ang;
     p.scale.setScalar(mix(1, (1.22 + 0.34 * foc) * (N > 7 ? 0.92 : 1), q) * Math.max(0.001, g0) * (N === 6 ? 1 : q));
-    f.lit.value = lit;
-    f.foc.value = foc;
+    f.lit.value = lit * (1 - 0.6 * clamp(P.memo));
+    f.near.value = foc;
+    f.on.value = Math.max(records(i, big) * lights, records(i, old) * (1 - lights)); // the chosen one is lit; the last one goes out
   });
-  const orb = core.orb; // not drawn: it stays as the place to press in the middle
-  orb.visible = false;
-  orb.material.uniforms.m.value = ease(P.mix); // the picture behind the dial turns with it
-  orb.scale.setScalar(mix(0.135, 0.64, q));
-  orb.position.z = mix(0.55, 0.92, q) + OUT[4] * P.open;
-  core.halo.material.opacity = 0.3;
-  lamp.intensity = 0.22;
+  // the ball: its etching belongs to the chosen project
+  const { orb } = core,
+    u = orb.material.userData.u,
+    size = ball();
+  u.m.value = P.mix;
+  u.memo.value = P.memo;
+  u.poke.value = P.poke;
+  orb.scale.setScalar(size.r / core.L[4].scale.x / core.root.scale.x);
+  orb.position.z = ((size.z - core.root.position.z) / core.root.scale.x - core.L[4].position.z) / core.L[4].scale.x;
+  orb.rotation.set(P.pitch + P.ly, P.yaw + P.lx, 0);
+  orb.updateMatrix();
+  u.spin.value.setFromMatrix4(turned.extractRotation(orb.matrix));
   back.set(P.dial, P.ang, full);
   dev.ember.material.opacity = 0.75 * (1 - clamp(P.dial * 4));
   dev.body.visible = !full || P.dial < 0.55; // hidden behind the dark by then
@@ -347,7 +374,7 @@ function change() {
 export function mood(t) {
   fly(dev.flying, lab.flying, t);
   scene.environment = t < 0.5 ? walls : lab.air;
-  lamp.intensity = 0.22 * clamp(1 - t * 8);
+  lamp.intensity = 0.12 * clamp(1 - t * 8);
   ember.intensity = 0.16 * clamp(1 - t * 8);
   const out = clamp(1 - t * 5),
     into = clamp(t * 5 - 4);

@@ -86,6 +86,8 @@ function go(to, now) {
   bar();
   setHash(LINK[to] ?? to);
   run?.cancel();
+  dive?.cancel();
+  dive = null;
   for (const v in boxes) if (v !== was && v !== to) show(v, false);
   if (to === 'works') {
     face();
@@ -106,6 +108,8 @@ function go(to, now) {
   t.add(P, { cam: 1, duration: now ? 1 : move }, lead + (was === 'about' && !now ? ms(140) : 0));
   t.add(P, { dx: 0, dy: 0, duration: now ? 1 : move * 0.6 }, lead);
   if (P.open || to === 'about') t.add(P, { open: to === 'about' ? 1 : 0, duration: now ? 1 : ms(to === 'about' ? 950 : 480), ease: to === 'about' ? 'out(4)' : 'inOut(3)' }, to === 'about' && !now ? ms(300) : lead);
+  if (P.memo) t.add(P, { memo: 0, duration: now ? 1 : ms(420) }, 0);
+  if (P.yaw || P.pitch) t.add(P, { yaw: 0, pitch: 0, duration: now ? 1 : move * 0.6 }, lead);
   if (P.dial || to === 'works') t.add(P, { dial: to === 'works' ? 1 : 0, duration: now ? 1 : move, ease: 'inOut(1.6)' }, lead);
   if (to === 'index' && !now) t.add(P, { press: [{ to: 1, duration: 110, ease: 'out(3)' }, { to: 0, duration: 420, ease: 'out(3)' }] }, 0);
   if (was === 'works' && A.set) {
@@ -256,8 +260,10 @@ function hold(n, sel = 0) {
   stage.show(list()[sel]);
   P.mix = 1;
 }
-let spin = null;
+let spin = null,
+  dive = null; // on the way from the ball into a project
 function pick(i, quick) {
+  if (dive) return;
   const n = list().length,
     s = stage.slice();
   A.sel = i = mod(i, n);
@@ -392,14 +398,58 @@ function source(set, i) {
 const quiet = (on) => {
   $('main').inert = $('#bar').inert = on;
 };
-function open(set, i, now) {
+/** From the dial: the ball clears and grows until the project's picture stands in it, and the page opens out of that picture. */
+function enter(set, i) {
+  if (dive) return;
+  if (calm || !solid || A.view !== 'works' || !SETS[set].records[i].img) return open(set, i);
+  run?.complete();
+  spin?.complete();
+  roll?.cancel();
+  lean?.cancel();
+  const near = Math.round(P.yaw / Math.PI) * Math.PI;
+  dive = createTimeline()
+    .add(words('works'), { opacity: 0, duration: 240, ease: 'out(2)' }, 0)
+    .add(P, { yaw: near, pitch: 0, lx: 0, ly: 0, duration: 420, ease: 'out(3)' }, 0)
+    .add(P, { memo: 1, duration: 760, ease: 'inOut(1.7)' }, 0)
+    .call(() => open(set, i, false, true), 740);
+}
+/**
+ * The project's picture on its way into the case study: it fills the window, shrinks to the place of the opening picture (`.shot`) as a
+ * print in greys, and a line runs down it and leaves the finished opening behind. It only needs the box of `.shot`, whatever is in it.
+ */
+function scanner(r) {
+  const at = $('#sheet .shot'),
+    b = at.getBoundingClientRect(),
+    own = at.querySelector('img, video'),
+    look = own && getComputedStyle(own),
+    src = FILM[r.code]?.[1] ?? `media/${r.img}.webp`,
+    e = document.createElement('div');
+  e.className = 'scan';
+  e.innerHTML = `<div><img src="${src}" alt=""><img src="${src}" alt=""></div><i></i>`;
+  const [box, line] = e.children;
+  box.style.background = getComputedStyle(at).background;
+  for (const m of box.children) Object.assign(m.style, { objectFit: look?.objectFit ?? 'contain', objectPosition: look?.objectPosition ?? '' });
+  const v = { t: 0, s: 0 }, // from the window to the opening, and down the opening
+    put = () => {
+      const q = 1 - v.t,
+        h = b.height + (innerHeight - b.height) * q,
+        y = b.top * v.t;
+      Object.assign(e.style, { left: b.left * v.t + 'px', top: y + 'px', width: b.width + (innerWidth - b.width) * q + 'px', height: h + 'px' });
+      box.style.clipPath = `inset(${(v.s * 100).toFixed(2)}% 0 0)`;
+      line.style.transform = `translateY(${(v.s * h).toFixed(1)}px)`;
+      line.style.opacity = Math.min(1, v.s * 14, (1 - v.s) * 14);
+    };
+  put();
+  return { e, v, put, grey: box.lastChild };
+}
+function open(set, i, now, scanned) {
   const r = SETS[set].records[i];
   opener = document.activeElement;
   A.page = { set, i, r };
   fillPage(r);
   window.gtag?.('event', 'project_open', { project: r.code, project_title: r.title }); // only there on the live site
   const cover = $('#cover');
-  cover.replaceChildren(art(r, 1280, 800));
+  if (!scanned) cover.replaceChildren(art(r, 1280, 800));
   turn?.cancel();
   page.hidden = false;
   page.style.opacity = 1;
@@ -408,6 +458,28 @@ function open(set, i, now) {
   const parts = [$('#page header'), ...$('#sheet').children];
   Object.assign(clip, source(set, i));
   cut();
+  if (scanned) {
+    const { e, v, put, grey } = scanner(r),
+      rest = [parts[0], ...$$('#sheet > .side, #sheet .lead > :not(.hero), #sheet .main > :not(.lead)')];
+    cover.replaceChildren(e);
+    turn = createTimeline({
+      onComplete: () => {
+        page.style.clipPath = '';
+        P.memo = P.yaw = 0;
+        dive = null;
+      },
+    })
+      .set(rest, { opacity: 0 }, 0)
+      .set(cover, { opacity: 1, display: 'block' }, 0)
+      .add(clip, { t: 0, r: 0, b: 0, l: 0, c: 0, duration: 480, ease: 'inOut(2.6)', onUpdate: cut }, 0)
+      .add(grey, { opacity: [0, 1], duration: 360, ease: 'linear' }, 160)
+      .add(v, { t: 1, duration: 560, ease: 'inOut(3)', onUpdate: put }, 400)
+      .add(v, { s: 1, duration: 760, ease: 'inOut(1.4)', onUpdate: put }, 960)
+      .add(rest, { opacity: [0, 1], y: [18, 0], duration: 520, delay: stagger(45), ease: 'out(4)' }, 860)
+      .call(() => $('#sheet h1').focus({ preventScroll: true }), 870)
+      .set(cover, { display: 'none' }, 1740);
+    return;
+  }
   turn = createTimeline({ onComplete: () => (page.style.clipPath = '') })
     .set(parts, { opacity: 0 }, 0)
     .set(cover, { opacity: 1, display: 'block' }, 0)
@@ -424,9 +496,10 @@ function close(back) {
   const { set, r } = A.page,
     cover = $('#cover');
   $$('#page video').forEach((v) => v.pause());
-  A.page = null;
+  A.page = dive = null;
   document.title = TITLE[0];
   turn?.cancel();
+  $$('#sheet .lead > *, #sheet .main > *').forEach((e) => (e.style.opacity = ''));
   if (A.view === 'works') {
     go('home', true);
     engine.update(tick);
@@ -464,6 +537,7 @@ function jump(code) {
   swap(set, SETS[set].records.findIndex((r) => r.code === code), 1);
 }
 function swap(set, i, d) {
+  dive = null;
   const all = SETS[set].records,
     parts = [...$('#sheet').children];
   turn?.complete();
@@ -509,8 +583,8 @@ document.addEventListener('click', (e) => {
   const at = (k) => e.target.closest?.(`[data-${k}]`)?.dataset[k];
   let v;
   if ((v = at('go')) != null) v === 'turn' ? pick(A.sel + 1) : go(v);
-  else if ((v = at('orb')) != null) +v === A.sel ? open(A.set, A.sel) : pick(+v);
-  else if (at('open') != null) open(A.set, A.sel);
+  else if ((v = at('orb')) != null) +v === A.sel ? enter(A.set, A.sel) : pick(+v);
+  else if (at('open') != null) enter(A.set, A.sel);
   else if ((v = at('work')) != null) open(...v.split(',').map(Number));
   else if ((v = at('tab')) != null) {
     tab(+v);
@@ -554,20 +628,46 @@ document.addEventListener('keydown', (e) => {
 const cv = $('#gl');
 const knob = (n) => n === 'knobA' || n === 'knobB';
 let grab = null,
-  home = null;
+  home = null,
+  roll = null, // the ball, coming to rest
+  lean = null;
+const onBall = (e) => (A.view === 'home' || A.view === 'works') && !stage.isFlat() && Math.hypot(...stage.reach(e.clientX, e.clientY)) < 1;
+/** The ball turns its face a little towards the pointer. */
+function leaning(e) {
+  const [x, y] = e ? stage.reach(e.clientX, e.clientY) : [0, 0],
+    near = e && Math.hypot(x, y) < 2.4 && (A.view === 'home' || A.view === 'works');
+  if (calm || (!near && !P.lx && !P.ly)) return;
+  lean?.cancel();
+  lean = animate(P, { lx: near ? x * 0.13 : 0, ly: near ? y * 0.13 : 0, duration: 420, ease: 'out(3)' });
+}
+const poke = (on) => animate(P, { poke: +on, duration: ms(on ? 120 : 620), ease: on ? 'out(3)' : calm ? 'linear' : 'outElastic(1,.5)' });
 cv.addEventListener('pointerdown', (e) => {
   if (!solid || e.button) return;
   grab = { x: e.clientX, y: e.clientY, on: stage.under(e), far: 0, v: 0, t: e.timeStamp };
   cv.setPointerCapture(e.pointerId);
+  if (onBall(e)) {
+    grab.ball = { r: stage.eye().r, x: 0 };
+    roll?.cancel();
+    poke(true);
+  }
 });
 cv.addEventListener('pointermove', (e) => {
   if (!solid) return;
+  if (!grab && e.pointerType === 'mouse') leaning(e);
   if (!grab) return void (cv.dataset.on = e.pointerType === 'mouse' ? stage.under(e)?.replace(/\d/, '') || '' : '');
   const x = e.clientX - grab.x,
     y = e.clientY - grab.y;
   grab.far += Math.abs(x) + Math.abs(y);
   if (grab.far < 6) return;
   cv.dataset.on = 'held';
+  if (grab.ball) {
+    const { ball } = grab,
+      dt = Math.max(8, e.timeStamp - grab.t);
+    P.yaw += x / ball.r;
+    P.pitch = Math.min(1.3, Math.max(-1.3, P.pitch + y / ball.r));
+    ball.x = ball.x * 0.5 + (x / ball.r / dt) * 0.5;
+    return void Object.assign(grab, { x: e.clientX, y: e.clientY, t: e.timeStamp });
+  }
   spin?.cancel();
   if (A.view === 'works' || knob(grab.on)) {
     const c = stage.spot(0, 0, 1.3),
@@ -585,14 +685,18 @@ let tapped = null; // acts on click, not on lift: otherwise the same tap also la
 const drop = () => {
   if (!grab) return;
   tapped = grab.far < 6 ? grab.on : null;
+  if (grab.ball) poke(false);
   if (grab.far >= 6) {
-    if (A.view === 'works' || knob(grab.on)) pick(Math.round((P.ang + grab.v * 140) / stage.slice()));
+    // the ball rolls on and comes to rest with an icon in front: there is one on its back too
+    if (grab.ball) roll = animate(P, { yaw: Math.round((P.yaw + grab.ball.x * 520) / Math.PI) * Math.PI, pitch: 0, duration: ms(1500), ease: 'out(4)' });
+    else if (A.view === 'works' || knob(grab.on)) pick(Math.round((P.ang + grab.v * 140) / stage.slice()));
     else home = animate(P, { dx: 0, dy: 0, ease: calm ? 'linear' : spring({ bounce: 0.18, duration: 700 }), duration: 1, delay: ms(500) });
   }
   cv.dataset.on = '';
   grab = null;
 };
 cv.addEventListener('pointerup', drop);
+cv.addEventListener('pointerleave', () => leaning());
 cv.addEventListener('pointercancel', drop);
 cv.addEventListener('click', () => {
   const h = tapped;
@@ -601,13 +705,13 @@ cv.addEventListener('click', () => {
   if (knob(h)) pick(A.sel + (h === 'knobA' ? 1 : -1));
   else if (h === 'core') go(A.view === 'about' ? 'home' : 'works');
   else if (h === 'clip') go(A.view === 'about' ? 'home' : 'about');
-  else if (h === 'orb') open(A.set, A.sel);
+  else if (h === 'orb') enter(A.set, A.sel);
   else if (h.startsWith('lens')) {
     const i = +h[4];
     if (A.view !== 'works') {
       if (i !== A.sel) pick(i);
       go('works');
-    } else if (i === A.sel) open(A.set, i);
+    } else if (i === A.sel) enter(A.set, i);
     else pick(i);
   } else go(h);
 });
