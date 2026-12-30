@@ -902,6 +902,7 @@ dd span {
 }
 #page:has(.stage) header {
   margin-bottom: -68px; /* the device stands behind it */
+  background: rgb(255 255 255 / 0.995); /* see .name below */
 }
 #page:has([data-still]) header {
   margin: 0;
@@ -912,6 +913,10 @@ dd span {
   height: 100vh;
   height: 100svh;
 }
+#sheet .stage .world {
+  position: absolute;
+  inset: 0;
+}
 #sheet .stage .slot,
 #sheet .stage .slot > div {
   position: absolute;
@@ -919,10 +924,51 @@ dd span {
 }
 /* until the device is there: its first screen, where the device will show it */
 #sheet .stage .slot > div:not([data-live]) {
-  background: #fff var(--first) 0 68px / max(100vw, 1.6 * (100vh - 68px)) auto no-repeat;
+  background: var(--ground, #fff) var(--first) var(--ax, 0%) 68px / max(100vw, 1.6 * (100vh - 68px)) auto no-repeat;
+}
+#sheet .stage .slot > div:not([data-live]) canvas {
+  visibility: hidden; /* it still holds the project before */
+}
+/* what the screen turns into as the camera arrives: the project's film or opening picture, laid over the screen by js/opening.js */
+#sheet .stage .over {
+  position: absolute;
+  inset: 68px 0 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--ground);
+}
+#sheet .stage .over > div {
+  position: absolute;
+  inset: 0 0 var(--band, 0px);
+}
+#sheet .stage .over :is(img, video) {
+  position: absolute;
+  height: 100%;
+  left: 50%;
+  translate: -50%;
+  max-width: none;
+}
+#sheet .stage .over[data-fit='cover'] > div {
+  inset: 0;
+}
+#sheet .stage .over[data-fit='cover'] :is(img, video) {
+  width: 100%;
+  object-fit: cover;
+  object-position: 50% 40%;
+}
+#sheet .stage .over .roles {
+  grid-template-columns: 1fr 1fr;
+  padding: 12px;
+  row-gap: 14px;
+}
+#sheet .stage .over .roles > div > svg {
+  width: auto;
+  max-width: 100%;
+  height: calc(var(--tall) - 150px);
+  margin: 4px auto 0;
 }
 .slot canvas {
-  will-change: transform; /* its own layer: without it Chrome leaves out a strip while the page scrolls */
+  will-change: transform;
 }
 .slot [data-full] .hero-icon {
   visibility: hidden;
@@ -947,6 +993,9 @@ dd span {
   object-fit: contain;
   background: #eeefef;
 }
+#sheet .stage[data-still] .over {
+  display: none;
+}
 #sheet .stage[data-still] .name {
   position: relative;
 }
@@ -956,7 +1005,7 @@ dd span {
   display: grid;
   gap: 0 var(--cell);
   padding: 20px var(--cell) 22px;
-  background: var(--white);
+  background: rgb(255 255 255 / 0.995); /* not quite opaque: Chrome leaves out what an opaque block covers of a WebGL canvas, but at its wrong end */
   border-top: 1px solid var(--rule);
 }
 #sheet .stage .name h1 {

@@ -46,7 +46,7 @@ server.listen(0, async () => {
   for (const code of codes) {
     await page.goto('about:blank');
     await page.goto(`http://127.0.0.1:${server.address().port}/index.html?flat&hold#${code}`);
-    await page.waitForSelector('#sheet .lead', { timeout: 8000 });
+    await page.waitForSelector('#sheet .main', { timeout: 8000 });
     await page.evaluate(() => portfolio.step(3000));
     for (const width of [360, 393, 768, 901, 1024, 1440]) {
       await page.setViewportSize({ width, height: 850 });

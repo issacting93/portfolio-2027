@@ -92,7 +92,8 @@ function go(to, now) {
   for (const v in boxes) if (v !== was && v !== to) show(v, false);
   if (to === 'works') {
     face();
-    }
+    soon(list()[A.sel]);
+  }
   if (to === 'index' || to === 'works') fit();
   stage.look(to);
   const old = words(was),
@@ -262,6 +263,20 @@ function hold(n, sel = 0) {
   stage.show(list()[sel]);
   P.mix = 1;
 }
+/** Gets the device of a project ready once the choice has rested on it for a moment. */
+let hush = 0;
+const soon = (r) => {
+  clearTimeout(hush);
+  if (!held && solid && !navigator.connection?.saveData) hush = setTimeout(() => !A.page && !dive && inside(r) && opening.prepare(r.code), 380);
+};
+/** From the archives or About me: through the picture into the device, where it is ready in time. */
+let asked = null;
+function visit(set, i) {
+  const r = SETS[set].records[i],
+    mine = (asked = {});
+  if (calm || !solid || !inside(r)) return open(set, i);
+  opening.ready(r.code, 600).then((ok) => mine === asked && !A.page && open(set, i, false, ok && 'push'));
+}
 let spin = null,
   dive = null; // on the way from the ball into a project
 function pick(i, quick) {
@@ -277,6 +292,7 @@ function pick(i, quick) {
   else if (fresh) animate(P, { mix: 1, duration: ms(560), ease: 'linear' });
   if (P.idle && A.view !== 'works') animate(P, { idle: 0, duration: ms(700), ease: 'inOut(2)' });
   if (A.view !== 'works') return;
+  soon(list()[i]);
   face();
   animate('#now > *', { opacity: [0, 1], y: [8, 0], duration: ms(340), delay: stagger(calm ? 0 : 30), ease: 'out(3)' });
 }
@@ -314,6 +330,7 @@ function peek(i) {
   $$('#ix-main [data-row]').forEach((b, j) => b.toggleAttribute('data-on', j === i));
   $('#peek').innerHTML = `<div class="art"></div>${r.big ? `<p class="fig"><b>${esc(r.big)}</b> ${esc(r.bigL)}</p>` : ''}<p>${esc(r.big ? r.role || '' : r.line || r.role || r.org)}</p>`;
   $('#peek .art').append(art(r));
+  if (A.view === 'index') soon(r);
 }
 /** Lays the list, or the words of the dial, in the glass of the device. */
 function fit() {
@@ -352,7 +369,7 @@ page.addEventListener('click', (e) => {
   if (b) $$('#sheet .part')[b.dataset.part].scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
 });
 /** Whether a project opens inside its 3D device. Without WebGL it opens as the others do. */
-const inside = (r) => !!opening.HEROES[r.code] && !stage.isFlat() && !query.has('flat');
+const inside = (r) => opening.suits(r.code) && !stage.isFlat() && !query.has('flat');
 function fillPage(r) {
   const all = SETS[A.page.set].records,
     i = all.indexOf(r),
@@ -367,7 +384,7 @@ function fillPage(r) {
     line = r.line || (parts.length && `${r.problem} ${r.did}`),
     figures = study.figures || (r.big ? [[r.big, r.bigL]] : []);
   const deep = inside(r),
-    short = deep ? opening.HEROES[r.code].line : line,
+    short = (deep && opening.HEROES[r.code].line) || line,
     name = `<div class="name"><p class="tag">${esc(KINDS.find((k) => k.records.includes(r)).name)}</p><h1 tabindex="-1"${r.title.length > 16 ? ' data-long' : ''}>${esc(r.title)}</h1>${mark(r.code)}${short ? `<p class="line">${esc(short)}</p>` : ''}</div>`,
     side = parts.length ? `<div class="side"><nav aria-label="On this page"><p class="tag">On this page</p>${parts.map((s, n) => `<button type="button" data-part="${n}"><span>${no(n + 1)}</span>${esc(s.h)}</button>`).join('')}</nav></div>
 ` : '',
@@ -386,7 +403,7 @@ ${more.length ? `<div class="links">${more.map(([k, u]) => `<a href="${esc(u)}" 
 <nav aria-label="More projects"><button type="button" data-turn="-1">${cap('previous')}${mark(a.code)}<span>Previous<b>${esc(a.title)}</b></span></button><button type="button" data-turn="1"><span>Next<b>${esc(b.title)}</b></span>${mark(b.code)}${cap('next')}</button></nav></div>`;
   $('#where').textContent = `${SETS[A.page.set].name}, ${i + 1} of ${all.length}`;
   page.scrollTop = 0;
-  if (deep) opening.mount(r.code);
+  if (deep) opening.mount(r.code), setTimeout(() => A.page?.r === r && [a, b].forEach((q) => opening.fetch(q.code)), held ? 0 : 1600);
   $('#sheet [data-part]')?.setAttribute('aria-current', 'true');
   seen.disconnect();
   if (!calm) $$('#sheet .part video').forEach((v) => seen.observe(v));
@@ -482,7 +499,8 @@ function open(set, i, now, scanned) {
     // through the ball stands the device; the camera goes on into its screen
     const v = { k: -0.12 },
       rest = [parts[0], $('#sheet .stage .name')];
-    cover.replaceChildren();
+    const far = A.view !== 'works'; // out of a picture, not out of the ball
+    cover.replaceChildren(...(far ? [art(r, 1280, 800)] : []));
     opening.camera(v.k);
     turn = createTimeline({
       onComplete: () => {
@@ -493,8 +511,10 @@ function open(set, i, now, scanned) {
       },
     })
       .set(rest, { opacity: 0 }, 0)
-      .set(cover, { display: 'none' }, 0)
+      .set(cover, { display: far ? 'block' : 'none', opacity: 1 }, 0)
       .add(clip, { t: 0, r: 0, b: 0, l: 0, c: 0, duration: 520, ease: 'inOut(2.6)', onUpdate: cut }, 0)
+      .add(cover, { opacity: 0, duration: 260, ease: 'linear' }, 200)
+      .set(cover, { display: 'none' }, 470)
       .add(v, { k: 1, duration: 1050, ease: 'inOut(3)', onUpdate: () => opening.camera(v.k) }, 240)
       .add(rest[0], { opacity: [0, 1], duration: 420, ease: 'out(2)' }, 1060)
       .add(rest[1], { opacity: [0, 1], y: [60, 0], duration: 560, ease: 'out(4)' }, 1060)
@@ -593,7 +613,20 @@ function swap(set, i, d) {
       fillPage(all[i]);
       setHash(key(all[i]));
       $('#sheet h1').focus({ preventScroll: true });
+      const deep = !calm && inside(all[i]) && $('#sheet .stage'),
+        now = A.page;
       animate('#sheet > *', { opacity: [0, 1], x: [36 * d, 0], duration: ms(480), delay: stagger(calm ? 0 : 40), ease: 'out(4)' });
+      if (!deep) return;
+      // the next device comes in, and the camera goes on into its screen
+      const v = { k: -0.06 },
+        box = deep.querySelector('.world');
+      box.style.opacity = 0;
+      opening.ready(all[i].code, 1200).then((ok) => {
+        if (A.page !== now || now.i !== i || now.set !== set || !box.isConnected) return;
+        if (ok) opening.camera(v.k);
+        turn = createTimeline({ onComplete: () => opening.camera(null) }).add(box, { opacity: [0, 1], duration: 320, ease: 'linear' }, 0);
+        if (ok) turn.add(v, { k: 1, duration: 1000, ease: 'inOut(3)', onUpdate: () => opening.camera(v.k) }, 160);
+      });
     });
 }
 addEventListener('popstate', () => {
@@ -630,13 +663,13 @@ document.addEventListener('click', (e) => {
   if ((v = at('go')) != null) v === 'turn' ? pick(A.sel + 1) : go(v);
   else if ((v = at('orb')) != null) +v === A.sel ? enter(A.set, A.sel) : pick(+v);
   else if (at('open') != null) enter(A.set, A.sel);
-  else if ((v = at('work')) != null) open(...v.split(',').map(Number));
+  else if ((v = at('work')) != null) visit(...v.split(',').map(Number));
   else if ((v = at('tab')) != null) {
     tab(+v);
     animate('#ix-main li, #ix-main > :not(ul), #peek > *', { opacity: [0, 1], y: [8, 0], duration: ms(320), delay: stagger(calm ? 0 : 18), ease: 'out(3)' });
   } else if ((v = at('row')) != null) {
     peek(+v);
-    open(A.tab, +v);
+    visit(A.tab, +v);
   } else if ((v = at('to')) != null) jump(v);
   else if ((v = at('turn')) != null) leaf(+v);
   else if (at('close') != null) close();
@@ -910,8 +943,8 @@ const ready = (async () => {
   // the other pictures go to the graphics card one by one, while nothing moves
   const queue = navigator.connection?.saveData ? [] : [...ALL];
   const prepare = () => {
-    const r = list().find(inside);
-    if (r && !navigator.connection?.saveData) opening.prepare(r.code);
+    const r = list()[A.sel];
+    if (!A.page && inside(r) && !navigator.connection?.saveData) opening.prepare(r.code);
   };
   const next = () => {
     if (!queue.length) return void prepare();

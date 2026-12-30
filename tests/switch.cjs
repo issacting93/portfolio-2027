@@ -192,6 +192,7 @@ async function run(job) {
       ok('About me still works', (await S()).view === 'about');
       await press('#bar [data-go=index]');
       await press('#ix-main [data-row="0"]');
+      for (let i = 0; i < 20 && !(await S()).project; i++) await p.waitForTimeout(100); // it waits a moment for its device
       ok('a project still opens', (await S()).project);
     }
   } catch (e) {

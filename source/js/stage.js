@@ -23,7 +23,7 @@ export const P = {
   lx: 0, // and leaning towards the pointer
   ly: 0,
   poke: 0, // pressed in
-  idle: 1, // nothing chosen: the ball glows and carries no icon
+  idle: 1, // nothing chosen: the ball carries no icon
   memo: 0, // clear and grown, with the project's picture in it
 };
 export const view = { name: 'home', sel: 0 };

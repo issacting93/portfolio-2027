@@ -47,7 +47,8 @@ const SEAT = .34;
 const TOUCH = `varying vec2 vP; uniform sampler2D map; uniform vec2 size, hit, over; uniform float radius, n, at, small, power;
 void main(){ vec2 q = abs(vP) - size * .5 + radius; float d = min(max(q.x, q.y), 0.) + length(max(q, 0.)) - radius, w = max(fwidth(d), .0001), a = 1. - smoothstep(-w, w, d); if (a < .01) discard;
   float k = size.y * 1.2; vec3 warm = vec3(1., .42, .09), c = vec3(.0065, .0075, .010) * (1. + .9 * smoothstep(-.5, .5, vP.y / size.y)); c += vec3(.02, .024, .03) * smoothstep(size.y * .47, size.y * .5, vP.y);
-  for (int j = 0; j < 2; j++) { float s = j == 0 ? -1. : 1., h = j == 0 ? hit.x : hit.y, o = j == 0 ? over.x : over.y; vec2 l = vec2(vP.x - s * size.x * ${SEAT}, vP.y), u = l / k + .5, f = l / vec2(size.y * 1.5, size.y * .6); vec4 g = texture2D(map, vec2((float(j) + small * 2. + clamp(u.x, .004, .996)) * .25, u.y)) * step(abs(l.x), k * .5) * step(abs(l.y), k * .5);
+  for (int j = 0; j < 2; j++) { if (n < 1.5) break; // one screen: no keys
+    float s = j == 0 ? -1. : 1., h = j == 0 ? hit.x : hit.y, o = j == 0 ? over.x : over.y; vec2 l = vec2(vP.x - s * size.x * ${SEAT}, vP.y), u = l / k + .5, f = l / vec2(size.y * 1.5, size.y * .6); vec4 g = texture2D(map, vec2((float(j) + small * 2. + clamp(u.x, .004, .996)) * .25, u.y)) * step(abs(l.x), k * .5) * step(abs(l.y), k * .5);
     c += warm * (.035 + .02 * o + .12 * h) * exp(-dot(f, f) * 1.5) + (warm * g.g * (.42 + .25 * o + .9 * h) + mix(warm, vec3(1., .80, .55), .45 + .15 * o + .4 * h) * g.r * (.72 + .2 * o + .5 * h)); }
   for (float i = 0.; i < n; i++) { float far = abs(mod(i - at + n * .5, n) - n * .5), on = clamp(1. - far, 0., 1.), e = length(vP - vec2((i - (n - 1.) * .5) * size.y * .34, 0.)) / size.y; float dot_ = 1. - smoothstep(.052, .052 + 1.5 * fwidth(e), e); c += mix(vec3(.055, .062, .072), vec3(1., .62, .30), on) * dot_ + warm * .16 * on * exp(-e * e * 90.); }
   gl_FragColor = vec4(c * mix(.12, 1., power), a);
@@ -74,10 +75,10 @@ function shadow(w, d, wide) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(wide * 2.1, wide * 1.05).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false })); m.position.set(0, -.01, .5); return m;
 }
 
-export async function createHero(el, { shape = 'desktop', finish = 'clear', sheets = [], grain = .2, calm = matchMedia('(prefers-reduced-motion: reduce)').matches, onChange, onLost, onFace } = {}) {
+export async function createHero(el, { shape = 'desktop', finish = 'clear', sheets = [], grain = .2, calm = matchMedia('(prefers-reduced-motion: reduce)').matches, onChange, onLost, onFace, onSeat } = {}) {
   const R = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }), lost = (e) => { e.preventDefault(); onLost?.(); }, quit = () => { R.domElement.removeEventListener('webglcontextlost', lost); R.dispose(); R.forceContextLoss(); R.domElement.remove(); };
   R.domElement.addEventListener('webglcontextlost', lost); R.transmissionResolutionScale = 1; el.classList.add('hero-device'); el.append(R.domElement); R.domElement.setAttribute('aria-hidden', 'true');
-  const got = await Promise.all(sheets.map((s) => load(s.src))); sheets = sheets.filter((s, i) => got[i]); const pics = got.filter(Boolean), n = pics.length; if (!n) { quit(); throw new Error('none of the pictures arrived'); }
+  const got = await Promise.all(sheets.map((s) => load(s.src))); sheets = sheets.filter((s, i) => got[i]); let pics = got.filter(Boolean), n = pics.length; if (!n) { quit(); throw new Error('none of the pictures arrived'); }
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 1, 1, 120), sun = room(R, scene); scene.environmentIntensity = 1; scene.background = new THREE.Color(PAPER);
   const dev = SHAPES[shape](finish), [x0, y0, x1, y1] = dev.box, floor = shadow(...dev.foot, x1 - x0), mid = V(0, (y0 + y1) / 2, .4); dev.group.position.y = -dev.low; mid.y -= dev.low; scene.add(dev.group, floor); scene.updateMatrixWorld(true);
   sun.aim(mid, 7); R.shadowMap.autoUpdate = false; R.shadowMap.needsUpdate = true;
@@ -108,15 +109,16 @@ export async function createHero(el, { shape = 'desktop', finish = 'clear', shee
     const b = dev.box, q = diving ? [-w / 2, -h / 2, w / 2, h / 2] : dev.near, t = diving ? near_ : glide(near_), rest = home || { x: W / 2, y: H / 2, w: W, h: H }, s0 = fitTo(b, rest.w * Math.max(.7, 1 - 28 / rest.w), rest.h - 36), s1 = diving ? Math.max(W / w, H / h) * 1.002 : fitTo(q, W - (W < 700 ? 8 : 48), H - (W < 700 ? 90 : 28)); unit = s0 * (s1 / s0) ** t;
     if (diving) { y *= 1 - t; p *= 1 - t; } aimAt.y = ((b[1] + b[3]) / 2) * (1 - t) + ((q[1] + q[3]) / 2) * t - dev.low; const far = H / (2 * TAN * unit) + .4; cam.position.set(Math.sin(y) * Math.cos(p) * far, Math.sin(p) * far, Math.cos(y) * Math.cos(p) * far).add(aimAt); cam.lookAt(aimAt); cam.setViewOffset(W, H, (W / 2 - rest.x) * (1 - t), (H / 2 - rest.y) * (1 - t), W, H); cam.updateMatrixWorld(); if (near_ !== seated) seat();
   }
-  // k: 0 shows all of the device in the middle of `box`, 1 lays its screen over `fill`, from the top left corner; both in px of the hero. In between the camera moves in a straight line.
+  // k: 0 shows all of the device in the middle of `box`, 1 lays its screen over `fill`, from the top left corner (`ax` .5: from the middle of the top); both in px of the hero. In between the camera moves in a straight line.
   let led = null, asleep = false, slow = 0, soft = 1, rested = 0;
   const lead = V(0, 0, 0);
   function push(yaw, pitch) {
-    const { k, box: q, fill: f } = led, b = dev.box, s0 = fitTo(b, q.w * Math.max(.7, 1 - 28 / q.w), q.h - 36), s1 = Math.max(f.w / w, f.h / h), c = Math.max(0, k), y0 = (b[1] + b[3]) / 2, x1 = f.w / 2 / s1 - w / 2, y1 = h / 2 - f.h / 2 / s1;
+    const { k, box: q, fill: f } = led, b = dev.box, s0 = fitTo(b, q.w * Math.max(.7, 1 - 28 / q.w), q.h - 36), s1 = Math.max(f.w / w, f.h / h), c = Math.max(0, k), y0 = (b[1] + b[3]) / 2, x1 = (f.w / 2 / s1 - w / 2) * (1 - 2 * (led.ax || 0)), y1 = h / 2 - f.h / 2 / s1;
     unit = s0 * (s1 / s0) ** k; const m = (unit - s0) / (s1 - s0), t = clamp(m), sx = (q.x + q.w / 2 - (0 - x1) * s0) * (1 - m) + (f.x + f.w / 2) * m, sy = (q.y + q.h / 2 + (y0 - y1) * s0) * (1 - m) + (f.y + f.h / 2) * m;
     lead.set(x1 * t, y0 + (y1 - y0) * t, .4 + (z - .4) * t); const px = sx - (x1 - lead.x) * unit, py = sy + (y1 - lead.y) * unit; aimAt.copy(lead); aimAt.y -= dev.low;
     yaw *= 1 - c; pitch *= 1 - c; const far = H / (2 * TAN * unit); cam.position.set(Math.sin(yaw) * Math.cos(pitch) * far, Math.sin(pitch) * far, Math.cos(yaw) * Math.cos(pitch) * far).add(aimAt); cam.lookAt(aimAt); cam.setViewOffset(W, H, W / 2 - px, H / 2 - py, W, H); cam.updateMatrixWorld();
-    seat(); const on = k > .5; if (el.hasAttribute('data-full') !== on) { el.toggleAttribute('data-full', on); face.setAttribute('aria-label', on ? 'Step back to the device' : 'Look closer'); }
+    seat(); const p0 = spot.set(-w / 2, h / 2, z).applyMatrix4(dev.group.matrixWorld).project(cam).clone(), p1 = spot.set(w / 2, -h / 2, z).applyMatrix4(dev.group.matrixWorld).project(cam); onSeat?.({ k, x: ((p0.x + 1) / 2) * W, y: ((1 - p0.y) / 2) * H, w: ((p1.x - p0.x) / 2) * W, h: ((p0.y - p1.y) / 2) * H, r: r * unit * (1 - clamp((k - .8) / .2)) });
+    const on = k > .5; if (el.hasAttribute('data-full') !== on) { el.toggleAttribute('data-full', on); face.setAttribute('aria-label', on ? 'Step back to the device' : 'Look closer'); }
   }
   /** While the camera moves on a slow machine the picture is less sharp; once it rests it is drawn in full again. */
   function ease_(ms) { slow = ms > 26 && ms < 400 ? slow + 1 : Math.max(0, slow - .5); if (slow > 3 && soft > .5) { soft = Math.max(.5, soft * .7); slow = 0; sharpen(); } clearTimeout(rested); rested = setTimeout(() => { if (soft < 1 && !dead) { soft = 1; slow = 0; sharpen(); wake(); } }, 220); }
@@ -150,6 +152,12 @@ export async function createHero(el, { shape = 'desktop', finish = 'clear', shee
   function draw() { if (dead) return; cancelAnimationFrame(raf); frame(performance.now()); }
   function back() { el.removeAttribute('data-near'); gap?.remove(); gap = home = null; still_.forEach((o) => (o.inert = false)); still_ = []; root.style.overflow = ''; root.removeAttribute('data-hero-near'); close.hidden = true; face.setAttribute('aria-label', 'Look closer'); }
   function settle() { if (near_ === 0 && home) { const f = el.contains(document.activeElement); back(); if (f) face.focus({ preventScroll: true }); resize(); } }
+  /** Other screens in the same device. False if none of them arrived, or others were asked for since. */
+  let asked = 0;
+  async function show(list) {
+    const mine = ++asked, all = await Promise.all(list.map((s) => load(s.src))), next = all.filter(Boolean); if (dead || mine !== asked || !next.length) { next.forEach((t) => t.dispose()); return false; }
+    const gone = pics; sheets = list.filter((s, i) => all[i]); pics = next; n = pics.length; M.n.value = n; pos = goal = speed = 0; drag = null; pics.forEach((t) => R.initTexture(t)); B.forEach((b) => (b.hidden = n < 2)); tell(true); cancelAnimationFrame(raf); frame((last = performance.now())); gone.forEach((t) => t.dispose()); return true;
+  }
   const say = document.createElement('p'); say.className = 'hero-say'; say.setAttribute('aria-live', 'polite');
   const tell = (first) => { const i = now(); say.textContent = `${sheets[i].alt}, screen ${i + 1} of ${n}`; if (!first) onChange?.(i); };
   /** One screen on (1) or back (-1). */
@@ -164,5 +172,5 @@ export async function createHero(el, { shape = 'desktop', finish = 'clear', shee
   const up = (e) => { if (!drag) return; const q = drag; drag = null; el.removeAttribute('data-drag'); if (!q.on) return; const d = pos - q.pos, quick = performance.now() - q.t < 350; goal = Math.round(q.pos) + (e.type !== 'pointercancel' && Math.abs(d) > (quick ? .06 : .3) ? Math.sign(d) : 0); tell(); wake(); }, leave = () => { tilt.tx = tilt.ty = 0; wake(); };
   el.addEventListener('keydown', key); el.addEventListener('pointerdown', down); el.addEventListener('pointerleave', leave); addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up); addEventListener('keydown', esc);
   const ro = new ResizeObserver(resize); ro.observe(el); resize(); tell(true); cancelAnimationFrame(raf); frame(last = performance.now());
-  return { go, to, now, closer, view, sleep(v) { asleep = v; if (!v) wake(); }, dive, hold, draw, grain(v) { grain = clamp(v); wake(); }, sheets, renderer: R, still: () => !raf, destroy() { dead = true; cancelAnimationFrame(raf); ro.disconnect(); el.removeEventListener('keydown', key); el.removeEventListener('pointerdown', down); el.removeEventListener('pointerleave', leave); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); removeEventListener('keydown', esc); if (home) back(); root.removeAttribute('data-hero-near'); face.remove(); close.remove(); pics.forEach((t) => t.dispose()); marks.dispose(); scene.environment?.dispose(); paper.free(); quit(); B.forEach((b) => b.remove()); say.remove(); } };
+  return { go, to, now, closer, view, show, sleep(v) { asleep = v; if (!v) wake(); }, dive, hold, draw, grain(v) { grain = clamp(v); wake(); }, sheets, renderer: R, still: () => !raf, destroy() { dead = true; cancelAnimationFrame(raf); ro.disconnect(); el.removeEventListener('keydown', key); el.removeEventListener('pointerdown', down); el.removeEventListener('pointerleave', leave); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); removeEventListener('keydown', esc); if (home) back(); root.removeAttribute('data-hero-near'); face.remove(); close.remove(); pics.forEach((t) => t.dispose()); marks.dispose(); scene.environment?.dispose(); paper.free(); quit(); B.forEach((b) => b.remove()); say.remove(); } };
 }

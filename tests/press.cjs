@@ -36,7 +36,7 @@ async function run(job) {
     },
     is = async (n, js) => {
       let v;
-      for (let i = 0; i < 60 && !(v = await p.evaluate(js)); i++) await p.evaluate('portfolio.step(200)');
+      for (let i = 0; i < 60 && !(v = await p.evaluate(js)); i++) await p.evaluate('portfolio.step(200)'), await p.waitForTimeout(40); // a project waits a moment for its device
       ok(n, v, js);
     },
     tap = async (q) => (await p.evaluate('portfolio.step(1600)'), touch ? p.tap(q) : p.click(q)),
@@ -108,6 +108,7 @@ async function run(job) {
   await is('a tab changes the list', "document.querySelectorAll('#ix-main li').length===9");
   ok('no row is cut sideways', await p.evaluate("[...document.querySelectorAll('#ix-main li button')].every(b=>b.scrollWidth<=b.clientWidth+1)"));
   await tap('#ix-main [data-row="1"]');
+  await p.waitForFunction('portfolio.A.page');
   await is('a row opens its project', 'portfolio.A.page?.i===1&&' + open(await p.evaluate('portfolio.A.page?.r.code')));
   await tap('[data-turn="1"]');
   await is('next leads on', 'portfolio.A.page?.i===2');
@@ -115,6 +116,7 @@ async function run(job) {
   await p.keyboard.press('Escape');
   await is('Escape returns to the archives', V('index') + '&&' + gone);
   await tap('#ix-main [data-row="0"]');
+  await p.waitForFunction('portfolio.A.page');
   await p.evaluate('portfolio.step(1500)');
   await p.goBack();
   await is('the back button closes a project', V('index') + '&&' + gone);
