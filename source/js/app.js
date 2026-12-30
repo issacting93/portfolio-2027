@@ -12,6 +12,7 @@ import '../vendor/fui/marks/bracket.js';
 import '../vendor/fui/marks/tick-row.js';
 import '../vendor/fui/marks/frame.js';
 import { contours } from './dial.js';
+import * as opening from './opening.js';
 import * as stage from './stage.js';
 
 const $ = (q) => document.querySelector(q),
@@ -346,6 +347,8 @@ page.addEventListener('click', (e) => {
   const b = e.target.closest('[data-part]');
   if (b) $$('#sheet .part')[b.dataset.part].scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
 });
+/** Whether a project opens inside its 3D device. Without WebGL it opens as the others do. */
+const inside = (r) => !!opening.HEROES[r.code] && !stage.isFlat() && !query.has('flat');
 function fillPage(r) {
   const all = SETS[A.page.set].records,
     i = all.indexOf(r),
@@ -359,12 +362,19 @@ function fillPage(r) {
   const parts = study.sections || [],
     line = r.line || (parts.length && `${r.problem} ${r.did}`),
     figures = study.figures || (r.big ? [[r.big, r.bigL]] : []);
-  $('#sheet').innerHTML = `${parts.length ? `<div class="side"><nav aria-label="On this page"><p class="tag">On this page</p>${parts.map((s, n) => `<button type="button" data-part="${n}"><span>${no(n + 1)}</span>${esc(s.h)}</button>`).join('')}</nav></div>
-` : ''}<div class="main"><section class="lead">
-${r.img ? `<figure class="hero"${r.left ? ' data-left' : ''}${r.ground && !r.wide ? ' data-whole' : ''}${r.ground ? ` style="--ground:${r.ground}"` : ''}><div class="shot">${r.code === 'ARO' ? aroma : FILM[r.code] ? `<video src="${FILM[r.code][0]}" poster="${FILM[r.code][1]}" muted loop playsinline ${calm ? 'controls' : 'autoplay'} aria-label="${esc(r.title)}"></video>` : `<img src="media/${r.img}.webp" alt="${esc(r.title)}">`}<fui-tick-row count="81" major="10"></fui-tick-row></div></figure>` : ''}
-<div class="name"><p class="tag">${esc(KINDS.find((k) => k.records.includes(r)).name)}</p><h1 tabindex="-1"${r.title.length > 16 ? ' data-long' : ''}>${esc(r.title)}</h1>${mark(r.code)}${line ? `<p class="line">${esc(line)}</p>` : ''}</div>
-<dl>${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-</section>
+  const deep = inside(r),
+    short = deep ? opening.HEROES[r.code].line : line,
+    name = `<div class="name"><p class="tag">${esc(KINDS.find((k) => k.records.includes(r)).name)}</p><h1 tabindex="-1"${r.title.length > 16 ? ' data-long' : ''}>${esc(r.title)}</h1>${mark(r.code)}${short ? `<p class="line">${esc(short)}</p>` : ''}</div>`,
+    side = parts.length ? `<div class="side"><nav aria-label="On this page"><p class="tag">On this page</p>${parts.map((s, n) => `<button type="button" data-part="${n}"><span>${no(n + 1)}</span>${esc(s.h)}</button>`).join('')}</nav></div>
+` : '',
+    picture = r.img ? `<figure class="hero"${r.left ? ' data-left' : ''}${r.ground && !r.wide ? ' data-whole' : ''}${r.ground ? ` style="--ground:${r.ground}"` : ''}><div class="shot">${r.code === 'ARO' ? aroma : FILM[r.code] ? `<video src="${FILM[r.code][0]}" poster="${FILM[r.code][1]}" muted loop playsinline ${calm ? 'controls' : 'autoplay'} aria-label="${esc(r.title)}"></video>` : `<img src="media/${r.img}.webp" alt="${esc(r.title)}">`}<fui-tick-row count="81" major="10"></fui-tick-row></div></figure>` : '',
+    list = `<dl>${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+  opening.unmount();
+  $('#sheet').innerHTML = `${deep ? opening.stage(r.code, name) : ''}${side}<div class="main">${deep ? list : `<section class="lead">
+${picture}
+${name}
+${list}
+</section>`}
 ${figures.length ? `<ul class="figures">${figures.map(([n, l]) => `<li><b>${esc(n)}</b>${esc(l)}</li>`).join('')}</ul>` : ''}
 ${story.length ? `<div class="story">${story.map(([k, v]) => `<section><h2>${k}</h2><p>${esc(v)}</p></section>`).join('')}</div>` : ''}
 ${parts.map(part).join('')}
@@ -372,6 +382,7 @@ ${more.length ? `<div class="links">${more.map(([k, u]) => `<a href="${esc(u)}" 
 <nav aria-label="More projects"><button type="button" data-turn="-1">${cap('previous')}${mark(a.code)}<span>Previous<b>${esc(a.title)}</b></span></button><button type="button" data-turn="1"><span>Next<b>${esc(b.title)}</b></span>${mark(b.code)}${cap('next')}</button></nav></div>`;
   $('#where').textContent = `${SETS[A.page.set].name}, ${i + 1} of ${all.length}`;
   page.scrollTop = 0;
+  if (deep) opening.mount(r.code);
   $('#sheet [data-part]')?.setAttribute('aria-current', 'true');
   seen.disconnect();
   if (!calm) $$('#sheet .part video').forEach((v) => seen.observe(v));
@@ -411,7 +422,12 @@ function enter(set, i) {
     .add(words('works'), { opacity: 0, duration: 240, ease: 'out(2)' }, 0)
     .add(P, { yaw: near, pitch: 0, lx: 0, ly: 0, duration: 420, ease: 'out(3)' }, 0)
     .add(P, { memo: 1, duration: 760, ease: 'inOut(1.7)' }, 0)
-    .call(() => open(set, i, false, true), 740);
+    .call(() => {
+      const r = SETS[set].records[i],
+        mine = dive;
+      if (!inside(r)) return open(set, i, false, 'scan');
+      opening.ready(r.code, 1500).then((ok) => mine === dive && open(set, i, false, ok && 'push')); // the ball waits for the device, not for long
+    }, 740);
 }
 /**
  * The project's picture on its way into the case study: it fills the window, shrinks to the place of the opening picture (`.shot`) as a
@@ -458,6 +474,29 @@ function open(set, i, now, scanned) {
   const parts = [$('#page header'), ...$('#sheet').children];
   Object.assign(clip, source(set, i));
   cut();
+  if (scanned === 'push') {
+    // through the ball stands the device; the camera goes on into its screen
+    const v = { k: -0.12 },
+      rest = [parts[0], $('#sheet .stage .name')];
+    cover.replaceChildren();
+    opening.camera(v.k);
+    turn = createTimeline({
+      onComplete: () => {
+        page.style.clipPath = '';
+        P.memo = P.yaw = 0;
+        dive = null;
+        opening.camera(null);
+      },
+    })
+      .set(rest, { opacity: 0 }, 0)
+      .set(cover, { display: 'none' }, 0)
+      .add(clip, { t: 0, r: 0, b: 0, l: 0, c: 0, duration: 520, ease: 'inOut(2.6)', onUpdate: cut }, 0)
+      .add(v, { k: 1, duration: 1050, ease: 'inOut(3)', onUpdate: () => opening.camera(v.k) }, 240)
+      .add(rest[0], { opacity: [0, 1], duration: 420, ease: 'out(2)' }, 1060)
+      .add(rest[1], { opacity: [0, 1], y: [60, 0], duration: 560, ease: 'out(4)' }, 1060)
+      .call(() => $('#sheet h1').focus({ preventScroll: true }), 1080);
+    return;
+  }
   if (scanned) {
     const { e, v, put, grey } = scanner(r),
       rest = [parts[0], ...$$('#sheet > .side, #sheet .lead > :not(.hero), #sheet .main > :not(.lead)')];
@@ -497,9 +536,10 @@ function close(back) {
     cover = $('#cover');
   $$('#page video').forEach((v) => v.pause());
   A.page = dive = null;
+  opening.unmount();
   document.title = TITLE[0];
   turn?.cancel();
-  $$('#sheet .lead > *, #sheet .main > *').forEach((e) => (e.style.opacity = ''));
+  $$('#sheet .lead > *, #sheet .stage .name, #sheet .main > *').forEach((e) => (e.style.opacity = ''));
   if (A.view === 'works') {
     go('home', true);
     engine.update(tick);
@@ -541,6 +581,7 @@ function swap(set, i, d) {
   const all = SETS[set].records,
     parts = [...$('#sheet').children];
   turn?.complete();
+  page.style.clipPath = '';
   turn = createTimeline()
     .add(parts, { opacity: 0, x: -24 * d, duration: ms(180), ease: 'in(2)' })
     .call(() => {
@@ -604,7 +645,7 @@ for (const n of ['pointerover', 'focusin'])
     animate('#peek > *', { opacity: [0.2, 1], duration: ms(240), ease: 'out(2)' });
   });
 document.addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey || lab?.on || busy) return;
+  if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || lab?.on || busy) return;
   const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key],
     v = { ArrowDown: 1, ArrowUp: -1 }[e.key];
   if (e.key === 'Escape') return A.page ? close() : go('home');
@@ -864,8 +905,12 @@ const ready = (async () => {
   }
   // the other pictures go to the graphics card one by one, while nothing moves
   const queue = navigator.connection?.saveData ? [] : [...ALL];
+  const prepare = () => {
+    const r = list().find(inside);
+    if (r && !navigator.connection?.saveData) opening.prepare(r.code);
+  };
   const next = () => {
-    if (!queue.length) return;
+    if (!queue.length) return void prepare();
     if (document.hidden || rest < 12) return void setTimeout(next, 300);
     stage.upload(queue.shift());
     setTimeout(next, 60);
@@ -890,6 +935,7 @@ window.portfolio = {
   get lab() {
     return lab;
   },
+  opening,
   get busy() {
     return busy;
   },

@@ -884,6 +884,97 @@ dd span {
 #sheet .name {
   position: relative;
 }
+/* an opening inside its device (js/opening.js): the view stays while the camera comes out of the screen */
+.backstage {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  visibility: hidden;
+  pointer-events: none;
+}
+.backstage > div {
+  height: 100%;
+}
+#sheet .stage {
+  grid-column: 1 / -1;
+  height: 185vh;
+  border-bottom: 1px solid var(--rule);
+}
+#page:has(.stage) header {
+  margin-bottom: -68px; /* the device stands behind it */
+}
+#page:has([data-still]) header {
+  margin: 0;
+}
+#sheet .stage .view {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+}
+#sheet .stage .slot,
+#sheet .stage .slot > div {
+  position: absolute;
+  inset: 0;
+}
+/* until the device is there: its first screen, where the device will show it */
+#sheet .stage .slot > div:not([data-live]) {
+  background: #fff var(--first) 0 68px / max(100vw, 1.6 * (100vh - 68px)) auto no-repeat;
+}
+.slot canvas {
+  will-change: transform; /* its own layer: without it Chrome leaves out a strip while the page scrolls */
+}
+.slot [data-full] .hero-icon {
+  visibility: hidden;
+}
+#sheet .stage .still {
+  display: none;
+}
+#sheet .stage[data-still] {
+  height: auto;
+}
+#sheet .stage[data-still] .view {
+  position: static;
+  height: auto;
+}
+#sheet .stage[data-still] .slot {
+  display: none;
+}
+#sheet .stage[data-still] .still {
+  display: block;
+  width: 100%;
+  height: 60vh;
+  object-fit: contain;
+  background: #eeefef;
+}
+#sheet .stage[data-still] .name {
+  position: relative;
+}
+#sheet .stage .name {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: 0 var(--cell);
+  padding: 20px var(--cell) 22px;
+  background: var(--white);
+  border-top: 1px solid var(--rule);
+}
+#sheet .stage .name h1 {
+  margin-top: 4px;
+}
+#sheet .stage .name .line {
+  margin: 10px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  max-width: 74ch;
+}
+#sheet .stage .name .mark {
+  top: 20px;
+}
+#sheet .main > dl {
+  padding-top: 0;
+  padding-bottom: 0;
+}
 #sheet .name .mark {
   position: absolute;
   right: var(--cell);
@@ -1133,6 +1224,27 @@ dd span {
   }
   #sheet .shot {
     height: 100%;
+    border: 0;
+  }
+  #sheet .stage .name {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    padding-right: calc(var(--cell) * 2 + 64px);
+  }
+  #sheet .stage .name:has(.mark) h1 {
+    padding: 0;
+  }
+  #sheet .stage .name .line {
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: center;
+    margin: 0;
+  }
+  #sheet .main > dl {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    padding: 8px var(--cell);
+  }
+  #sheet .main > dl > div {
     border: 0;
   }
   #sheet .figures {
