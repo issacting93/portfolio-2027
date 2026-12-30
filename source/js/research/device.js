@@ -1,8 +1,10 @@
 // The research recorder. Every x, y is a pixel in Zac's picture (1344 x 756); U() turns it into scene units, 100 px = 1.
 // z is depth, towards the viewer. The words on the screens are HTML laid over the glass by app.js; everything else is here.
 import * as THREE from 'three';
-import { TAU, D, pol, mix, metal, group, mesh, many, round, turned, poly, circ, arcPts, bead, teeth } from '../kit.js';
+import { TAU, D, pol, mix, metal, group, mesh, many, round, turned, poly, circ, arcPts, bead } from '../kit.js';
 import { pieces } from '../burst.js';
+import { ETCH } from '../dial.js';
+import { orbMaterial } from '../glass.js';
 export const U = (x, y) => [(x - 672) / 100, (440 - y) / 100];
 const P = (l) => l.map(([x, y]) => U(x, y)),
   px = (n) => n / 100;
@@ -11,8 +13,6 @@ const P = (l) => l.map(([x, y]) => U(x, y)),
 const steel = metal('#c9cbce', 0.3),
   satin = metal('#d6d7d9', 0.5),
   grey = metal('#8b8e94', 0.4),
-  slate = metal('#5a5d65', 0.42),
-  face = metal('#f4f5f6', 0.5, 'sun'),
   copper = metal('#a8694c', 0.4),
   brass = metal('#cdb48c', 0.3);
 satin.metalness = 0.55;
@@ -519,36 +519,16 @@ export function build(words) {
   );
   sheen.castShadow = sheen.receiveShadow = false;
   sheen.renderOrder = 21;
-  // jog dial
+  // the orb that changes the project: the amber ball of the other device, without an etching, in a steel seat
   const bed = group(glass, ...U(391, 510), GLASS);
   mesh(cut(circ(px(69), 120), [], 0.06, 0.02), rubber, bed);
-  mesh(bead(px(67), 0.012), slate, bed, 0, 0, 0.06);
-  const jog = group(bed, 0, 0, 0.06);
-  mesh(
-    turned(
-      [
-        [px(62), 0],
-        [px(62), 0.26],
-        [px(58), 0.32],
-        [0, 0.32],
-      ].reverse(),
-      120,
-    ),
-    satin,
-    jog,
-  ).castShadow = false;
-  mesh(cut(teeth(px(56), 96, 0.055), [circ(px(47), 120)], 0.05, 0.008, 1), steel, jog, 0, 0, 0.3);
-  mesh(cut(circ(px(47), 120), [], 0.06, 0.02, 4), face, jog, 0, 0, 0.3);
-  mesh(cut(circ(px(18.6), 80), [circ(px(17.8), 80)], 0.01, 0.001), slate, jog, 0, 0, 0.357);
-  mesh(new THREE.CylinderGeometry(px(2.2), px(2.2), 0.01, 24).rotateX(Math.PI / 2), slate, jog, 0, px(38), 0.362);
-  const tick = mesh(
-    new THREE.BoxGeometry(px(1.6), px(9), 0.004),
-    new THREE.MeshBasicMaterial({ color: '#d9872b', toneMapped: false }),
-    glass,
-    ...U(391, 436.5),
-    GLASS + 0.004,
-  );
-  tick.castShadow = false;
+  mesh(cut(circ(px(66.5), 120), [circ(px(60), 120)], 0.12, 0.025, 4), satin, bed, 0, 0, 0.05);
+  mesh(bead(px(60), 0.016), steel, bed, 0, 0, 0.16);
+  mesh(cut(circ(px(60), 120), [], 0.04, 0.005), black, bed, 0, 0, 0.05);
+  const jog = group(bed, 0, 0, 0.12),
+    orb = mesh(new THREE.SphereGeometry(px(56), 96, 64), orbMaterial(ETCH), jog);
+  orb.castShadow = orb.receiveShadow = false;
+  orb.material.userData.u.idle.value = 1;
   // ---------- the board, seen through smoked plastic ----------
   const W = [247, 284, 1092, 630];
   mesh(
@@ -710,7 +690,7 @@ export function build(words) {
     xs: [-2.4, -0.6, 1.2, 2.8],
     ys: [-1.2, 0.4],
   });
-  return { root, flying, shell, glass, keys, board, jog, plate, lever, gains, mics, banks };
+  return { root, flying, shell, glass, keys, board, jog, orb, plate, lever, gains, mics, banks };
 }
 const SOFT = canvas(128, 128, (x) => {
   const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);

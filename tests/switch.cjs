@@ -152,7 +152,18 @@ async function run(job) {
           ok('escape steps back', !(await S()).read);
         }
         await hit('jog');
-        ok('dial, round to the first again', (await S()).rec === 0);
+        ok('orb, round to the first again', (await S()).rec === 0);
+        if (!phone) {
+          const [x, y] = await p.evaluate(() => portfolio.find('jog'));
+          await p.mouse.move(x - 20, y);
+          await p.mouse.down();
+          await p.mouse.move(x + 20, y, { steps: 5 });
+          await p.mouse.up();
+          await go(1500);
+          ok('rolling the orb to the right brings the next project', (await S()).rec === 1);
+          await p.keyboard.press('ArrowLeft');
+          await go(900);
+        }
         await shot(1);
         if (!phone) {
           await p.keyboard.press('Escape');

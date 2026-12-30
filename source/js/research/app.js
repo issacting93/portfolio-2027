@@ -271,7 +271,7 @@ export async function mount({ R, scene, cam, title, held: hold }) {
     ray.setFromCamera(new THREE.Vector2((e.clientX / W) * 2 - 1, 1 - (e.clientY / innerHeight) * 2), cam);
     return ray.intersectObjects(hits, false)[0]?.object.userData.hit;
   };
-  const jogC = () => spot(...U(391, 510), GLASS),
+  const rim = () => spot(...U(447, 510), GLASS)[0] - spot(...U(391, 510), GLASS)[0], // the orb's radius on the screen
     spot = (x, y, z) => {
       v3.set(x, y, z).project(cam);
       return [((v3.x + 1) / 2) * W, ((1 - v3.y) / 2) * innerHeight];
@@ -298,9 +298,7 @@ export async function mount({ R, scene, cam, title, held: hold }) {
     if (held.far < 4) return;
     wake();
     if (held.on === 'jog') {
-      const c = jogC(),
-        t = Math.atan2(e.clientY - c[1], e.clientX - c[0]) - Math.atan2(e.clientY - y - c[1], e.clientX - x - c[0]),
-        d = Math.atan2(Math.sin(t), Math.cos(t));
+      const d = x / rim(); // it rolls under the finger, to the right for the next project
       V.jog += d;
       V.wantJog = V.jog;
       held.sum += d;
@@ -414,6 +412,7 @@ export async function mount({ R, scene, cam, title, held: hold }) {
     }
   }
   let shade = '';
+  const turned = new THREE.Matrix4();
   /** Puts every part where it belongs. The parts that throw a shadow say so when they have moved. */
   function parts() {
     const o = ease(V.open),
@@ -421,7 +420,9 @@ export async function mount({ R, scene, cam, title, held: hold }) {
     dev.board.position.z = -1.3 * o;
     dev.keys.position.z = 2.3 * o;
     dev.glass.position.z = 1.3 * o;
-    dev.jog.rotation.z = -V.jog;
+    dev.orb.rotation.set(0.18, V.jog, 0.12);
+    dev.orb.updateMatrix();
+    dev.orb.material.userData.u.spin.value.setFromMatrix4(turned.extractRotation(dev.orb.matrix));
     dev.lever.rotation.z = mix(-0.3, 0.3, o);
     dev.gains.forEach((m) => {
       m.rotation.set(0, 0, Math.PI / 2);
@@ -573,7 +574,7 @@ export async function mount({ R, scene, cam, title, held: hold }) {
       if (bare && !upright()) title(0.5, 18);
       if (low) show('cover', { read: true });
       if (!still && !hold) body.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' });
-      if (!dock && !low && !hold) say('Turn the dial to change project');
+      if (!dock && !low && !hold) say('Turn the orb to change project');
     },
     /** For tests: runs the clock forward and draws only the last frame. */
     run(ms) {
