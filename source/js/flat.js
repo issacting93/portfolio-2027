@@ -140,7 +140,7 @@ const picture = (r, src = r.img) => (src ? `<image href="media/${src}.webp" x="-
 
 export function drawing(host) {
   host.innerHTML = `${DEFS}<g class="body">${DEPTH.map(([k]) => `<g data-k="${k}">${SHEET[k]}</g>`).join('')}</g><rect class="dark" width="100%" height="100%" fill="url(#f-full)"/><defs><radialGradient id="f-full" gradientUnits="userSpaceOnUse">${stops([[0, '#3a3d45'], [1, '#111215']])}</radialGradient></defs>
-<g class="halo"><g></g></g>${LAYER.map((f, i) => `<g class="layer">${f()}</g>${i === 1 ? '<g class="pods"></g>' : ''}`).join('')}<g class="orb"><circle r="1.03" fill="#0b0c0e" stroke="#c9cbce" stroke-width=".03"/><g></g><g></g><g class="memo"><g></g>${gloss}</g></g>`;
+<g class="halo"><g></g></g>${LAYER.map((f, i) => `<g class="layer">${f()}</g>${i === 1 ? '<g class="pods"></g>' : ''}`).join('')}<g class="orb"><circle r="1.03" fill="#0b0c0e" stroke="#c9cbce" stroke-width=".03"/><g></g><g></g><g class="idle">${picture({}, 'face/idle-ball')}</g><g class="memo"><g></g>${gloss}</g></g>`;
   const $ = (q) => host.querySelector(q),
     sheets = [...host.querySelectorAll('.body > g')],
     layers = [...host.querySelectorAll('.layer')],
@@ -233,12 +233,13 @@ export function drawing(host) {
         e.style.display = s > 0.05 ? '' : 'none';
         e.setAttribute('transform', `translate(${x} ${y}) scale(${s.toFixed(3)})`);
         e.querySelector('.dim').style.opacity = 1 - lit * (1 - 0.6 * P.memo);
-        e.querySelector('.on').style.opacity = all[i] === cur ? lights : all[i] === was ? 1 - lights : 0;
+        e.querySelector('.on').style.opacity = (all[i] === cur ? lights : all[i] === was ? 1 - lights : 0) * (1 - P.idle);
         });
       // the ball in the middle
       const m = ease(P.mix);
       put(orb, ball.z, 100 * ball.r);
       orb.children[2].style.opacity = m;
+      show(orb.children[3], P.idle);
       show(memo, ease(clamp(P.memo * 1.6)));
     },
   };

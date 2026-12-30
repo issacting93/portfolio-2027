@@ -57,6 +57,7 @@ async function run(job) {
     gone = `document.querySelector('#page').hidden&&!document.querySelector('main').inert`;
   await load();
   await is('opens on the device', V('home'));
+  await is('nothing is chosen: the ball glows', 'portfolio.P.idle===1');
   if (job === 'flat') await is('drawn in SVG', "document.querySelectorAll('#flat .pods .on image').length===6");
   {
     if (!touch) {
@@ -76,6 +77,14 @@ async function run(job) {
       await is('the upper knob turns the core', 'portfolio.A.sel===1');
       await at('knobB');
       await is('the lower knob turns it back', 'portfolio.A.sel===0');
+      await is('a choice puts its etching in the ball', 'portfolio.P.idle===0');
+      await at('lens4');
+      await is('an icon on Home opens the dial at its project', V('works') + '&&portfolio.A.sel===4&&portfolio.P.idle===0&&portfolio.P.dial>.99');
+      await tap('#bar [data-go="home"]');
+      await is('back home the ball glows again', 'portfolio.P.idle===1');
+      await at('knobA');
+      await at('knobA');
+      await is('and the knobs still turn', 'portfolio.A.sel===0');
     }
     await at('core');
     await is('the core opens the works', V('works'));

@@ -4,6 +4,7 @@
 // and, seen from the front, for the device drawn without WebGL (js/flat.js):
 //   cc4-off.webp, cc4-on.webp   the small lens, at rest and chosen
 //   cc4-ball.webp               the ball in the middle, etched with this icon
+//   idle-ball.webp             the same with nothing chosen: no icon, an amber glow
 import { createRequire } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -37,7 +38,8 @@ const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(6, 1, 1, 60),
 scene.add(body); icon.userData.u.near.value = .4;
 window.orb = (canvas, lines) => { const [t, l] = [canvas, lines].map((c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; return t; }); const u = icon.userData.u, v = ball.userData.u; u.relief.value = t; v.ea.value = v.eb.value = l;
   const shot = (m, size) => { body.material = m; body.scale.z = m === icon ? .4 : 1; R.render(scene, cam); const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(R.domElement, 0, 0, size, size); return c.toDataURL('image/webp', .92); };
-  u.on.value = 0; const off = shot(icon, 256); u.on.value = 1; return [off, shot(icon, 256), shot(ball, 640)]; };`,
+  u.on.value = 0; const off = shot(icon, 256); u.on.value = 1; return [off, shot(icon, 256), shot(ball, 640)]; };
+window.idle = () => { ball.userData.u.idle.value = 1; body.material = ball; body.scale.z = 1; R.render(scene, cam); const c = document.createElement('canvas'); c.width = c.height = 640; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(R.domElement, 0, 0, 640, 640); return c.toDataURL('image/webp', .92); };`,
     },
     bundle: true,
     write: false,
@@ -67,4 +69,5 @@ for (const code of ['CC4', 'IOI', 'EMB', 'FUI', 'BIK', 'FRG']) {
   }, [svg(code), svg(code, true)]);
   ['', '-line', '-off', '-on', '-ball'].forEach((kind, i) => writeFileSync(new URL(`${code.toLowerCase()}${kind}.webp`, out), Buffer.from(pictures[i].split(',')[1], 'base64')));
 }
+writeFileSync(new URL('idle-ball.webp', out), Buffer.from((await page.evaluate(() => window.idle())).split(',')[1], 'base64'));
 await browser.close();

@@ -109,6 +109,7 @@ function go(to, now) {
   t.add(P, { cam: 1, duration: now ? 1 : move }, lead + (was === 'about' && !now ? ms(140) : 0));
   t.add(P, { dx: 0, dy: 0, duration: now ? 1 : move * 0.6 }, lead);
   if (P.open || to === 'about') t.add(P, { open: to === 'about' ? 1 : 0, duration: now ? 1 : ms(to === 'about' ? 950 : 480), ease: to === 'about' ? 'out(4)' : 'inOut(3)' }, to === 'about' && !now ? ms(300) : lead);
+  if (P.idle !== +(to !== 'works')) t.add(P, { idle: +(to !== 'works'), duration: now ? 1 : ms(to === 'works' ? 700 : 900), ease: 'inOut(2)' }, to === 'works' ? lead + move * 0.3 : lead); // a project is chosen only in Works
   if (P.memo) t.add(P, { memo: 0, duration: now ? 1 : ms(420) }, 0);
   if (P.yaw || P.pitch) t.add(P, { yaw: 0, pitch: 0, duration: now ? 1 : move * 0.6 }, lead);
   if (P.dial || to === 'works') t.add(P, { dial: to === 'works' ? 1 : 0, duration: now ? 1 : move, ease: 'inOut(1.6)' }, lead);
@@ -271,7 +272,10 @@ function pick(i, quick) {
   spin?.cancel();
   const to = P.ang + (mod(i * s - P.ang + Math.PI, Math.PI * 2) - Math.PI);
   spin = animate(P, { ang: to, duration: ms(quick ? 380 : 720), ease: 'out(4)' });
-  if (stage.show(list()[i])) animate(P, { mix: 1, duration: ms(560), ease: 'linear' });
+  const fresh = stage.show(list()[i]);
+  if (P.idle === 1) P.mix = 1; // no icon to turn into this one
+  else if (fresh) animate(P, { mix: 1, duration: ms(560), ease: 'linear' });
+  if (P.idle && A.view !== 'works') animate(P, { idle: 0, duration: ms(700), ease: 'inOut(2)' });
   if (A.view !== 'works') return;
   face();
   animate('#now > *', { opacity: [0, 1], y: [8, 0], duration: ms(340), delay: stagger(calm ? 0 : 30), ease: 'out(3)' });

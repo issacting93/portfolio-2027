@@ -23,6 +23,7 @@ export const P = {
   lx: 0, // and leaning towards the pointer
   ly: 0,
   poke: 0, // pressed in
+  idle: 1, // nothing chosen: the ball glows and carries no icon
   memo: 0, // clear and grown, with the project's picture in it
 };
 export const view = { name: 'home', sel: 0 };
@@ -297,7 +298,7 @@ export function frame(force) {
     p.scale.setScalar(mix(1, (1.22 + 0.34 * foc) * (N > 7 ? 0.92 : 1), q) * Math.max(0.001, g0) * (N === 6 ? 1 : q));
     f.lit.value = lit * (1 - 0.6 * clamp(P.memo));
     f.near.value = foc;
-    f.on.value = Math.max(records(i, big) * lights, records(i, old) * (1 - lights)); // the chosen one is lit; the last one goes out
+    f.on.value = Math.max(records(i, big) * lights, records(i, old) * (1 - lights)) * (1 - P.idle); // the chosen one is lit; the last one goes out
   });
   // the ball: its etching belongs to the chosen project
   const { orb } = core,
@@ -305,6 +306,7 @@ export function frame(force) {
     size = ball();
   u.m.value = P.mix;
   u.memo.value = P.memo;
+  u.idle.value = P.idle;
   u.poke.value = P.poke;
   orb.scale.setScalar(size.r / core.L[4].scale.x / core.root.scale.x);
   orb.position.z = ((size.z - core.root.position.z) / core.root.scale.x - core.L[4].position.z) / core.L[4].scale.x;

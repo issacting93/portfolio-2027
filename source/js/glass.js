@@ -1,7 +1,7 @@
 // The two kinds of glass in the dial.
 //   iconMaterial  a small dark lens with a project's icon in glowing lines. The chosen one is amber and brighter.
 //   orbMaterial   the ball in the middle: dark frosted glass with the chosen project's icon etched in it. It can be turned by hand, its
-//                 etching wears off and grows back as another icon, and it clears to show the project's picture before a project opens.
+//                 etching wears off and grows back as another icon. With nothing chosen it has no etching and glows amber. It clears to show the project's picture before a project opens.
 // The lines of an icon come from a height map (media/face/, drawn by faces.mjs). Bending of the light after the orb of Zac's "Memory
 // Archive: red relic", whose band of small signs is on this ball too.
 import * as THREE from 'three';
@@ -37,22 +37,24 @@ void main() {
 
 const ORB = `${COMMON}
 uniform sampler2D ea, eb, a, b, signs;
-uniform float m, memo, poke;
+uniform float m, memo, poke, idle;
 uniform mat3 spin;
 float hash(vec3 p) { p = fract(p * .3183 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float noise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
   return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y), mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z); }
 const float SIZE = .66;
+float bare; // where there is no etching, with nothing chosen
 float wear; // where the old etching has already given way to the new one
 vec2 icon(vec3 P) { return .5 + vec2(P.x * sign(P.z), P.y) / (2. * SIZE); } // on the back too, the right way round
-float cut(vec3 P, float blur) { vec2 u = icon(P); return mix(line(ea, u, blur), line(eb, u, blur), wear) * smoothstep(.02, .2, abs(P.z)); }
+float cut(vec3 P, float blur) { vec2 u = icon(P); return mix(line(ea, u, blur), line(eb, u, blur), wear) * smoothstep(.02, .2, abs(P.z)) * (1. - bare); }
 float sign8(vec3 P) { return textureLod(signs, vec2(atan(P.x, P.z) / 6.28318 + .5, 1. - acos(clamp(P.y, -1., 1.)) / 3.14159), 0.).r; }
 vec3 seen(vec2 u) { u = clamp(u, .004, .996); return pow(mix(texture2D(a, u).rgb, texture2D(b, u).rgb, m), vec3(.4545)); }
 void main() {
   vec3 P = normalize(vP), d = normalize(spin * normalize(vD)), N = spin * P; // P turns with the ball, N and d stand still
   float c = clamp(-dot(d, N), 0., 1.);
   wear = smoothstep(-.12, .12, m * 1.3 - .15 - noise(P * 7.) * .7 - .3 * (.5 - .5 * P.y));
-  float going = 4. * wear * (1. - wear);
+  bare = smoothstep(-.12, .12, idle * 1.3 - .15 - noise(P * 7. + 3.) * .7 - .3 * (.5 + .5 * P.y));
+  float going = 4. * max(wear * (1. - wear), bare * (1. - bare));
   // the ground surface: fine grain, a coarser cloud, and strokes that run round the ball
   float px = fwidth(P.x) + fwidth(P.y), fine = mix(noise(P * 95.), .5, smoothstep(.004, .02, px)), cloud = noise(P * 5.) * .6 + noise(P * 13.) * .4,
     strokes = noise(vec3(P.y * 90., atan(P.x, P.z) * 2.5, 3.));
@@ -68,9 +70,18 @@ void main() {
   if (q > 0.) { vec3 H = transpose(spin) * (N + t * (-k - sqrt(q))); float f = noise(H * 1.9 + 4.) * 7. + noise(H * 4.3) * 1.2, w = fwidth(f) + .04;
     float iso = smoothstep(w + .07, w * .4, abs(fract(f) - .5)); g += vec3(.42, .50, .62) * iso * .085 * smoothstep(0., .25, q) * (1. + 1.6 * h); }
   g = mix(g, g * .72 + vec3(.012, .017, .024), h); // the cut is polished: no frost in it, so it is the clearest part of the ball
+  // nothing chosen: an ember in the middle of the ball, seen through uneven smoke
+  if (idle > 0.) {
+    float smoke = 0., depth = -2. * k;
+    for (int i = 0; i < 5; i++) { vec3 H = N + t * depth * (float(i) + .5) / 5.; float r2 = dot(H, H); H = transpose(spin) * H;
+      smoke += exp(-r2 * 3.2) * (.35 + 1.3 * smoothstep(.25, .8, noise(H * 2.3 + 7.) * .65 + noise(H * 7.3) * .35)); }
+    smoke /= 5.; float off = length(cross(N, t)), heart = exp(-off * off * 16.);
+    vec3 fire = vec3(1., .45, .06) * smoke * 1.5 + vec3(1., .66, .26) * heart * (.34 + .5 * smoke) + vec3(.60, .24, .03) * pow(1. - c, 2.5) * .30;
+    g = g * mix(1., .55, idle) + fire * idle * (.90 + .20 * grain);
+  }
   // frost: what the lamp leaves on the rough surface
   float rough = 1. - .94 * h;
-  g += vec3(.80, .86, .94) * (pow(up, 1.5) * (.25 + .34 * (grain - .35)) + .045 * grain) * (.7 + .6 * cloud) * rough;
+  g += vec3(.80, .86, .94) * (pow(up, 1.5) * (.25 + .34 * (grain - .35)) + .045 * grain) * (.7 + .6 * cloud) * rough * mix(vec3(1.), vec3(.40, .27, .17), idle);
   g += vec3(.60, .70, .85) * pow(below, 2.4) * .34 * smoothstep(.75, .15, c) * rough;
   // the etching: a clear groove. Only its walls show: the one under the lamp in shadow, the one across from it alight, and a little of the light spills past it
   float side = dot(normalize((spin * vec3(slope, 0.)).xy + 1e-5), normalize(L.xy)), lip = smoothstep(.16, .74, wall);
@@ -121,6 +132,6 @@ const glass = (name, fragment, uniforms) => {
 };
 /** `on` 0..1: chosen. `near`: under the pointer or close to the top. */
 export const iconMaterial = () => glass('icon', ICON, { relief: { value: null }, on: { value: 0 }, near: { value: 0 }, lit: { value: 1 } });
-/** `ea`, `eb` the icons, `a`, `b` the pictures, `m` from one to the other; `memo` 0..1 clears the ball; `spin` how it is turned. */
+/** `ea`, `eb` the icons, `a`, `b` the pictures, `m` from one to the other; `memo` 0..1 clears the ball; `idle` 0..1 nothing chosen, an amber glow and no icon; `spin` how it is turned. */
 export const orbMaterial = (signs) =>
-  glass('ball', ORB, Object.fromEntries(Object.entries({ ea: null, eb: null, a: null, b: null, m: 0, memo: 0, poke: 0, signs, spin: new THREE.Matrix3() }).map(([k, value]) => [k, { value }])));
+  glass('ball', ORB, Object.fromEntries(Object.entries({ ea: null, eb: null, a: null, b: null, m: 0, memo: 0, idle: 0, poke: 0, signs, spin: new THREE.Matrix3() }).map(([k, value]) => [k, { value }])));
