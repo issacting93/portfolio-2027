@@ -472,16 +472,11 @@ h1 {
   pointer-events: none;
 }
 
-/* Zac's icons for the selected projects (js/marks.js): one colour, that of the text around them */
+/* Zac's Halo icons (js/marks.js): one colour, that of the text around them */
 .mark {
   display: block;
   flex: none;
   fill: currentColor;
-  stroke: currentColor;
-  stroke-width: 0;
-}
-.mark .lo {
-  opacity: 0.4;
 }
 #ix-main .mark {
   width: 28px;
@@ -834,8 +829,8 @@ dd span {
   font: 400 15px/1.4 var(--mono);
 }
 .key {
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   flex: none;
   fill: currentColor;
 }

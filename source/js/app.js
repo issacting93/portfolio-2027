@@ -310,7 +310,7 @@ function tab(n) {
   });
   const main = $('#ix-main');
   main.setAttribute('aria-labelledby', 'tab' + n);
-  main.innerHTML = `<ul>${SETS[n].records.map((r, i) => `<li><button type="button" data-row="${i}"><b>${mark(r.code) || '<svg class="mark"></svg>'}${esc(r.title)}</b><span>${esc(r.org)}</span><i>${esc(r.year)}</i></button></li>`).join('')}</ul>`;
+  main.innerHTML = `<ul>${SETS[n].records.map((r, i) => `<li><button type="button" data-row="${i}"><b>${mark(r.code, true) || '<svg class="mark"></svg>'}${esc(r.title)}</b><span>${esc(r.org)}</span><i>${esc(r.year)}</i></button></li>`).join('')}</ul>`;
   peek(0);
   main.scrollTop = 0;
 }

@@ -19,10 +19,8 @@ const SOFT = 0.2, // how wide the slope at an edge is, on the 24 by 24 grid of t
 /** Only the lines of an icon: a band inside its outline. A part no wider than the line stays one line. */
 const svg = (code, thin) => {
   const lines = glyph(code)
-    .replace(/<path [^>]*fill-opacity[^>]*>/g, '') // the paler parts: the main path has their outlines too
     .match(/ d="[^"]+"/g)
     .flatMap((d) => d.slice(4, -1).split(/(?=M)/))
-    .filter((d) => !d.startsWith('M22.407 3.492')) // the square of the key
     .join('');
   if (thin) return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="2.6 2.6 18.8 18.8"><filter id="f" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="0.07"/></filter><rect width="24" height="24" fill="#000"/><path d="${lines}" filter="url(#f)" fill="none" stroke="#fff" stroke-linejoin="round" stroke-width="${THIN}"/></svg>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="2.6 2.6 18.8 18.8"><clipPath id="c"><path d="${lines}" clip-rule="evenodd"/></clipPath><filter id="f" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${SOFT}"/></filter><rect width="24" height="24" fill="#000"/><g filter="url(#f)"><path d="${lines}" clip-path="url(#c)" fill="none" stroke="#fff" stroke-width="${LINE * 2}"/></g></svg>`;
