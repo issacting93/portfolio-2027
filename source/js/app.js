@@ -31,7 +31,7 @@ const TITLE = ['Issac Ting, product designer', 'Issac Ting, HCI researcher'];
 const ALL = KINDS.flatMap((k) => k.records),
   // the six in the lenses of the closed core
   SETS = [{ id: 'selected', name: 'Selected', records: ['CC4', 'IOI', 'EMB', 'FUI', 'BIK', 'FRG'].map((c) => ALL.find((r) => r.code === c)) }, ...KINDS],
-  FILM = { REL: 'media/rel.mp4' };
+  FILM = { REL: ['media/rel.mp4', 'media/rel.webp'], EMB: ['media/emb.mp4', 'media/emb-film.webp'] }; // the film and the still that stands in for it
 const A = { view: 'home', set: 0, sel: 0, tab: 1, row: 0, page: null };
 let solid = false; // the device is there, in 3D or drawn
 const list = () => SETS[A.set].records,
@@ -355,7 +355,7 @@ function fillPage(r) {
     figures = study.figures || (r.big ? [[r.big, r.bigL]] : []);
   $('#sheet').innerHTML = `${parts.length ? `<div class="side"><nav aria-label="On this page"><p class="tag">On this page</p>${parts.map((s, n) => `<button type="button" data-part="${n}"><span>${no(n + 1)}</span>${esc(s.h)}</button>`).join('')}</nav></div>
 ` : ''}<div class="main"><section class="lead">
-${r.img ? `<figure class="hero"${r.left ? ' data-left' : ''}${r.ground && !r.wide ? ' data-whole' : ''}${r.ground ? ` style="--ground:${r.ground}"` : ''}><div class="shot">${r.code === 'ARO' ? aroma : FILM[r.code] ? `<video src="${FILM[r.code]}" poster="media/${r.img}.webp" muted loop playsinline ${calm ? 'controls' : 'autoplay'} aria-label="${esc(r.title)}"></video>` : `<img src="media/${r.img}.webp" alt="${esc(r.title)}">`}<fui-tick-row count="81" major="10"></fui-tick-row></div></figure>` : ''}
+${r.img ? `<figure class="hero"${r.left ? ' data-left' : ''}${r.ground && !r.wide ? ' data-whole' : ''}${r.ground ? ` style="--ground:${r.ground}"` : ''}><div class="shot">${r.code === 'ARO' ? aroma : FILM[r.code] ? `<video src="${FILM[r.code][0]}" poster="${FILM[r.code][1]}" muted loop playsinline ${calm ? 'controls' : 'autoplay'} aria-label="${esc(r.title)}"></video>` : `<img src="media/${r.img}.webp" alt="${esc(r.title)}">`}<fui-tick-row count="81" major="10"></fui-tick-row></div></figure>` : ''}
 <div class="name"><p class="tag">${esc(KINDS.find((k) => k.records.includes(r)).name)}</p><h1 tabindex="-1"${r.title.length > 16 ? ' data-long' : ''}>${esc(r.title)}</h1>${mark(r.code)}${line ? `<p class="line">${esc(line)}</p>` : ''}</div>
 <dl>${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
 </section>
