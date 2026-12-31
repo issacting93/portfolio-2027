@@ -1,11 +1,11 @@
 // The acrylic device. Positions are read off Zac's picture (1344 x 756), so every x, y below is a pixel in it:
 // U() turns them into scene units, 100 px = 1 unit, with the core at the origin. z is depth, towards the viewer.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { pieces } from './burst.js';
+import { join } from './join.js';
 import { ETCH } from './dial.js';
 import { iconMaterial, orbMaterial } from './glass.js';
-import { TAU, D, pol, mix, metal, group, mesh, many, round, turned, post, poly, circ, arcPts, bead, teeth, print, clamp } from './kit.js';
+import { TAU, D, pol, mix, metal, group, mesh, many, round, turned, poly, circ, arcPts, bead, teeth, print } from './kit.js';
 
 import { drawLinework } from './linework.js';
 export const U = (x, y) => [(x - 672) / 100, (480 - y) / 100];
@@ -55,7 +55,7 @@ const S = (l, z) => l.map(([x, y]) => [...U(x, y), z]);
 // ---------- printed things ----------
 const canvas = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), c); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 export const MONO = '"JetBrains Mono", ui-monospace, Menlo, monospace';
-const W0 = 304, H0 = 284, W1 = 1046, H1 = 672, K = 4;
+const W0 = 304, H0 = 284, W1 = 1046, H1 = 672, K = Math.min(window.screen.width, window.screen.height) > 500 ? 4 : 2; // a phone shows the board no wider than 1100 of its pixels
 function screen(draw) { return canvas((W1 - W0) * K, (H1 - H0) * K, (x) => { x.scale(K, K); x.translate(-W0, -H0); x.lineCap = x.lineJoin = 'round'; draw(x); }); }
 const board = () => screen((x) => {
   const g = x.createLinearGradient(W0, 0, W1, 0); g.addColorStop(0, '#24262c'); g.addColorStop(.28, '#2c2e35'); g.addColorStop(.6, '#50535c'); g.addColorStop(1, '#62656e'); x.fillStyle = g; x.fillRect(W0, H0, W1 - W0, H1 - H0);
@@ -100,17 +100,7 @@ function core(root, maps) {
   mesh(cut(teeth(1.315, 150, .05), [circ(1.24, 180)], .06, .006, 1), grey, rotor, 0, 0, .27); mesh(annulus(117, 125, .05, .01), satin, rotor, 0, 0, .27); mesh(annulus(109, 117, .06, .01), black, rotor, 0, 0, .24); mesh(bead(1.09, .016), steel, rotor, 0, 0, .3); mesh(bead(1.17, .008), steel, rotor, 0, 0, .32); mesh(bead(1.335, .012), steel, rotor, 0, 0, .32);
   const spokes = group(rotor); many(new THREE.CylinderGeometry(.018, .013, .3, 12), own.bright, spokes, round(6, .9, .36)); many(new THREE.SphereGeometry(.036, 18, 12), slate, spokes, round(6, .76, .36)); many(new THREE.CylinderGeometry(.03, .03, .05, 16), steel, spokes, round(6, .84, .36));
   many(new THREE.BoxGeometry(.022, .32, .03), grey, spokes, round(6, .93, .27, 30 * D));
-  const pods = Array.from({ length: 9 }, (_, i) => { const g = lensPod(0, maps[i] ?? null); g.position.set(...pol(1.17, i * 60 * D), .33); rotor.add(g); return g; });
-  // the brushed face of the open dial, which takes the place of the clear ring
-  const brushed = print(1.6, (p) => {
-    const g = p.x.createConicGradient(.4, p.X(0), p.Y(0)); [['#a4a6a9', 0], ['#dfe0e1', .12], ['#a9abae', .27], ['#c9cacc', .4], ['#8f9194', .52], ['#d6d7d9', .64], ['#a3a5a8', .78], ['#c6c7c9', .9], ['#a4a6a9', 1]].forEach(([q, k]) => g.addColorStop(k, q)); p.x.fillStyle = g; p.x.fillRect(0, 0, 4096, 4096);
-    for (let r = .98; r < 1.56; r += .0035) { const n = Math.sin(r * 9973) * 43758.5; p.x.strokeStyle = (n - Math.floor(n)) > .5 ? 'rgba(255,255,255,.13)' : 'rgba(20,22,26,.12)'; p.ring(r, .002); }
-    const cut = (r, w) => { p.x.strokeStyle = '#0c0d10'; p.ring(r, w); p.x.strokeStyle = 'rgba(255,255,255,.5)'; p.ring(r + w / 2 + .004, .004); };
-    cut(1.335, .012); cut(1.255, .034); cut(1.09, .03); cut(1.045, .01); p.x.strokeStyle = '#2a2c31'; p.ticks(180, 1.29, 1.312, .004); p.ticks(36, 1.285, 1.32, .005);
-    for (let i = 0; i < 12; i++) { const a = (i * 30 + 15) * D; p.x.strokeStyle = 'rgba(25,27,32,.55)'; p.line([pol(1.115, a - .1), pol(1.17, a - .07), pol(1.17, a + .07), pol(1.115, a + .1)], .005); p.line([pol(1.17, a), pol(1.235, a)], .005); p.x.fillStyle = '#26282d'; p.text(String(i * 30).padStart(3, '0'), ...pol(1.375, a + .13), .026, a + .13, MONO); }
-  }, { ground: '#b9bbbe', px: 2048 });
-  const facePlate = group(rotor), faceMat = new THREE.MeshStandardMaterial({ map: brushed, metalness: .45, roughness: .42, transparent: true, opacity: 0 });
-  mesh(annulus(101, 154, .05, .012), faceMat, facePlate, 0, 0, .31).renderOrder = 26; screws(facePlate, round(12, 1.455, .355, 15 * D), 2.8); facePlate.visible = false;
+  const pods = Array.from({ length: 6 }, (_, i) => { const g = lensPod(0, maps[i] ?? null); g.position.set(...pol(1.17, i * 60 * D), .33); rotor.add(g); return g; });
   // the plate under the rotor
   const under = group(dial, 0, 0, .02), lobes = [35, 145, 215, 325].map((a) => mesh(annulus(6, 15, .06), clear, under, ...pol(.99, a * D), .1)); lobes.forEach((m) => { m.renderOrder = 23; });
   mesh(annulus(86, 103, .07), clear, under, 0, 0, .08).renderOrder = 23; for (const a of [18, 72, 108, 162, 200, 252, 288, 342]) mesh(cut(P([[668, 480 - 134], [676, 480 - 134], [675, 480 - 84], [669, 480 - 84]]), [], .05, .008), clear, under, 0, 0, .05, a * D).renderOrder = 23;
@@ -129,7 +119,7 @@ function core(root, maps) {
   // 5 the ball of frosted glass in its seat. It can be turned by hand
   mesh(annulus(30, 53, .1, .02), black, lamp, 0, 0, .3); mesh(bead(.515, .013), steel, lamp, 0, 0, .41); mesh(bead(.535, .006), slate, lamp, 0, 0, .4);
   const orb = mesh(new THREE.SphereGeometry(1, 96, 64), orbMaterial(ETCH), lamp, 0, 0, .4); orb.scale.setScalar(BALL); orb.castShadow = orb.receiveShadow = false;
-  return { root, L, pods, facePlate, faceMat, rotor, spokes, turn, wind, orb };
+  return { root, L, pods, rotor, spokes, turn, wind, orb };
 }
 const SOFT = canvas(128, 128, (x) => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, '#fff'); g.addColorStop(.25, 'rgba(255,255,255,.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
 const glow = (color, size, opacity) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: SOFT, color, opacity, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); s.scale.setScalar(size); s.renderOrder = 30; return s; };
@@ -193,26 +183,10 @@ export function build(maps) {
   const body = group(null); body.add(...root.children); root.add(body); const c = core(group(root), maps);
   coils.forEach((g) => c.L[0].add(g));
   // numbered for the change into the other device, before anything is joined
-  const flying = pieces(root, { whole: [index, plunger, pin, stem, home, sm, la, ...knobs, ...c.pods], skip: c.pods.slice(6), rings: [c.root], xs: [-2.2, -.6, 1.3, 2.7], ys: [-1.4, .5] });
-  // everything that never moves by itself is joined, so that a frame is a few dozen drawings and not five hundred
-  body.traverse((o) => o.isGroup && join(o)); index.traverse((o) => o.isGroup && join(o)); c.root.traverse((o) => o.isGroup && !o.userData.face && join(o));
+  const flying = pieces(root, { whole: [index, plunger, pin, stem, home, sm, la, ...knobs, ...c.pods], rings: [c.root], xs: [-2.2, -.6, 1.3, 2.7], ys: [-1.4, .5] });
+  // everything that never moves by itself is joined, so that a frame is a few dozen drawings and not three hundred
+  join(root, [body, index, ...knobs, c.root, ...c.L, c.rotor, c.spokes, c.turn, c.wind, ...c.pods]);
   return { root, flying, body, core: c, index, home, knobs, plunger, lever, ember, amber, F, glass: seat };
 }
 function turnedY(p) { return turned([...p.map(([r, y]) => [r, y]), [0, p[p.length - 1][1]], [0, p[0][1]]], 40).rotateX(-Math.PI / 2); }
 
-function join(g) {
-  const sets = new Map();
-  for (const m of [...g.children]) {
-    if (!m.isMesh || m.isInstancedMesh || Array.isArray(m.material) || m.children.length || m.userData.keep || m.material.isShaderMaterial || m.material === gun) continue; // the sunray metal is drawn from each part's own middle
-    const k = [m.material.uuid, m.renderOrder, m.castShadow, m.receiveShadow].join();
-    sets.set(k, [...(sets.get(k) || []), m]);
-  }
-  for (const l of sets.values()) {
-    if (l.length < 2) continue;
-    const geo = mergeGeometries(l.map((m) => { m.updateMatrix(); let q = m.geometry.clone().applyMatrix4(m.matrix); if (q.index) q = q.toNonIndexed(); for (const a in q.attributes) if (!/^(position|normal|uv|aI)$/.test(a)) q.deleteAttribute(a); return q; }));
-    if (!geo) continue;
-    const one = new THREE.Mesh(geo, l[0].material);
-    one.renderOrder = l[0].renderOrder; one.castShadow = l[0].castShadow; one.receiveShadow = l[0].receiveShadow;
-    g.remove(...l); g.add(one);
-  }
-}

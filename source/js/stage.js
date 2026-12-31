@@ -66,30 +66,54 @@ export async function start(canvas) {
   R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   R.transmissionResolutionScale = 0.5; // what shows through the acrylic is blurred by it anyway
   R.toneMapping = THREE.NeutralToneMapping;
+  R.debug.checkShaderErrors = new URLSearchParams(location.search).has('hold'); // asking for them holds up the page: only in tests
   R.shadowMap.enabled = true;
   R.shadowMap.type = THREE.PCFSoftShadowMap;
   R.shadowMap.autoUpdate = false;
   scene = new THREE.Scene();
   cam = new THREE.PerspectiveCamera(20, 1, 1, 80);
   studio();
+  await breath();
   dev = build([]);
+  await breath();
   scene.add(dev.root);
   back = backdrop(dev.root, dev.glass, dev.core.orb.material.userData.u);
   R.localClippingEnabled = true;
   targets();
   size();
 }
+/** Compiles what is in `root` beside the page, not in its way: once for the window, and the solid parts once more for what shows through the acrylic. */
+async function compile(root) {
+  const solid = [];
+  root.traverse((o) => o.isMesh && ![o.material].flat().some((m) => m.transparent || m.transmission) && solid.push(o));
+  R.compile(root, cam, scene);
+  const seen = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }),
+    tone = R.toneMapping;
+  R.setRenderTarget(seen);
+  R.toneMapping = THREE.NoToneMapping;
+  R.compile({ traverse: (f) => solid.forEach(f), traverseVisible() {} }, cam, scene);
+  R.toneMapping = tone;
+  R.setRenderTarget(null);
+  seen.dispose();
+  const end = performance.now() + 20000;
+  while (R.info.programs.some((p) => !p.isReady()) && performance.now() < end) await breath(16);
+  // where the browser cannot compile beside the page, the wait comes here: one program at a time, so that the page can answer in between
+  let since = performance.now();
+  for (const p of [...R.info.programs]) {
+    p.getUniforms();
+    if (performance.now() - since > 40) await breath(), (since = performance.now());
+  }
+}
+const breath = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 /** Compiles every material and uploads every picture before they are needed, so that the first move does not stutter. */
 export async function warm(records) {
   fill(records);
   back.set(1, 0, true);
-  dev.core.pods.forEach((p) => (p.visible = true));
-  await R.compileAsync(scene, cam);
+  await compile(scene);
   was = '';
 }
 export const upload = (r) => [false, true].forEach((lens) => R?.initTexture(memory(r, wake, lens)));
-let wake = () => {};
-export const onNeed = (f) => (wake = () => ((was = ''), f()));
+const wake = () => (was = ''); // a picture has arrived
 
 function studio() {
   const s = new THREE.Scene(),
@@ -278,8 +302,6 @@ export function frame(force) {
   // in Works the dial is the one on Home, lifted off the board and a little larger: the same rings, coils and lamp, with a project's icon in each glass orb
   core.root.position.z = dial().z * q;
   core.root.scale.setScalar(mix(1, dial().k, q));
-  core.faceMat.opacity = 0;
-  core.facePlate.visible = false;
   core.L.forEach((l) => l.scale.setScalar(1 + 0.13 * q));
   core.spokes.visible = q < 0.5 || N === 6; // there are six of them
   const lit = mix(0.9, 1, q),
@@ -340,8 +362,12 @@ export async function welcome(other) {
   orb = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), orbMaterial(ETCH));
   orb.material.userData.u.idle.value = 1;
   scene.add(orb);
-  await R.compileAsync(scene, cam);
-  orb.visible = false;
+  await compile(scene);
+  // one picture with everything in it, drawn over at once: the shapes and pictures go to the graphics card now, not in the middle of the switch
+  lab.dev.root.visible = true;
+  R.render(scene, cam);
+  lab.dev.root.visible = orb.visible = false;
+  frame(true);
 }
 let orb, ends; // the ball on its way, and its two places: middle, radius, turn
 const seat = (o, r) => ({ p: o.getWorldPosition(new THREE.Vector3()), r: r * o.getWorldScale(v3).x, q: o.getWorldQuaternion(new THREE.Quaternion()) });

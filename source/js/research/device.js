@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { TAU, D, pol, mix, metal, group, mesh, many, round, turned, poly, circ, arcPts, bead } from '../kit.js';
 import { pieces } from '../burst.js';
+import { join } from '../join.js';
 import { ETCH } from '../dial.js';
 import { orbMaterial } from '../glass.js';
 export const U = (x, y) => [(x - 672) / 100, (440 - y) / 100];
@@ -691,6 +692,7 @@ export function build(words) {
     xs: [-2.4, -0.6, 1.2, 2.8],
     ys: [-1.2, 0.4],
   });
+  join(root, [shell, glass, keys, board, orb, lever, ...gains, ...banks.flatMap(({ set, keys }) => [set, ...keys.map((k) => k.g)])]);
   return { root, flying, shell, glass, keys, board, jog, orb, plate, lever, gains, mics, banks };
 }
 const SOFT = canvas(128, 128, (x) => {

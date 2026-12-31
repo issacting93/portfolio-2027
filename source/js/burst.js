@@ -44,9 +44,6 @@ function patch(m, flight) {
       .replace('void main() {', HEAD + '\nvoid main() {\nburst();')
       .replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\nif (bOn) transformedNormal = mat3(viewMatrix) * (bR * (transpose(mat3(viewMatrix)) * transformedNormal));')
       .replace('#include <project_vertex>', `vec4 mvPosition = vec4(bOn ? transformed + aE : transformed, 1.), flown;
-#ifdef USE_INSTANCING
-mvPosition = instanceMatrix * mvPosition;
-#endif
 if (bOn) { flown = modelMatrix * mvPosition; flown.xyz = fly(flown.xyz); mvPosition = viewMatrix * flown; } else mvPosition = modelViewMatrix * mvPosition;
 gl_Position = projectionMatrix * mvPosition;`)
       .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
@@ -59,104 +56,121 @@ if (bOn) worldPosition = flown;
 }
 
 /**
- * Cuts a large part along straight lines, so that it can come apart too. The panels are closed where
- * they are cut. At rest the cuts do not show. Answers the new shape, the panel each corner belongs to, and how the ends of the cuts unfold. */
+ * Cuts a large part along straight lines, so that it can come apart too. The panels are closed where they are cut. At rest the cuts do not
+ * show. Answers the new shape, the panel each corner belongs to, the box of each panel, and how the ends of the cuts unfold.
+ */
 function shatter(geo, xs, ys) {
   const g = geo.index ? geo.toNonIndexed() : geo,
-    names = Object.keys(g.attributes),
-    size = names.map((n) => g.attributes[n].itemSize),
-    at = names.indexOf('position'),
+    names = ['position', ...Object.keys(g.attributes).filter((n) => n !== 'position')], // x, y and z come first in each corner
+    from = names.map((n) => g.attributes[n]),
+    size = from.map((a) => a.itemSize),
+    S = size.reduce((a, b) => a + b),
     out = names.map(() => []),
     cell = [],
+    boxes = new Map(),
     ends = [],
     marks = [],
     seams = new Map(),
-    N = g.attributes.position.count;
-  let from = 0;
-  for (const n of names.slice(0, at)) from += g.attributes[n].itemSize;
-  const cutBy = (poly, axis, c) => {
+    cuts = [xs, ys];
+  /** The part of a flat shape before the line `c`, and the part behind it. */
+  const cutBy = (shape, axis, c) => {
     const lo = [],
       hi = [];
-    poly.forEach((p, i) => {
-      const q = poly[(i + 1) % poly.length],
-        a = p[from + axis] - c,
-        b = q[from + axis] - c;
+    shape.forEach((p, i) => {
+      const q = shape[(i + 1) % shape.length],
+        a = p[axis] - c,
+        b = q[axis] - c;
       if (a <= 0) lo.push(p);
       if (a >= 0) hi.push(p);
       if (a * b < 0) {
-        const t = a / (a - b),
-          m = p.map((x, j) => x + (q[j] - x) * t);
+        const m = p.map((x, j) => x + (q[j] - x) * (a / (a - b)));
         lo.push(m);
         hi.push(m);
       }
     });
     return [lo, hi];
   };
-  const split = (poly, axis, cuts, c = 0) => {
-    if (!cuts.length) return [[poly, c]];
-    const [lo, hi] = cutBy(poly, axis, cuts[0]);
-    return [...(lo.length > 2 ? [[lo, c]] : []), ...(hi.length > 2 ? split(hi, axis, cuts.slice(1), c + 1) : [])];
+  /** Calls `f` with each piece of the shape and the column or row it lies in. Most triangles are not cut at all. */
+  const split = (shape, axis, f) => {
+    const line = cuts[axis],
+      at = shape.map((p) => p[axis]),
+      low = Math.min(...at),
+      high = Math.max(...at);
+    let n = 0;
+    while (n < line.length && low >= line[n]) n++;
+    for (; n < line.length && high > line[n]; n++) {
+      const [lo, hi] = cutBy(shape, axis, line[n]);
+      if (lo.length > 2) f(lo, n);
+      shape = hi;
+    }
+    if (shape.length > 2) f(shape, n);
+  };
+  const put = (p, id, mat, [x, y, z] = [0, 0, 0]) => {
+    let o = 0;
+    for (let j = 0; j < out.length; j++) for (let s = 0; s < size[j]; s++) out[j].push(p[o++]);
+    cell.push(id);
+    ends.push(x, y, z);
+    marks.push(mat);
+  };
+  const corner = (k) => {
+    const p = [];
+    for (let j = 0; j < from.length; j++) for (let s = 0; s < size[j]; s++) p.push(from[j].array[k * size[j] + s]);
+    return p;
   };
   let group = 0;
-  for (let i = 0; i < N; i += 3) {
+  for (let i = 0; i < from[0].count; i += 3) {
     while (g.groups[group] && i >= g.groups[group].start + g.groups[group].count) group++;
-    const tri = [0, 1, 2].map((k) => names.flatMap((n, j) => Array.from({ length: size[j] }, (_, s) => g.attributes[n].array[(i + k) * size[j] + s])));
-    for (const [a, cx] of split(tri, 0, xs))
-      for (const [b, cy] of split(a, 1, ys))
-        for (let k = 1; k < b.length - 1; k++)
-          for (const p of [b[0], b[k], b[k + 1]]) {
-            let o = 0;
-            names.forEach((n, j) => {
-              for (let s = 0; s < size[j]; s++) out[j].push(p[o++]);
-            });
-            cell.push(cx + cy * 16);
-            ends.push(0, 0, 0);
-            marks.push(g.groups[group]?.materialIndex ?? 0);
-            for (const [axis, cuts, c] of [[0, xs, cx], [1, ys, cy]])
-              for (const n of [c - 1, c]) {
-                if (cuts[n] === undefined || Math.abs(p[from + axis] - cuts[n]) > 1e-5) continue;
-                const id = [cx + cy * 16, axis, n, n === c ? 1 : -1].join(),
-                  [q, z] = [p[from + 1 - axis], p[from + 2]],
-                  e = seams.get(id) ?? { p, mat: marks.at(-1), box: [q, q, z, z] };
-                e.box = [Math.min(e.box[0], q), Math.max(e.box[1], q), Math.min(e.box[2], z), Math.max(e.box[3], z)];
-                seams.set(id, e);
-              }
-          }
+    const mat = g.groups[group]?.materialIndex ?? 0;
+    split([corner(i), corner(i + 1), corner(i + 2)], 0, (a, cx) =>
+      split(a, 1, (b, cy) => {
+        const id = cx + cy * 16,
+          box = boxes.get(id) ?? boxes.set(id, new THREE.Box3()).get(id);
+        for (const p of b) {
+          box.expandByPoint(v.set(p[0], p[1], p[2]));
+          for (let axis = 0; axis < 2; axis++)
+            for (const n of axis ? [cy - 1, cy] : [cx - 1, cx]) {
+              if (cuts[axis][n] === undefined || Math.abs(p[axis] - cuts[axis][n]) > 1e-5) continue;
+              const side = n === (axis ? cy : cx) ? 1 : -1,
+                name = [id, axis, n, side].join(),
+                [q, z] = [p[1 - axis], p[2]],
+                e = seams.get(name) ?? seams.set(name, { p, mat, id, axis, n, side, box: [q, q, z, z] }).get(name);
+              e.box = [Math.min(e.box[0], q), Math.max(e.box[1], q), Math.min(e.box[2], z), Math.max(e.box[3], z)];
+            }
+        }
+        for (let k = 1; k < b.length - 1; k++) for (const p of [b[0], b[k], b[k + 1]]) put(p, id, mat);
+      }),
+    );
   }
-  for (const [id, { p, mat, box }] of seams) {
-    const [c, axis, n, side] = id.split(',').map(Number),
-      [a, b, z0, z1] = box;
+  for (const { p, mat, id, axis, n, side, box } of seams.values()) {
+    const [a, b, z0, z1] = box,
+      c = cuts[axis][n],
+      place = (q, z) => (axis ? [q, c, z] : [c, q, z]),
+      mid = place((a + b) / 2, (z0 + z1) / 2),
+      normal = names.indexOf('normal'),
+      at = size.slice(0, normal).reduce((s, x) => s + x, 0);
     if ((b - a) * (z1 - z0) < 1e-4) continue;
     const corners = [[a, z0], [b, z0], [b, z1], [a, z0], [b, z1], [a, z1]];
-    if ((side > 0) === (axis === 1)) corners.reverse();
-    for (const [q, z] of corners) {
-      const mid = axis ? [(a + b) / 2, ys[n], (z0 + z1) / 2] : [xs[n], (a + b) / 2, (z0 + z1) / 2],
-        at = axis ? [q, ys[n], z] : [xs[n], q, z];
-      let o = 0;
-      names.forEach((name, j) => {
-        for (let s = 0; s < size[j]; s++, o++) out[j].push(name === 'position' ? mid[s] : name === 'normal' ? (s === axis ? side : 0) : p[o]);
-      });
-      cell.push(c);
-      ends.push(...at.map((x, s) => x - mid[s]));
-      marks.push(mat);
-    }
+    if (side > 0 === (axis === 1)) corners.reverse();
+    const flat = p.slice();
+    flat.splice(0, 3, ...mid);
+    flat.splice(at, 3, axis ? 0 : side, axis ? side : 0, 0);
+    for (const [q, z] of corners) put(flat, id, mat, place(q, z).map((x, s) => x - mid[s]));
   }
   const r = new THREE.BufferGeometry();
   names.forEach((n, j) => r.setAttribute(n, new THREE.Float32BufferAttribute(out[j], size[j])));
   if (g.groups.length) marks.forEach((m, i) => (i && m === marks[i - 1] ? r.groups.at(-1).count++ : r.addGroup(i, 1, m)));
-  return [r, cell, ends];
+  return [r, cell, boxes, ends];
 }
 
 /**
- * Numbers the pieces of a device. Call it before still parts are joined. The groups in `whole` stay in one piece; parts wider than `wide` are
+ * Numbers the pieces of a device. Call it before the parts are joined (join.js). The groups in `whole` stay in one piece; parts wider than `wide` are
  * cut at the lines `xs` and `ys`, those in `rings` into quarters. The answer goes to `ready()`.
  */
-export function pieces(root, { whole = [], skip = [], rings = [], wide = 4.6, xs = [], ys = [] } = {}) {
+export function pieces(root, { whole = [], rings = [], wide = 4.6, xs = [], ys = [] } = {}) {
   const flight = { uT: { value: 0 }, uP: { value: null } },
     list = [], // the box of each piece, in the space of the group that carries it
     glow = [],
-    kept = new Set(whole),
-    out = new Set(skip); // not on show
+    kept = new Set(whole);
   root.updateMatrixWorld(true);
   const put = (home, box) => list.push({ home, box }) - 1,
     boxOf = (m, home) => {
@@ -166,8 +180,7 @@ export function pieces(root, { whole = [], skip = [], rings = [], wide = 4.6, xs
     fill = (g, name, x, size = 1) => g.setAttribute(name, new THREE.BufferAttribute(Array.isArray(x) ? new Float32Array(x) : new Float32Array(g.attributes.position.count * size).fill(x), size));
   const walk = (o, one, ring) => {
     ring ||= rings.includes(o);
-    if (out.has(o)) one = -1;
-    else if (kept.has(o)) {
+    if (kept.has(o)) {
       const b = new THREE.Box3();
       o.traverse((m) => m.isMesh && !m.isInstancedMesh && !m.material.isShaderMaterial && m.material.visible !== false && b.union(boxOf(m, o)));
       one = put(o, b);
@@ -189,26 +202,19 @@ export function pieces(root, { whole = [], skip = [], rings = [], wide = 4.6, xs
           ids[i] = one ?? put(home, b0.clone().applyMatrix4(M).applyMatrix4(o.matrix));
         }
         o.geometry.setAttribute('aI', new THREE.InstancedBufferAttribute(ids, 1));
-        fill(o.geometry, 'aE', 0, 3);
       } else {
         const s = boxOf(o, home).getSize(v),
           straight = !o.position.x && !o.position.y && !o.rotation.x && !o.rotation.y && !o.rotation.z;
         if (one == null && straight && Math.max(s.x, s.y) > (ring ? 0.9 : wide)) {
-          const [q, cell, ends] = shatter(g, ring ? [0] : xs, ring ? [0] : ys),
-            ids = new Map(),
-            p = q.attributes.position;
-          for (const c of new Set(cell)) {
-            const bb = new THREE.Box3();
-            cell.forEach((d, i) => d === c && bb.expandByPoint(v.fromBufferAttribute(p, i)));
-            ids.set(c, put(home, bb.applyMatrix4(o.matrix)));
-          }
+          const [q, cell, boxes, ends] = shatter(g, ring ? [0] : xs, ring ? [0] : ys),
+            ids = new Map();
+          for (const [c, b] of boxes) ids.set(c, put(home, b.applyMatrix4(o.matrix)));
           fill(q, 'aI', cell.map((c) => ids.get(c)));
           fill(q, 'aE', ends, 3);
           o.geometry = q;
         } else {
           o.geometry = g.clone();
           fill(o.geometry, 'aI', one ?? put(home, boxOf(o, home)));
-          fill(o.geometry, 'aE', 0, 3);
         }
       }
     }

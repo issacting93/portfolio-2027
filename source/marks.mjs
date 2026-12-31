@@ -19,12 +19,12 @@ const pair = (n) => `['${paths('svg', n)}', '${paths('svg-small', n)}']`;
 writeFileSync(
   new URL('./js/marks.js', import.meta.url),
   `// Zac's Halo icons (24 by 24 grid), one colour: that of the text around them. Written by marks.mjs: change it there.
-// Each has two drawings: the full one, and the set's simpler one for small sizes.
+// Each has two drawings: the full one, and the set's simpler one for small sizes. The keys of the page are always small.
 const PROJECT = {
 ${table(PROJECT, pair)}
 };
 const KEY = {
-${table(KEY, pair)}
+${table(KEY, (n) => `'${paths('svg-small', n)}'`)}
 };
 /** The project icons without their ring, for the round lenses of the dial and the ball (faces.mjs). */
 const BARE = {
@@ -35,6 +35,6 @@ export const glyph = (code) => BARE[code];
 /** The icon of a project, or nothing for a project without one. \`small\`: under 30 px. */
 export const mark = (code, small) => (PROJECT[code] ? draw('mark', PROJECT[code][+!!small]) : '');
 /** A key of the page itself: close, previous, next, or out (a link that leaves the site). */
-export const key = (name) => draw('key', KEY[name][1]);
+export const key = (name) => draw('key', KEY[name]);
 `,
 );
