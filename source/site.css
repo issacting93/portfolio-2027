@@ -1,7 +1,22 @@
 @font-face {
-  font-family: 'Space Grotesk';
-  src: url('fonts/space-grotesk.woff2') format('woff2');
-  font-weight: 300 700;
+  font-family: 'Chakra Petch';
+  src: url('fonts/chakra-petch-300-normal.woff2') format('woff2');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Chakra Petch';
+  src: url('fonts/chakra-petch-300-italic.woff2') format('woff2');
+  font-weight: 300;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Chakra Petch';
+  src: url('fonts/chakra-petch-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
   font-display: swap;
 }
 @font-face {
@@ -24,8 +39,9 @@
   --pale: #eceef1;
   --haze: #a3a8b0;
   --rule: rgba(236, 238, 241, 0.16);
-  --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  --sans: 'Space Grotesk', 'Helvetica Neue', Arial, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace; /* the case studies */
+  --head: 'Chakra Petch', 'Helvetica Neue', Arial, sans-serif; /* names, labels and keys */
+  --sans: 'Inter', 'Helvetica Neue', Arial, sans-serif; /* what is read */
   --foot: max(18px, env(safe-area-inset-bottom));
   color-scheme: light;
 }
@@ -80,7 +96,7 @@ a {
   border-radius: 9px;
   background: var(--pale);
   color: #17191d;
-  font: 500 17px/1 var(--sans);
+  font: 400 17px/1 var(--head);
   text-decoration: none;
 }
 .btn:hover {
@@ -187,7 +203,7 @@ body:not(.ready) :is(#index, #dial, #about, #calls) {
     font-size: calc(56 * var(--u));
   }
   body:not(.ready) #title p {
-    font-size: calc(28 * var(--u));
+    font-size: calc(25 * var(--u));
     margin-top: calc(14 * var(--u));
   }
 }
@@ -200,12 +216,19 @@ body:not(.ready) :is(#index, #dial, #about, #calls) {
   pointer-events: none;
 }
 h1 {
-  font: 600 calc(56px * var(--s, 1)) / 1 var(--sans);
-  letter-spacing: -0.012em;
+  font: 300 calc(56px * var(--s, 1)) / 1 var(--head);
+  letter-spacing: 0.035em;
   text-transform: uppercase;
 }
+/* once the device is there the name is a thing in its light (js/sign.js), and the heading only keeps its place */
+.lit h1 {
+  color: transparent;
+  transition: color 0.4s;
+}
 #title p {
-  font: 400 calc(28px * var(--s, 1)) / 1 var(--mono);
+  font: 300 calc(25px * var(--s, 1)) / 1.12 var(--head);
+  letter-spacing: 0.09em;
+  color: #34373d;
   margin-top: calc(14px * var(--s, 1));
   text-transform: uppercase;
 }
@@ -228,7 +251,7 @@ h1 {
   height: 40px;
   padding: 0 22px;
   border-radius: 20px;
-  font: 500 18px/1 var(--sans);
+  font: 400 18px/1 var(--head);
 }
 #sides button:hover {
   color: #b04f06;
@@ -267,7 +290,7 @@ h1 {
   transform-origin: 0 0;
   pointer-events: none;
   overflow: visible;
-  font: 500 15px var(--mono);
+  font: 400 15px var(--head);
 }
 #notes path {
   fill: none;
@@ -351,15 +374,14 @@ h1 {
   scrollbar-width: thin;
 }
 #about h2 {
-  font: 600 34px/1.05 var(--sans);
-  letter-spacing: -0.015em;
+  font: 300 40px/1.05 var(--head);
 }
 #about p {
   margin-top: 10px;
   color: #43464b;
 }
 #about .lead {
-  font: 500 19px/1.3 var(--sans);
+  font: 400 19px/1.35 var(--sans);
   color: var(--ink);
 }
 #about .links {
@@ -384,11 +406,11 @@ h1 {
   border-top: 1px solid rgba(20, 21, 23, 0.13);
 }
 #about i {
-  font: 400 15px/1.35 var(--mono);
+  font: 400 15px/1.35 var(--head);
   color: var(--soft);
 }
 #about b {
-  font: 500 19px/1.35 var(--sans);
+  font: 400 19px/1.35 var(--head);
 }
 #about span {
   grid-column: 2;
@@ -437,7 +459,6 @@ h1 {
 #dial {
   inset: 0;
   pointer-events: none;
-  color: var(--pale);
 }
 #now {
   position: absolute;
@@ -451,16 +472,18 @@ h1 {
   color: var(--amber);
 }
 #now h2 {
-  font: 500 clamp(28px, 2.7vw, 42px) / 1.06 var(--sans);
-  letter-spacing: -0.02em;
+  font: 300 clamp(28px, 2.7vw, 42px) / 1.08 var(--head);
   margin: 6px 0 10px;
   text-wrap: balance;
 }
 #now .by {
-  color: var(--haze);
+  color: var(--lit-2);
 }
 #now .btn {
   margin-top: 24px;
+}
+#now .btn:hover {
+  background: #ffcf90;
 }
 #orbs button {
   position: absolute;
@@ -489,9 +512,8 @@ h1 {
 #dial > p {
   position: absolute;
   top: 20px;
-  font: 400 15px/1.5 var(--mono);
+  font: 400 15px/1.5 var(--head);
   text-transform: uppercase;
-  color: #d5d8de;
 }
 #dial .tl {
   left: 24px;
@@ -524,8 +546,7 @@ body:not([data-full]) #now .btn {
 
 /* ---------- the archives, in the glass of the device ---------- */
 #index {
-  background: rgba(15, 16, 19, 0.94);
-  color: var(--pale);
+  background: rgba(9, 8, 7, 0.96);
   border-radius: 9px;
   display: grid;
   grid-template: auto minmax(0, 1fr) / minmax(0, 1.65fr) minmax(0, 1fr);
@@ -535,40 +556,29 @@ body:not([data-full]) #now .btn {
 #index .tabs {
   grid-column: 1/-1;
   display: flex;
-  gap: 26px;
-  border-bottom: 1px solid var(--rule);
+  gap: 6px;
+  border-bottom: 1px solid var(--line);
 }
 #index .tabs button {
   position: relative;
-  min-height: 50px;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 0 14px;
+  border-radius: 5px 5px 0 0;
   white-space: nowrap;
-  color: var(--haze);
-  font: 500 19px/1 var(--sans);
+  font: 400 19px/1 var(--head);
 }
 #index .tabs i {
-  font: 400 15px/1 var(--mono);
+  font: 400 15px/1 var(--head);
   margin-left: 7px;
 }
-#index .tabs button:hover {
-  color: #fff;
-}
-#index .tabs [aria-selected='true'] {
-  color: #fff;
-}
-#index .tabs [aria-selected='true'] i {
-  color: var(--amber);
-}
-#index .tabs [aria-selected='true']::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 -1px;
-  height: 2px;
-  background: var(--amber);
+#index .tabs button:hover:not(.on) {
+  color: #fff1dc;
 }
 #ix-main {
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: #5a5e66 transparent;
+  scrollbar-color: var(--lit-2) transparent;
   padding: 16px 0 22px;
   mask: linear-gradient(#000 calc(100% - 26px), transparent);
 }
@@ -588,29 +598,33 @@ body:not([data-full]) #now .btn {
   border-radius: 7px;
 }
 #ix-main li + li {
-  border-top: 1px solid rgba(236, 238, 241, 0.09);
+  border-top: 1px solid var(--line);
 }
 #ix-main b {
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr);
   gap: 14px;
   align-items: center;
-  font: 500 19px/1.2 var(--sans);
+  font: 400 19px/1.2 var(--head);
 }
 #ix-main li span {
-  color: var(--haze);
+  color: var(--lit-2);
   line-height: 1.3;
 }
 #ix-main li i {
-  font: 400 16px/1 var(--mono);
-  color: var(--haze);
+  font: 400 16px/1 var(--head);
+  color: var(--lit-2);
   text-align: right;
 }
-#ix-main [data-on] {
-  background: rgba(236, 238, 241, 0.09);
+/* the chosen project: a lit bar with its words cut out */
+#ix-main [data-on],
+#ix-main [data-on] :is(span, i) {
+  color: var(--off);
+  text-shadow: none;
 }
-#ix-main [data-on] b {
-  color: var(--amber);
+#ix-main [data-on] {
+  background: var(--lit);
+  box-shadow: 0 0 14px rgba(255, 126, 26, 0.3);
 }
 #ix-main li :focus-visible {
   outline-offset: -2px;
@@ -636,20 +650,15 @@ body:not([data-full]) #now .btn {
 }
 #peek p {
   margin-top: 8px;
-  color: #c6cad1;
-}
-.fig {
-  color: var(--pale);
+  color: var(--lit-2);
 }
 .fig b {
-  font: 500 34px/1 var(--sans);
-  letter-spacing: -0.02em;
-  color: var(--amber);
+  font: 300 38px/1 var(--head);
   margin-right: 4px;
 }
 #peek .fig {
   margin-top: 16px;
-  color: var(--pale);
+  color: var(--lit);
 }
 .bio {
   max-width: 62ch;
@@ -662,7 +671,7 @@ dt {
 }
 dd {
   margin: 2px 0 0;
-  font: 500 19px/1.3 var(--sans);
+  font: 400 19px/1.3 var(--head);
 }
 dd span {
   display: block;
@@ -702,7 +711,7 @@ dd span {
   height: 44px;
   padding: 0 19px;
   white-space: nowrap;
-  font: 500 17px/1 var(--sans);
+  font: 400 17px/1 var(--head);
   border-radius: 9px;
   transition: color 0.3s;
 }
@@ -790,6 +799,7 @@ dd span {
 /* ---------- a case study: one ruled sheet, a side column and cells with hairlines between them ---------- */
 #page {
   --sans: var(--mono); /* one typeface on these pages, monospaced */
+  --head: var(--mono);
   font-family: var(--mono);
   --rule: #d6d6d2;
   --accent: var(--ink);
@@ -1402,10 +1412,10 @@ dd span {
   width: 100%;
   height: 100%;
   background: linear-gradient(#ebecec, #f0f0f0 60%, #e9e9ea 80%, #f1f1f1);
-  font-family: var(--mono);
+  font-family: var(--head);
 }
 #flat .name {
-  font-family: var(--sans);
+  font-family: var(--head);
   font-weight: 500;
 }
 .flat #flat {
@@ -1486,15 +1496,12 @@ dd span {
   #index .tabs {
     overflow-x: auto;
     scrollbar-width: none;
-    gap: 20px;
-    padding: 0 10px;
+    gap: 2px;
+    padding: 0 4px;
   }
   #index .tabs button {
     flex: none;
     font-size: 18px;
-  }
-  #index .tabs [aria-selected='true']::after {
-    bottom: 0;
   }
   #ix-main {
     padding-inline: 2px;
@@ -1513,9 +1520,13 @@ dd span {
   }
   #ix-main [data-on] {
     background: none;
-  }
-  #ix-main [data-on] b {
+    box-shadow: none;
     color: inherit;
+    text-shadow: inherit;
+  }
+  #ix-main [data-on] :is(span, i) {
+    color: var(--lit-2);
+    text-shadow: inherit;
   }
   #peek {
     display: none;

@@ -54,7 +54,7 @@ export function memory(r, ready, lens) {
       x.fillRect(0, 0, S, S);
       if (img) return;
       contours(x, S / 2, S / 2, S * 0.46, r.code, 0, { fg: 'rgba(255,205,140,.95)', dim: 'rgba(226,230,238,.4)' });
-      x.font = `600 ${r.code.length > 3 ? 104 : 138}px "Space Grotesk", sans-serif`;
+      x.font = `400 ${r.code.length > 3 ? 104 : 138}px "Chakra Petch", sans-serif`;
       x.textAlign = 'center';
       x.textBaseline = 'middle';
       x.lineWidth = 22;
@@ -130,14 +130,14 @@ export function backdrop(parent, glass, picture) {
       uniforms: { o: { value: 0 } },
       vertexShader: 'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader:
-        'varying vec2 p;uniform float o;float h(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5);}void main(){float r=length(p*vec2(.8,1.));vec3 c=mix(vec3(.225,.238,.268),vec3(.066,.070,.082),smoothstep(.6,5.2,r));c+=(h(gl_FragCoord.xy)-.5)*.012;gl_FragColor=vec4(c,o);}',
+        'varying vec2 p;uniform float o;float h(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5);}void main(){float r=length(p*vec2(.8,1.));vec3 c=mix(vec3(.120,.111,.107),vec3(.040,.038,.040),smoothstep(.6,5.2,r));c+=(h(gl_FragCoord.xy)-.5)*.012;gl_FragColor=vec4(c,o);}',
     }),
   );
   veil.renderOrder = 14;
   const pane = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(glass.map(([x, y]) => new THREE.Vector2(x, y)))), veil.material.clone());
   pane.material.fragmentShader = pane.material.fragmentShader
-    .replace('vec3(.225,.238,.268)', 'vec3(.150,.163,.205)')
-    .replace('vec3(.066,.070,.082)', 'vec3(.070,.077,.100)')
+    .replace('vec3(.225,.238,.268)', 'vec3(.098,.090,.086)')
+    .replace('vec3(.066,.070,.082)', 'vec3(.036,.034,.036)')
     .replace('.6,5.2', '.4,3.6');
   pane.renderOrder = 14;
   const xs = glass.map((p) => p[0]),
@@ -151,7 +151,7 @@ export function backdrop(parent, glass, picture) {
   map.colorSpace = THREE.SRGBColorSpace;
   const halo = plane(7.6, map);
   halo.renderOrder = 16;
-  // the selected project's picture, large and faint, behind the halo and the dial. It shares the orb's textures, so it cross-fades with each turn
+  // the selected project's picture, large, faint and amber, behind the halo and the dial. It shares the orb's textures, so it cross-fades with each turn
   const mid = new THREE.Vector2((Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2),
     wide = Math.max(...xs) - Math.min(...xs);
   const show = (geometry, centre, size) => {
@@ -163,7 +163,7 @@ export function backdrop(parent, glass, picture) {
         uniforms: { a: picture.a, b: picture.b, m: picture.m, o: { value: 0 }, c: { value: centre }, s: { value: size } },
         vertexShader: 'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
         fragmentShader:
-          'varying vec2 p;uniform sampler2D a,b;uniform float m,o,s;uniform vec2 c;void main(){vec2 q=(p-c)/s,u=clamp(q+.5,0.,1.);vec3 k=mix(texture2D(a,u).rgb,texture2D(b,u).rgb,m);k=pow(k,vec3(.4545));k=mix(vec3(dot(k,vec3(.3,.59,.11))),k,.75);gl_FragColor=vec4(k,o*smoothstep(.52,.24,length(q*vec2(1.,1.25))));}',
+          'varying vec2 p;uniform sampler2D a,b;uniform float m,o,s;uniform vec2 c;void main(){vec2 q=(p-c)/s,u=clamp(q+.5,0.,1.);vec3 k=mix(texture2D(a,u).rgb,texture2D(b,u).rgb,m);k=pow(k,vec3(.4545));k=vec3(1.,.60,.24)*dot(k,vec3(.3,.59,.11));gl_FragColor=vec4(k,o*smoothstep(.52,.24,length(q*vec2(1.,1.25))));}',
       }),
     );
     m.renderOrder = 15;
@@ -185,7 +185,7 @@ export function backdrop(parent, glass, picture) {
       pane.position.z = 0.56;
       halo.position.z = veil.position.z + 0.02;
       inGlass.position.z = overPage.position.z = veil.position.z + 0.01;
-      inGlass.material.uniforms.o.value = overPage.material.uniforms.o.value = e * 0.3;
+      inGlass.material.uniforms.o.value = overPage.material.uniforms.o.value = e * 0.24;
       inGlass.visible = h > 0 && !full;
       overPage.visible = h > 0 && full;
       halo.material.clippingPlanes = full ? null : inside;

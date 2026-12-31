@@ -1,13 +1,8 @@
 :host {
   --ink: #17181b;
   --soft: #55585e;
-  --amber: #ffab4a;
-  --w: #f2f3f4;
-  --g: #a6a9b0;
-  --l: #3b3e44;
   --sans: 'Inter', 'Helvetica Neue', Arial, sans-serif;
-  --head: 'Space Grotesk', 'Helvetica Neue', Arial, sans-serif;
-  --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --head: 'Chakra Petch', 'Helvetica Neue', Arial, sans-serif;
   color-scheme: light;
 }
 * {
@@ -66,7 +61,6 @@ button {
   width: 271px;
   height: 155px;
   pointer-events: none;
-  color: #e8e9ec;
   font-size: 9.4px;
   line-height: 1;
 }
@@ -81,20 +75,19 @@ button {
 }
 #num {
   top: 38px;
-  font: 500 34px/1 var(--head);
+  font: italic 300 42px/1 var(--head);
 }
 #what {
   top: 80px;
   padding: 0 10px;
   font: 500 14px/1.3 var(--sans);
-  color: #b4b7bd;
+  color: var(--lit-2);
 }
 /* ---------- the display ---------- */
 #main {
   width: 553px;
   height: 291px;
   padding: 22px 20px 14px 22px;
-  color: var(--w);
   font-size: 12.5px;
   line-height: 1.45;
   pointer-events: none;
@@ -110,22 +103,22 @@ button {
   display: flex;
   align-items: center;
   gap: 10px;
-  font: 500 19px/28px var(--head);
+  font: 400 19px/28px var(--head);
   text-transform: uppercase;
-  letter-spacing: 0.002em;
+  letter-spacing: 0.03em;
   white-space: nowrap;
 }
 .dot {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--amber);
+  background: var(--lit);
   box-shadow: 0 0 7px #ff8a1f;
   flex: none;
 }
 .rule {
   height: 1px;
-  background: var(--l);
+  background: var(--line);
   margin: 9px 0 0;
   position: relative;
   flex: none;
@@ -137,7 +130,7 @@ button {
   top: 0;
   width: 32px;
   height: 5px;
-  background: repeating-linear-gradient(115deg, #6d7077 0 1px, transparent 1px 3.2px);
+  background: repeating-linear-gradient(115deg, var(--lit-2) 0 1px, transparent 1px 3.2px);
 }
 .rule::after {
   content: '';
@@ -146,7 +139,7 @@ button {
   top: 0;
   height: 1px;
   width: calc(var(--p, 0) * 100%);
-  background: var(--amber);
+  background: var(--lit);
 }
 .body {
   flex: 1;
@@ -154,8 +147,8 @@ button {
   padding-top: 15px;
 }
 #main h2 {
-  font: 500 19px/1.18 var(--head);
-  letter-spacing: -0.005em;
+  font: 400 19px/1.18 var(--head);
+  
   margin-bottom: 8px;
   text-wrap: balance;
 }
@@ -170,7 +163,8 @@ button {
 }
 #main .cover h2 {
   grid-column: 1 / -1;
-  font-size: 24px;
+  font-size: 25px;
+  font-weight: 300;
   margin-bottom: 12px;
 }
 .cover p {
@@ -181,16 +175,21 @@ button {
   display: block;
   width: 100%;
   border-radius: 5px;
+  overflow: hidden;
+}
+.shot img {
+  display: block;
+  width: 100%;
 }
 .about dl div {
   display: grid;
   grid-template-columns: 122px 1fr;
   gap: 12px;
   padding: 6px 0;
-  border-top: 1px solid #2b2d32;
+  border-top: 1px solid var(--line);
 }
 .about dt {
-  color: #c3c6cb;
+  color: var(--lit-2);
 }
 .about dl {
   margin-top: 12px;
@@ -214,23 +213,23 @@ button {
   text-align: left;
   height: 29px;
   align-items: center;
-  border-bottom: 1px solid #2b2d32;
+  border-bottom: 1px solid var(--line);
 }
 .list b {
-  font: 500 14.5px var(--head);
+  font: 400 14.5px var(--head);
 }
 .list span,
 .list em {
   font-style: normal;
   font-size: 11px;
-  color: var(--g);
+  color: var(--lit-2);
 }
 .list em {
   text-align: right;
 }
 .list button:hover b,
 .list [aria-current] b {
-  color: #ffc583;
+  color: #fff1dc;
 }
 /* ---------- keys, laid over the 3D ones ---------- */
 #keys {
@@ -263,7 +262,7 @@ button {
   height: 40px;
   padding: 0 16px;
   border-radius: 10px;
-  font: 500 14px/1 var(--head);
+  font: 400 14px/1 var(--head);
   background: rgba(250, 251, 251, 0.8);
   box-shadow: 0 0 0 1px rgba(20, 21, 23, 0.12);
   color: #2a2c30;
@@ -308,8 +307,7 @@ button {
   text-align: center;
   width: 553px;
   height: 291px;
-  color: var(--w);
-  font: 500 62px/1.05 var(--head);
+  font: 300 62px/1.05 var(--head);
   padding: 20px;
   pointer-events: none;
 }
@@ -320,7 +318,7 @@ button {
   height: auto;
   top: var(--top);
   bottom: calc(66px + env(safe-area-inset-bottom));
-  background: #0a0b0d;
+  background: linear-gradient(118deg, transparent 45%, rgba(226, 236, 255, 0.07) 45.3%, rgba(226, 236, 255, 0.02) 73%, transparent 73.3%), #0a0806;
   border-radius: 14px;
   padding: 14px 16px;
   font-size: 15px;
@@ -402,7 +400,8 @@ button {
   text-decoration: none;
   width: auto !important;
   height: 50px;
-  font: 500 12px var(--sans);
+  font: 400 15px var(--head);
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   background: #f8f8f9;
   box-shadow:
@@ -528,4 +527,12 @@ button {
 .dock #keys button,
 .dock #keys a {
   font-size: 13px;
+}
+
+/* the display scrolls on a phone, so its glass is part of the ground there */
+.dock .glass::before,
+.dock .glass::after,
+.bare .glass::before,
+.bare .glass::after {
+  display: none;
 }

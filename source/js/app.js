@@ -3,6 +3,7 @@
 import { animate, createTimeline, engine, spring, stagger } from 'animejs';
 import { KINDS, PERSON } from './data.js';
 import { mark, key as cap } from './marks.js';
+import SCREEN from './screen.css';
 import { screen, screenCss, SCREENS } from './screens/index.js';
 import { aroma, aromaCss } from './screens/aro.js';
 import { SIZE } from './sizes.js';
@@ -245,7 +246,7 @@ sides.addEventListener('keydown', (e) => {
 // ---------- the memory dial ----------
 function face() {
   const r = list()[A.sel];
-  $('#now').innerHTML = `<p class="n">${A.sel + 1} of ${list().length}</p><h2>${mark(r.code)}${esc(r.title)}</h2><p class="by">${esc(r.org)}, ${esc(r.year)}</p><button type="button" class="btn" data-open>Open project</button>`;
+  $('#now').innerHTML = `<p class="n">${A.sel + 1} of ${list().length}</p><h2>${mark(r.code)}${esc(r.title)}</h2><p class="by">${esc(r.org)}, ${esc(r.year)}</p><button type="button" class="btn on" data-open>Open project</button>`;
   const two = (n) => String(n).padStart(2, '0');
   $('#dial .tl').textContent = 'Selected works';
   $('#dial .tr').innerHTML = `Rec ${two(A.sel + 1)} / ${two(list().length)}<br>${esc(KINDS.find((k) => k.records.includes(r)).name)}, ${esc(r.year)}`;
@@ -306,6 +307,7 @@ function tab(n) {
   $$('#index [data-tab]').forEach((b) => {
     const on = +b.dataset.tab === n;
     b.setAttribute('aria-selected', on);
+    b.classList.toggle('on', on);
     b.tabIndex = on ? 0 : -1;
   });
   const main = $('#ix-main');
@@ -328,7 +330,7 @@ function peek(i) {
   const r = SETS[A.tab].records[i];
   A.row = i;
   $$('#ix-main [data-row]').forEach((b, j) => b.toggleAttribute('data-on', j === i));
-  $('#peek').innerHTML = `<div class="art"></div>${r.big ? `<p class="fig"><b>${esc(r.big)}</b> ${esc(r.bigL)}</p>` : ''}<p>${esc(r.big ? r.role || '' : r.line || r.role || r.org)}</p>`;
+  $('#peek').innerHTML = `<div class="art tint"></div>${r.big ? `<p class="fig"><b>${esc(r.big)}</b> ${esc(r.bigL)}</p>` : ''}<p>${esc(r.big ? r.role || '' : r.line || r.role || r.org)}</p>`;
   $('#peek .art').append(art(r));
   if (A.view === 'index') soon(r);
 }
@@ -346,7 +348,7 @@ const page = $('#page');
 let turn = null,
   opener = null;
 const say = (s) => esc(s).replace(/\[\[(\w+)\|(.+?)\]\]/g, '<button type="button" class="to" data-to="$1">$2</button>'); // [[CC4|text]] leads to another project
-document.head.append(Object.assign(document.createElement('style'), { textContent: screenCss + aromaCss }));
+document.head.append(Object.assign(document.createElement('style'), { textContent: SCREEN + screenCss + aromaCss }));
 const shot = ([f, cap, alt]) => {
   if (SCREENS[f]) return `<figure class="${SCREENS[f].w / SCREENS[f].h < 1.05 ? 'tall' : ''}">${screen(f, esc(alt))}<figcaption>${esc(cap)}</figcaption></figure>`;
   const film = VIDEO[f],
@@ -808,6 +810,18 @@ cv.addEventListener('wheel', (e) => {
 const lines = $$('#calls path'),
   dots = $$('#calls circle'),
   names = $$('#about li');
+/** Where the name stands on the page, for the metal one in the 3D. */
+const heading = $('#title h1');
+function caption() {
+  const t = $('#title').style;
+  if (t.display === 'none' || body.classList.contains('lab-in')) return null;
+  const b = heading.getBoundingClientRect();
+  return { x: b.left + b.width / 2, y: b.top + b.height * 0.492, size: b.height, o: +(heading.style.opacity || 1) }; // .492: the middle of the capitals
+}
+stage.onPose(
+  () => (lab?.on || overlay(), caption()),
+  () => $('#title').style.cssText + heading.style.opacity + body.classList.contains('lab-in'),
+);
 function overlay() {
   if (P.swap) return between();
   if (A.view === 'home') {
@@ -876,7 +890,6 @@ function loop(t) {
   // a new sharpness clears the canvas, so it is set before the drawing, never after it, and only once something is moving
   if (moves > 1 && stage.quality() !== best) stage.size(best);
   if (lab?.on ? lab.frame(Math.min(0.05, took / 1000)) : stage.frame()) {
-    if (!lab?.on) overlay();
     rest = 0;
     moves++;
     // drop some sharpness while moving if the machine can't keep up; at rest the picture is drawn once more in full
@@ -903,6 +916,7 @@ face();
 /** The device in SVG, where the 3D does not start or stops on the way. */
 function sketch() {
   body.classList.add('flat');
+  body.classList.remove('lit');
   stage.sketch($('#flat'), list());
 }
 cv.addEventListener('webglcontextlost', () => {
@@ -911,13 +925,13 @@ cv.addEventListener('webglcontextlost', () => {
   if (busy) P.swap = +(document.body.dataset.device === 'research');
   ends = null;
   lab?.plain();
-  if (solid) stage.frame(true), overlay();
+  if (solid) stage.frame(true);
 });
 /** Waits for the line drawing of the loading page: building the 3D holds up the page, and would stop the pen half way. */
 const traced = () => (calm || held || here() ? null : Promise.race([Promise.all($('#trace').getAnimations({ subtree: true }).filter((a) => a.effect.getTiming().iterations === 1).map((a) => a.finished)), new Promise((r) => setTimeout(r, 2000))]).catch(() => {}));
 const ready = (async () => {
   try {
-    await Promise.race([Promise.all(['500 88px "Space Grotesk"', '500 12px "JetBrains Mono"'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
+    await Promise.race([Promise.all(['300 88px "Chakra Petch"', '400 88px "Chakra Petch"', '500 12px "JetBrains Mono"'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
     await traced();
     if (query.has('flat')) throw 'drawn in SVG, as asked';
     await stage.start(cv);
@@ -930,8 +944,9 @@ const ready = (async () => {
   hold(0);
   P.grow = 1;
   route(true);
-  if (solid) stage.frame(true), overlay(); // the first picture is slow (shaders): make it before anything is seen
+  if (solid) stage.frame(true); // the first picture is slow (shaders): make it before anything is seen
   body.classList.add('ready');
+  body.classList.toggle('lit', solid && !stage.isFlat());
   setTimeout(() => $('#trace').remove(), 1500); // the lines have turned into the device
   if (!solid) return;
   if (!here() && !calm && !held) {
@@ -981,7 +996,6 @@ window.portfolio = {
   step(n, d = 16) {
     for (let i = 0; i < n; i += d) engine.update((tick += d));
     if (lab?.on) lab.run(n);
-    else if (solid && !A.page) stage.frame(true), overlay();
-    else if (solid) stage.frame();
+    else if (solid) stage.frame(!A.page);
   },
 };

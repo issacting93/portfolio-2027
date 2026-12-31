@@ -1,7 +1,7 @@
 // The research recorder. Every x, y is a pixel in Zac's picture (1344 x 756); U() turns it into scene units, 100 px = 1.
 // z is depth, towards the viewer. The words on the screens are HTML laid over the glass by app.js; everything else is here.
 import * as THREE from 'three';
-import { TAU, D, pol, mix, metal, group, mesh, many, round, turned, poly, circ, arcPts, bead } from '../kit.js';
+import { TAU, D, pol, mix, metal, group, mesh, many, round, turned, poly, circ, arcPts, bead, engrave } from '../kit.js';
 import { pieces } from '../burst.js';
 import { join } from '../join.js';
 import { ETCH } from '../dial.js';
@@ -401,9 +401,8 @@ export function build(words) {
   );
   rim.castShadow = false;
   label(plate, [256, 212, 372, 260], F + 0.108, (x) => {
-    x.font = '500 25px "Space Grotesk", sans-serif';
-    x.fillStyle = '#17181b';
-    x.fillText('INDEX', 312, 245);
+    x.font = '400 27px "Chakra Petch", sans-serif';
+    engrave(x, 'INDEX', 312, 245.5, 0.8);
   });
   at(shell, rod(9, 26), brass, 296, 279, 0.1);
   at(shell, rod(13, 6), steel, 296, 271, 0.1);
@@ -446,9 +445,8 @@ export function build(words) {
     at(g, rod(29.6, 3, 64), redRing, x, 247, z);
     at(g, rod(30, 9, 64), satin, x, 253, z);
     label(g, [x - 10, 198, x + 10, 216], z + 0.306, (c) => {
-      c.font = `600 11px ${SANS}`;
-      c.fillStyle = '#3c3f45';
-      c.fillText('LR'[i], x, 211);
+      c.font = '400 13px "Chakra Petch", sans-serif';
+      engrave(c, 'LR'[i], x, 211.5, 0.5);
     });
     return g;
   });
@@ -666,9 +664,9 @@ export function build(words) {
             [x - w / 2 + 4, 592, x + w / 2 - 4, 612],
             0.404,
             (c) => {
-              c.font = `600 14px ${SANS}`;
-              c.fillStyle = '#1d1f23';
-              c.fillText(l[i].toUpperCase(), x, 607);
+              c.font = '400 16px "Chakra Petch", sans-serif';
+              if ('letterSpacing' in c) c.letterSpacing = '1px';
+              engrave(c, l[i].toUpperCase(), x, 607.5, 0.6);
             },
             8,
           );

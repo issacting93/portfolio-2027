@@ -5,7 +5,7 @@ import { pieces } from './burst.js';
 import { join } from './join.js';
 import { ETCH } from './dial.js';
 import { iconMaterial, orbMaterial } from './glass.js';
-import { TAU, D, pol, mix, metal, group, mesh, many, round, turned, poly, circ, arcPts, bead, teeth, print } from './kit.js';
+import { TAU, D, pol, mix, metal, group, mesh, many, round, turned, poly, circ, arcPts, bead, teeth, print, engrave } from './kit.js';
 
 import { drawLinework } from './linework.js';
 export const U = (x, y) => [(x - 672) / 100, (480 - y) / 100];
@@ -156,7 +156,7 @@ export function build(maps) {
   screws(root, S([[340, 414], [340, 550], [482, 414], [482, 550], [864, 414], [864, 550], [1010, 414], [1010, 550]], .13), 6.4, 1); screws(root, S([[334, 650], [1019, 310], [1017, 650]], .02), 8, 1); screws(root, S([[620, 316], [711, 316]], .06), 5.5, 1);
   screws(root, S([[453, 283], [921, 283], [333, 686], [395, 686], [447, 681], [905, 681], [947, 688], [1019, 688], [1054, 643], [316, 683], [328, 482], [1022, 482]], .5), 4.8);
   // Archives plate, in the hump
-  const plateShape = soft([[310, 241, 4], [330, 222, 4], [417, 222, 6], [424, 229, 6], [424, 257, 4], [408, 274, 4], [318, 274, 7], [310, 266, 6]]), index = group(root), label = canvas(512, 256, (x) => { x.fillStyle = '#c4c5c6'; x.fillRect(0, 0, 512, 256); x.fillStyle = '#111214'; x.font = '500 82px "Space Grotesk", Helvetica, Arial'; x.textAlign = 'center'; x.fillText('ARCHIVES', 256, 158); });
+  const plateShape = soft([[310, 241, 4], [330, 222, 4], [417, 222, 6], [424, 229, 6], [424, 257, 4], [408, 274, 4], [318, 274, 7], [310, 266, 6]]), index = group(root), label = canvas(512, 256, (x) => { x.fillStyle = '#c4c5c6'; x.fillRect(0, 0, 512, 256); x.font = '400 84px "Chakra Petch", Helvetica, Arial'; x.textAlign = 'center'; engrave(x, 'ARCHIVES', 256, 158, 3); });
   const pg = cut(plateShape, [], .3, .03, 4), pp = pg.attributes.position, pu = pg.attributes.uv, a = U(310, 278), b = U(424, 221); for (let i = 0; i < pp.count; i++) pu.setXY(i, (pp.getX(i) - a[0]) / (b[0] - a[0]), (pp.getY(i) - a[1]) / (b[1] - a[1]));
   mesh(pg, [new THREE.MeshStandardMaterial({ map: label, metalness: .45, roughness: .5 }), satin], index, 0, 0, .39);
   const stem = group(root); at(stem, rod(8, 10), steel, 353, 280, .3); at(stem, rod(6.5, 22), brass, 353, 290, .3); at(stem, rod(10, 4), grey, 353, 277, .3);

@@ -15,5 +15,5 @@ export function page(S) {
       `<h2>${ABOUT.title}</h2><p>${ABOUT.text}</p><dl>${ABOUT.path.map(([a, b, c]) => `<div><dt>${a}</dt><dd><b>${b}</b>${c}</dd></div>`).join('')}</dl>`,
       'about',
     );
-  return wrap(r.head, `<h2>${r.title}</h2><p>${r.text}</p><img class="shot" src="${r.thumb[0]}" alt="${r.thumb[1]}">`, 'cover');
+  return wrap(r.head, `<h2>${r.title}</h2><p>${r.text}</p><div class="shot tint"><img src="${r.thumb[0]}" alt="${r.thumb[1]}"></div>`, 'cover');
 }

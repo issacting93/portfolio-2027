@@ -4,18 +4,19 @@ import * as THREE from 'three';
 import { build, slots, U, GLASS } from './device.js';
 import { RECORDS } from './data.js';
 import CSS from './look.css';
+import SCREEN from '../screen.css';
 import HTML from './view.html';
 import { page } from './screen.js';
 import { D, mix, clamp, ease } from '../kit.js';
 import { upright } from '../stage.js';
 
 /** Builds the recorder and its layer. The page lends the renderer; `title` moves the name that stands over both devices. */
-export async function mount({ R, scene, cam, title, held: hold }) {
+export async function mount({ R, scene, cam, title, settle, held: hold }) {
   const host = document.createElement('div');
   host.id = 'lab';
   document.body.append(host);
   const root = host.attachShadow({ mode: 'open' });
-  root.innerHTML = `<style>${CSS}</style>${HTML}`;
+  root.innerHTML = `<style>${SCREEN}${CSS}</style>${HTML}`;
   const $ = (s) => root.querySelector(s),
     body = $('#lay'),
     still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -451,8 +452,9 @@ export async function mount({ R, scene, cam, title, held: hold }) {
     cam.lookAt(p.x, p.y, p.z);
     cam.updateMatrixWorld();
     parts();
-    R.render(scene, cam);
     over();
+    settle();
+    R.render(scene, cam);
     return true;
   }
   function over() {
@@ -501,7 +503,7 @@ export async function mount({ R, scene, cam, title, held: hold }) {
   if (dock) V.read = false;
 
   await Promise.race([
-    Promise.all(['500 25px "Space Grotesk"', '500 12px "Inter"'].map((f) => document.fonts.load(f))).catch(() => {}),
+    Promise.all(['400 25px "Chakra Petch"', '500 12px "Inter"'].map((f) => document.fonts.load(f))).catch(() => {}),
     new Promise((r) => setTimeout(r, 2500)),
   ]);
   if (!bare) {

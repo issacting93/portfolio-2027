@@ -5,6 +5,7 @@ import { BALL, build, U } from './device.js';
 import { fly, measure, ready } from './burst.js';
 import { ETCH, backdrop, memory } from './dial.js';
 import { orbMaterial } from './glass.js';
+import { sign } from './sign.js';
 import { drawing } from './flat.js';
 import { D, TAU, mix, clamp, ease, pol } from './kit.js';
 
@@ -49,11 +50,20 @@ let list = [], // the projects in the orbs
   sharp = 1, // lowered on a machine that cannot keep up
   was = '';
 const v3 = new THREE.Vector3();
+let plate = null, // the name in metal
+  along = () => null,
+  told = () => '';
+/** `f` lays the words of the page once the camera stands, and answers where the name is; `key` changes when the name does. */
+export const onPose = (f, key) => ((along = f), (told = key));
+const settle = () => {
+  const s = along();
+  plate?.userData.place(cam, s, W, H);
+};
 
 /** Draws the device in SVG from now on. Everything else on the page works as before. */
 export function sketch(host, records) {
   flat = drawing(host);
-  scene = R = null;
+  scene = R = plate = null;
   size();
   fill(records);
   if (big) flat.show(big);
@@ -76,7 +86,7 @@ export async function start(canvas) {
   await breath();
   dev = build([]);
   await breath();
-  scene.add(dev.root);
+  scene.add(dev.root, (plate = sign()));
   back = backdrop(dev.root, dev.glass, dev.core.orb.material.userData.u);
   R.localClippingEnabled = true;
   targets();
@@ -268,7 +278,7 @@ let shade = '';
 const turned = new THREE.Matrix4(),
   records = (i, r) => +(list[i] === r);
 export function frame(force) {
-  const now = [...Object.values(P), view.name, view.sel, list.length, W, H, sharp].join();
+  const now = [...Object.values(P), view.name, view.sel, list.length, W, H, sharp, told()].join();
   if (now === was && !force) return false;
   was = now;
   const g = goal(view.name),
@@ -281,12 +291,14 @@ export function frame(force) {
   if (P.swap > 0 && !flat) return change();
   if (flat) {
     flat.stand(pose, a, e, W, H);
+    settle();
     flat.draw(P, { N: list.length, full, dial: dial(), OUT, ball: ball() });
     return true;
   }
   cam.position.set(pose.x + Math.sin(a) * c * pose.d, pose.y + Math.sin(e) * pose.d, pose.z + Math.cos(a) * c * pose.d);
   cam.lookAt(pose.x, pose.y, pose.z);
   cam.updateMatrixWorld();
+  settle();
 
   const { core, knobs, index } = dev,
     q = ease(clamp((P.dial - 0.12) / 0.8)),
@@ -352,7 +364,7 @@ export function frame(force) {
 
 // ---------- from this device to the research recorder ----------
 /** What the recorder borrows. */
-export const lend = () => ({ R, scene, cam, sun: key });
+export const lend = () => ({ R, scene, cam, sun: key, settle });
 /** Takes the finished recorder in, and makes the ball that stands between the two devices. */
 export async function welcome(other) {
   lab = other;
@@ -423,6 +435,7 @@ function change() {
   cam.lookAt(p.x, p.y, p.z);
   lab.view(cam, p.h, p.top);
   cam.updateMatrixWorld();
+  settle();
   mood(t);
   if (t < 1) carry(t);
   if (t === 1) R.shadowMap.needsUpdate = true; // the last picture of the shadows was taken with pieces in the air

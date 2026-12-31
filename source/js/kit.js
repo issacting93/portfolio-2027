@@ -193,3 +193,25 @@ export function print(R, draw, { ground = '#efe6d4', ink = INK, px = 1024 } = {}
   t.offset.set(0.5, 0.5);
   return t;
 }
+
+/**
+ * Lettering cut into a plate and filled with dark ink. The light comes from the upper left, as on the rest of the device: the near wall of
+ * the cut is in the dark, and its lower edge catches the light. `e`: how deep it looks.
+ */
+export function engrave(x, s, X, Y, e) {
+  const c = Object.assign(document.createElement('canvas'), { width: x.canvas.width, height: x.canvas.height }),
+    q = c.getContext('2d');
+  q.setTransform(x.getTransform());
+  for (const k of ['font', 'textAlign', 'letterSpacing']) if (k in x) q[k] = x[k];
+  q.fillStyle = '#0b0c0e';
+  q.fillText(s, X, Y);
+  q.globalCompositeOperation = 'source-atop';
+  q.fillStyle = '#3d4047';
+  q.fillText(s, X + e, Y + e * 1.2);
+  x.fillStyle = 'rgba(255,255,255,.85)';
+  x.fillText(s, X + e * 0.8, Y + e);
+  x.save();
+  x.resetTransform();
+  x.drawImage(c, 0, 0);
+  x.restore();
+}
